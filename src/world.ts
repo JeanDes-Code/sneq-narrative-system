@@ -124,6 +124,8 @@ export interface World {
   names: Record<Id, Id[]>
   entries: Entry[]
   rumours: Rumour[]
+  /** What people told the hero, true or not. */
+  claims: { turn: number; by: Id; text: string }[]
   /** Signs that no beat has shown yet. */
   due: { place: Id; text: string; /** Only the hero notices. */ quiet?: boolean }[]
   pending: Pending | null
@@ -149,6 +151,7 @@ export type Event =
   | { k: "time"; hours: number }
   | { k: "scheme"; faction: Id; advanced: boolean }
   | { k: "rumour"; rumour: Rumour }
+  | { k: "claim"; by: Id; text: string }
   | { k: "pending"; pending: Pending | null }
   | { k: "failed"; on: Id; skill: string | null; learned: number }
   | { k: "place"; seed: PlaceSeed }
@@ -279,6 +282,7 @@ export function applyTo(w: World, e: Event): void {
       return
     }
     case "rumour": w.rumours.push(e.rumour); return
+    case "claim": w.claims.push({ turn: w.turn, by: e.by, text: e.text }); return
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return
     case "place": addPlace(w, e.seed); return
@@ -294,7 +298,7 @@ export function found(seed: Seed): World {
   const w: World = {
     name: seed.name, language: seed.language, tone: seed.tone, hero: structuredClone(seed.hero), here: seed.start, time: 0, turn: 0,
     facts: {}, ruledOut: [], questions: {}, clues: {}, places: {}, people: {}, factions: {}, knows: { [HERO]: {} }, names: { [HERO]: [] },
-    entries: [], rumours: [], due: [], pending: null, failed: [], beats: [], request: null,
+    entries: [], rumours: [], claims: [], due: [], pending: null, failed: [], beats: [], request: null,
   }
   for (const p of structuredClone(seed.places)) addPlace(w, p)
   for (const { knows: known, scheme, ...f } of structuredClone(seed.factions)) {

@@ -66,7 +66,10 @@ async function play(world: string, opts: { save?: string | undefined; seats: str
     const text = raw.trim()
     try {
       if (text === "/quit") break
-      if (text === "/journal") console.log(playerView(table.world).journal.map(f => `- ${f}`).join("\n") || "Nothing yet.")
+      if (text === "/journal") {
+        const { journal, told } = playerView(table.world)
+        console.log([...journal.map(f => `- ${f}`), ...told.map(c => `- ${c.by} said: ${c.text}`)].join("\n") || "Nothing yet.")
+      }
       else if (text === "/undo") console.log((await table.undo()) ? "The last turn is taken back." : "There is nothing to take back.")
       else if (text === "/roll") await table.roll()
       else if (text !== "") await table.say(text)

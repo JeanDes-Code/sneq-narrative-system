@@ -114,6 +114,8 @@ export interface PlayerView {
   people: { id: Id; name: string; look: string; state: Person["state"] }[]
   places: { id: Id; name: string }[]
   journal: string[]
+  /** What people said. Any of it may be a lie. */
+  told: { by: string; text: string }[]
   beats: World["beats"]
 }
 export function playerView(w: World): PlayerView {
@@ -124,6 +126,7 @@ export function playerView(w: World): PlayerView {
     people: Object.values(w.people).filter(p => p.place === w.here && p.state !== "gone").map(p => ({ id: p.id, name: called(w, HERO, p.id), look: p.look, state: p.state })),
     places: Object.values(w.places).filter(p => p.visited).map(p => ({ id: p.id, name: p.name })),
     journal: factsOf(w, HERO).map(f => f.text),
+    told: w.claims.map(c => ({ by: called(w, HERO, c.by), text: c.text })),
     beats: structuredClone(w.beats),
   }
 }

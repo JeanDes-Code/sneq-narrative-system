@@ -29,7 +29,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
       return { blocks: [{ prose: "The fog moves.", line: null }, ...spoken.map(m => ({ prose: null, line: Number(m[1]) }))] }
     },
-    chronicler: () => ({ facts: [], gained: [], lost: [] }),
+    chronicler: () => ({ facts: [], claims: [], gained: [], lost: [] }),
     faction: () => ({ move: "advance", rumour: null, place: null }),
     architect: () => { throw new Error("no place was scripted") },
   }

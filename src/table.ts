@@ -385,6 +385,8 @@ export class Table {
       k: "fact", how: "saw", knownBy: [HERO, ...present(w).map(p => p.id)],
       fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about: f.about.filter(a => ids.has(a)) },
     })))
+    const met = present(w).map(p => p.id)
+    d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))
     const lost = c.lost.filter(i => w.hero.items.includes(i))
     if (c.gained.length + lost.length > 0) d.put({ k: "items", gained: c.gained, lost })
   }

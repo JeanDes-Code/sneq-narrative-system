@@ -228,7 +228,7 @@ describe("a place nobody wrote", () => {
 
 describe("a save", () => {
   it("is what the events make of the seed, and opens again", async () => {
-    const { table: t } = table({ director: [plan({ seen: "x", clues: ["quay.c-scrape"], hours: 5 })], chronicler: [{ facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], gained: ["a nail"], lost: [] }] })
+    const { table: t } = table({ director: [plan({ seen: "x", clues: ["quay.c-scrape"], hours: 5 })], chronicler: [{ facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], gained: ["a nail"], lost: [] }] })
     await t.say("I break a crate.")
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
     const again = Table.open(JSON.parse(JSON.stringify(t.save)), { seats: script().provider })
@@ -270,9 +270,31 @@ describe("a save", () => {
   it("shows the beat before the record is tidied", async () => {
     const order: string[] = []
     const onBeat = vi.fn(() => order.push("beat"))
-    const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], gained: [], lost: [] } }] }, { onBeat })
+    const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], claims: [], gained: [], lost: [] } }] }, { onBeat })
     await t.say("I look.")
     expect(order).toEqual(["beat", "chronicler"])
+  })
+})
+
+describe("the record of a scene", () => {
+  it("keeps what somebody claimed apart from what is so", async () => {
+    const { table: t } = table({
+      director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says: "He never came home." })],
+      chronicler: [{ facts: [], claims: [{ by: "maud", text: "Her nephew never came home." }], gained: [], lost: [] }],
+    })
+    await t.say("What is wrong?")
+    const view = playerView(t.world)
+    expect(view.told).toEqual([{ by: "the dockhand", text: "Her nephew never came home." }])
+    expect(view.journal).toEqual([])
+  })
+  it("names the hero only to those who heard the name", async () => {
+    const ask = plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })
+    const { table: t, seats } = table({ director: [plan(), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
+    await t.say("I break the lamp.")
+    await t.say("Well?")
+    const { user } = seats.of("actor")[0]!
+    expect(user).toContain("the stranger broke the lamp")
+    expect(user).not.toContain(quay().hero.name)
   })
 })
 

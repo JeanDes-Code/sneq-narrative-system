@@ -11,6 +11,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
 - Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider, the MCP server and the skills are gone.
 - `Table.over` plays one move on a world the host keeps in its own save.
+- `World.claims`: what people told the hero, kept apart from the facts.
 - `sneq play`, `sneq check`, `sneq look`.
 
 ## 0.6.2 (2026-09-08)
