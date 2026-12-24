@@ -306,17 +306,19 @@ describe("the record of a scene", () => {
 describe("a world the host keeps", () => {
   it("is played for one move, and says what changed", async () => {
     const seats = script({
-      director: [plan({ check: check(), host: { edges: 1 } } as Partial<Plan>)],
+      director: [plan({ check: check({ on: "Corl" }), host: { edges: 1 } } as Partial<Plan>)],
     })
     const world = found(quay())
     world.due.push({ place: "quay", text: "A bell rings out on the water." }, { place: "quay", text: "His boots are new.", quiet: true })
+    const asked: string[] = []
     const rules: Rules = {
       ...twoDice, travels: false, trustOpens: false,
-      host: { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.', shows: () => "<pace>slow</pace>", problems: () => [] },
+      host: { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.', shows: () => "<pace>slow</pace>", problems: p => { asked.push(p.check!.on); return [] } },
     }
     const t = Table.over(world, { seats: seats.provider, rules })
     const beat = await t.say("I lean on him.")
     expect(beat.pending?.kind).toBe("check")
+    expect(asked).toEqual(["corl"]) // names are ids by then
     expect(t.changes).toContainEqual({ k: "host", value: { edges: 1 } })
     expect(world.turn).toBe(0) // the one given is left as it was
     const [director] = seats.of("director")

@@ -10,7 +10,7 @@ import { directorJob } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { narratorJob, type Scene } from "./agents/narrator.js"
 import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
-import { learned, unseen, vet } from "./plan.js"
+import { learned, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, SeatError, type AskOptions, type CallRecord, type Job, type Seats } from "./seat.js"
 import {
@@ -217,7 +217,7 @@ export class Table {
   async #play(d: Draft, text: string): Promise<Beat> {
     const w = d.world
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
-    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(p, w) ?? [])]), this.#ask)
+    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])]), this.#ask)
     const { plan } = vet(w, raw, this.#rules)
     if (plan.host !== undefined) d.put({ k: "host", value: plan.host })
 
