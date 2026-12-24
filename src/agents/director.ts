@@ -44,7 +44,7 @@ THE PLAYER
 - A vague act gets a small, honest result, not an act you chose for them.
 
 WHAT HAPPENS
-- "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see.
+- "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
 - "hours": how much time the act takes. 0 for talk and small acts, 1 to 12 for work, a wait, a rest or a way.

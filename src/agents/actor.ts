@@ -2,8 +2,8 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, factsOf, mindView } from "../view.js"
-import { HERO, present, STANCES, type Id, type World } from "../world.js"
+import { called, factsOf, inTheirWords, mindView } from "../view.js"
+import { present, STANCES, type Id, type World } from "../world.js"
 import type { Intent } from "./director.js"
 import { block, DATA, hour, join, list, memories } from "./shared.js"
 
@@ -51,18 +51,17 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string 
   for (const id of cue.gives) if (!handed.some(f => f.id === id)) handed.push(w.facts[id]!)
   const others = present(w).filter(x => x.id !== p.id)
   const place = w.places[w.here]!
-  // The record of a scene names the hero. Somebody who never heard the name does not read it there.
-  const known = (text: string): string => text.replaceAll(w.hero.name, called(w, p.id, HERO))
+  const theirs = (text: string): string => inTheirWords(w, p.id, text)
   return join([
     `<language>${w.language}</language>`,
     ...block("you", [`${p.name}. ${p.look}`, `Voice: ${p.voice}`, `You want: ${p.wants}`, `You fear: ${p.fears}`, ...(p.state === "hurt" ? ["You are hurt."] : [])]),
     ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
-    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${known(f.text)}`)),
+    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${theirs(f.text)}`)),
     ...list("heard-around", view.rumours),
     ...list("keeps-back", view.covers),
     ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn) })),
     ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
-    ...block("now", now),
+    ...block("now", now.map(theirs)),
     WAYS[cue.does],
   ])
 }

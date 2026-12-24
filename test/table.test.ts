@@ -287,13 +287,18 @@ describe("the record of a scene", () => {
     expect(view.told).toEqual([{ by: "the dockhand", text: "Her nephew never came home." }])
     expect(view.journal).toEqual([])
   })
+  it("tells the narrator nobody's name before the hero has heard it", async () => {
+    const { table: t, seats } = table({ director: [plan({ happens: ["Corl drops his lamp. Corl swears."] })] })
+    await t.say("I wait.")
+    expect(seats.of("narrator")[0]!.user).toContain("The tall watchman drops his lamp. The tall watchman swears.")
+  })
   it("names the hero only to those who heard the name", async () => {
     const ask = plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })
     const { table: t, seats } = table({ director: [plan(), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
     await t.say("I break the lamp.")
     await t.say("Well?")
     const { user } = seats.of("actor")[0]!
-    expect(user).toContain("the stranger broke the lamp")
+    expect(user).toContain("The stranger broke the lamp")
     expect(user).not.toContain(quay().hero.name)
   })
 })

@@ -70,6 +70,19 @@ export function called(w: World, mind: Id, who: Id): string {
   return shares || w.names[mind]?.includes(who) ? p.name : p.called
 }
 
+/** A line of the director or of the record, with the names that `mind` has not heard put as what they would call them. */
+export function inTheirWords(w: World, mind: Id, text: string): string {
+  const ids = [HERO, ...Object.keys(w.people)].filter(id => id !== mind && !(id === HERO && mind === HERO))
+  return ids.reduce((out, id) => {
+    const real = id === HERO ? w.hero.name : w.people[id]!.name
+    const theirs = called(w, mind, id)
+    if (real === "" || theirs === real) return out
+    const name = new RegExp(`(?<!\\p{L})${real.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "gu")
+    return out.replace(name, (_, at: number, whole: string) =>
+      (/(?:^|[.!?…]["”»]?\s+)$/.test(whole.slice(0, at)) ? theirs.charAt(0).toUpperCase() + theirs.slice(1) : theirs))
+  }, text)
+}
+
 export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `

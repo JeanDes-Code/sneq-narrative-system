@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, mindView } from "../view.js"
+import { called, inTheirWords, mindView } from "../view.js"
 import { HERO, present, type Id, type World } from "../world.js"
 import { block, DATA, hour, join, list, memories } from "./shared.js"
 
@@ -50,10 +50,10 @@ export function narratorPrompt(w: World, s: Scene): string {
     ...block("just-before", last),
     ...(s.player === null ? [] : [`<player>\n${s.player}\n</player>`]),
     ...(s.arrives ? ["<arrival>The hero has just come here.</arrival>"] : []),
-    ...list("happened", s.happened),
+    ...list("happened", s.happened.map(t => inTheirWords(w, HERO, t))),
     ...list("found", s.clues),
     ...block("lines", s.lines.map((l, i) => `${i + 1}. ${called(w, HERO, l.by)}${l.does === null ? "" : `, who ${l.does}`}: ${l.says === null ? "(says nothing: no block for this number)" : `"${l.says}"`}`)),
-    ...(s.stopsAt === null ? [] : [`<stops-at>${s.stopsAt}</stops-at>`]),
+    ...(s.stopsAt === null ? [] : [`<stops-at>${inTheirWords(w, HERO, s.stopsAt)}</stops-at>`]),
     ...(s.linesLast === true && s.lines.some(l => l.says !== null) ? ["The lines are shown after all of the prose: write the prose blocks first and the line blocks last. The prose ends where somebody is about to speak, and tells nothing that comes after a line."] : []),
     "Tell it.",
   ])
