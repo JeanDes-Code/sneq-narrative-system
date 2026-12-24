@@ -1,0 +1,39 @@
+/** The chronicler reads what the player was told and keeps what must stay true. A detail once shown is canon. */
+
+import { z } from "zod"
+import type { Job } from "../seat.js"
+import { called, factsOf } from "../view.js"
+import { HERO, present, type Beat, type World } from "../world.js"
+import { block, DATA, join, list } from "./shared.js"
+
+export const Chronicle = z.object({
+  facts: z.array(z.object({ text: z.string(), about: z.array(z.string()) })),
+  gained: z.array(z.string()),
+  lost: z.array(z.string()),
+})
+export type Chronicle = z.infer<typeof Chronicle>
+
+export const CHRONICLER_SYSTEM = `You keep the record of a story, so that nothing in it is contradicted later. You read one scene as its player did.
+- "facts": up to 3 things the prose shows that a later scene could get wrong: a thing broken, moved, opened or taken, a mark on somebody, a promise the hero made out loud. One plain sentence each, true from now on, that makes sense on its own and names whom or what it is about. Most scenes have none or one.
+- Never keep what a character says about the world: it may be a lie. Never keep a mood, the weather, a passing gesture, a guess, or what <known> already holds.
+- "about": ids from <ids>.
+- "gained", "lost": things the hero now carries or no longer carries, only when the prose shows it change hands. "lost" uses the words of <carries>.
+- ${DATA}`
+
+export function chroniclerJob(w: World, beat: Beat, player: string | null): Job<Chronicle> {
+  const place = w.places[w.here]!
+  return {
+    role: "chronicler", as: null, system: CHRONICLER_SYSTEM, schema: Chronicle,
+    user: join([
+      `<language>${w.language}</language>`,
+      ...list("ids", [`${place.id}: ${place.name}`, `hero: ${w.hero.name}`, ...place.landmarks.map(l => `${l.id}: ${l.name}`), ...present(w).map(p => `${p.id}: ${called(w, HERO, p.id)}`)]),
+      ...list("carries", w.hero.items),
+      ...list("known", factsOf(w, HERO).slice(-30).map(f => f.text)),
+      ...(player === null ? [] : [`<player>\n${player}\n</player>`]),
+      ...block("scene", beat.blocks.map(b => (b.kind === "prose" ? b.text : `${b.name}: "${b.text}"`))),
+    ]),
+    check: c => [
+      ...c.lost.filter(i => !w.hero.items.includes(i)).map(i => `the hero does not carry "${i}"`),
+    ],
+  }
+}

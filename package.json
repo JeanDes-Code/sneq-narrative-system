@@ -1,8 +1,8 @@
 {
   "name": "sneq-engine",
-  "version": "0.6.2",
+  "version": "1.0.0-alpha.0",
   "packageManager": "pnpm@10.30.3",
-  "description": "Narrative state and character knowledge for AI game masters, with entity resolution, atomic turn commits, and a JSON CLI.",
+  "description": "A harness that seats AI agents at a role-playing table: a director, a narrator, and one actor for each character, who only knows what that character knows.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -14,11 +14,11 @@
   "keywords": [
     "ttrpg",
     "ai-game-master",
-    "narrative-engine",
+    "narrative",
+    "agents",
+    "multi-agent",
     "llm",
-    "agent-tools",
-    "entity-resolution",
-    "sqlite-vec"
+    "npc"
   ],
   "publishConfig": {
     "access": "public"
@@ -29,83 +29,58 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sneq-engine": "./dist/cli.js"
+    "sneq": "./dist/cli.js"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./atomic": {
-      "types": "./dist/atomic/index.d.ts",
-      "default": "./dist/atomic/index.js"
+    "./anthropic": {
+      "types": "./dist/providers/anthropic.d.ts",
+      "default": "./dist/providers/anthropic.js"
     },
-    "./sqlite": {
-      "types": "./dist/repository/sqlite/index.d.ts",
-      "default": "./dist/repository/sqlite/index.js"
+    "./claude-cli": {
+      "types": "./dist/providers/claude-cli.d.ts",
+      "default": "./dist/providers/claude-cli.js"
     },
-    "./memory": {
-      "types": "./dist/repository/memory/index.d.ts",
-      "default": "./dist/repository/memory/index.js"
+    "./mailbox": {
+      "types": "./dist/providers/mailbox.d.ts",
+      "default": "./dist/providers/mailbox.js"
     },
-    "./json": {
-      "types": "./dist/repository/json/index.d.ts",
-      "default": "./dist/repository/json/index.js"
-    },
-    "./openai-compat": {
-      "types": "./dist/router/providers/openai-compatible.d.ts",
-      "default": "./dist/router/providers/openai-compatible.js"
+    "./file-store": {
+      "types": "./dist/file-store.d.ts",
+      "default": "./dist/file-store.js"
     }
   },
   "files": [
     "dist",
-    "skills",
-    "docs/api.md",
+    "worlds",
+    "docs",
     "README.md",
-    "UPGRADING.md",
     "CHANGELOG.md"
   ],
   "scripts": {
     "prepublishOnly": "pnpm build && pnpm test",
-    "build": "pnpm clean && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json",
-    "docs:build": "typedoc && node scripts/build-api-md.mjs",
-    "clean": "rm -rf dist"
+    "play": "pnpm build && node dist/cli.js play worlds/lantern-quay.json"
   },
   "dependencies": {
     "zod": "^4.0.0"
   },
   "peerDependencies": {
-    "@anthropic-ai/sdk": ">=0.30.0 <1",
-    "@google/generative-ai": ">=0.21.0 <1",
-    "better-sqlite3": "^11.0.0",
-    "sqlite-vec": "^0.1.0"
+    "@anthropic-ai/sdk": ">=1.0.0 <2"
   },
   "peerDependenciesMeta": {
-    "better-sqlite3": {
-      "optional": true
-    },
-    "sqlite-vec": {
-      "optional": true
-    },
     "@anthropic-ai/sdk": {
-      "optional": true
-    },
-    "@google/generative-ai": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.30.0",
-    "@google/generative-ai": "^0.21.0",
-    "@types/better-sqlite3": "^7.6.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@types/node": "^20.12.0",
-    "better-sqlite3": "^11.0.0",
-    "sqlite-vec": "^0.1.0",
-    "typedoc": "^0.28.0",
-    "typedoc-plugin-markdown": "^4.2.0",
     "typescript": "^5.4.0",
     "vitest": "^2.0.0"
   }

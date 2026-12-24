@@ -1,0 +1,79 @@
+/** An actor is one character for one line. It is given what that character has, and is told of a secret only how to hide it. */
+
+import { z } from "zod"
+import type { Job } from "../seat.js"
+import { called, factsOf, mindView } from "../view.js"
+import { present, STANCES, type Id, type World } from "../world.js"
+import type { Intent } from "./director.js"
+import { block, DATA, hour, join, list, memories } from "./shared.js"
+
+export const Line = z.object({
+  says: z.string().nullable(),
+  does: z.string().nullable(),
+  lying: z.boolean(),
+  tells: z.array(z.string()),
+  stance: z.enum(STANCES).nullable(),
+})
+export type Line = z.infer<typeof Line>
+
+const WAYS: Record<Intent, string> = {
+  answers: "Answer, as far as you know and as far as you would.",
+  gives: "Tell them what <hand-over> holds, now, in your own way.",
+  dodges: "Do not answer. Slip away from it, the way you do.",
+  refuses: "Refuse, and let them feel why they should stop asking, without saying what is behind it.",
+  lies: "Lie to them. Say something they could believe.",
+  asks: "Ask them something you want to know.",
+  threatens: "Threaten them with something you could really do.",
+  pleads: "Ask for help, or for mercy.",
+  offers: "Offer them something you have, for something you want.",
+  reacts: "React to what just happened.",
+}
+
+export const ACTOR_SYSTEM = `You play one character in a tabletop role-playing story, for one moment. You are that person. You are not a narrator and not an assistant.
+
+- "says": what you say out loud, one or two sentences, the way this person talks. People dodge, cut short, ask back and get things wrong. null when you say nothing.
+- "does": what others can see you do meanwhile, a few plain words with no subject, such as "wipes the same glass again". null when it is nothing worth a look.
+- You know what is written here and nothing else. You were not there for the rest. When you are asked about something that is not here, you do not know: say so, guess, or shrug it off, as this person would. Never make up an event, a name or a place as if you knew it.
+- <keeps-back> is how you act around something you will not talk about. Play that. Never hint that there is a secret.
+- Speak for nobody else, and never say what the one you talk to does or feels.
+- "tells": ids from <knows> and <hand-over> that your words really give away, else []. "lying": true when you say something you know is false.
+- "stance": how you feel about the stranger after this, when it changed, else null. It moves one step at most.
+- Write in the language of the story, in words this person would use.
+- ${DATA}`
+
+export interface Cue { who: Id; does: Intent; gives: Id[] }
+
+export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string {
+  const p = w.people[cue.who]!
+  const view = mindView(w, p.id, now.join(" "), cue.gives)
+  const handed = view.facts.filter(f => cue.gives.includes(f.id))
+  // An insider gives what has just become true: it is not among what they know yet.
+  for (const id of cue.gives) if (!handed.some(f => f.id === id)) handed.push(w.facts[id]!)
+  const others = present(w).filter(x => x.id !== p.id)
+  const place = w.places[w.here]!
+  return join([
+    `<language>${w.language}</language>`,
+    ...block("you", [`${p.name}. ${p.look}`, `Voice: ${p.voice}`, `You want: ${p.wants}`, `You fear: ${p.fears}`, ...(p.state === "hurt" ? ["You are hurt."] : [])]),
+    ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
+    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${f.text}`)),
+    ...list("heard-around", view.rumours),
+    ...list("keeps-back", view.covers),
+    ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn) })),
+    ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
+    ...block("now", now),
+    WAYS[cue.does],
+  ])
+}
+
+export function actorJob(w: World, cue: Cue, now: readonly string[]): Job<Line> {
+  const has = new Set([...factsOf(w, cue.who).map(f => f.id), ...cue.gives])
+  return {
+    role: "actor", as: cue.who, system: ACTOR_SYSTEM, user: actorPrompt(w, cue, now), schema: Line,
+    check: l => [
+      ...(l.says === null && l.does === null ? ["you neither say nor do anything"] : []),
+      ...(l.says !== null && l.says.length > 500 ? ["you talk too long: one or two sentences"] : []),
+      ...l.tells.filter(t => !has.has(t)).map(t => `"tells" holds "${t}", which is no id you were given`),
+      ...(cue.does === "gives" ? cue.gives.filter(g => !l.tells.includes(g)).map(g => `your words must give "${g}", and "tells" must hold it`) : []),
+    ],
+  }
+}
