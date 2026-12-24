@@ -74,6 +74,16 @@ playerView(table.world)               // the only thing to send to a browser
 
 **Your rules.** A `Rules` object names the difficulties, the traits, the screens you play yourself (a fight, a rest), and throws the dice. The default is 2d6. A check can be won or lost, and either can carry a cost or a boon, so most systems with degrees of success fit.
 
+**Your save.** When your game already keeps its own state, build a `World` from it, play one move, and write down what changed:
+
+```ts
+const table = Table.over(world, { seats, rules })
+const beat = await table.say(text)
+table.changes   // the events: what was said and who heard it, stances, facts learned
+```
+
+`Rules.host` adds fields of your own to the director's plan, such as an edge on a roll. `trustOpens: false` and `travels: false` leave secrets and journeys to your rules, and `linesLast` puts the spoken lines after the prose.
+
 **Your agents.** A seat is a function from a prompt and a JSON schema to an answer. Mix them as you like:
 
 ```ts

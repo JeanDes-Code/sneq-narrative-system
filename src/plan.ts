@@ -51,9 +51,9 @@ export const unseen = (w: World, fact: Id): Id[] => (w.facts[fact]?.brings ?? []
 export const learned = (w: World): number => Object.keys(w.knows[HERO] ?? {}).filter(f => !/^turn\d/.test(f)).length
 
 /** Why they will not say it for the asking, or null. */
-function heldBack(w: World, who: Id, fact: Id): string | null {
+function heldBack(w: World, who: Id, fact: Id, trustOpens: boolean): string | null {
   const p = w.people[who]!
-  if (!(fact in p.covers) || knows(w, HERO, fact) || p.stance === "warm" || p.stance === "loyal") return null
+  if (!(fact in p.covers) || knows(w, HERO, fact) || (trustOpens && (p.stance === "warm" || p.stance === "loyal"))) return null
   return `${who} keeps "${fact}" back and is ${p.stance} to the hero: it takes a check on ${who} that wins it`
 }
 
@@ -137,6 +137,7 @@ export function vet(w: World, raw: Plan, rules: Rules): { plan: Plan; problems: 
   }
 
   let travel = handoff === null && check === null ? read.travel : null
+  if (travel !== null && rules.travels === false) { no('"travel" is always null in this game'); travel = null }
   if (travel !== null && travel.to !== null && (w.places[travel.to] === undefined || travel.to === w.here)) {
     no(travel.to === w.here ? "the hero is there already" : `there is no place "${travel.to}": use "somewhereNew"`)
     travel = null
@@ -150,7 +151,7 @@ export function vet(w: World, raw: Plan, rules: Rules): { plan: Plan; problems: 
   const speakers = read.speakers.slice(0, 2).filter(s => speaks(s.who) || no(`"${s.who}" is not there to speak`)).map(s => {
     const gives = s.gives.filter(f => {
       if (w.facts[f] === undefined || !canGive(w, s.who, f)) return no(`${s.who} does not know "${f}"`)
-      const held = heldBack(w, s.who, f)
+      const held = heldBack(w, s.who, f, rules.trustOpens !== false)
       return held === null ? agrees(f) : no(held)
     })
     return { ...s, gives, does: s.does === "gives" && gives.length === 0 ? ("dodges" as const) : gives.length > 0 ? ("gives" as const) : s.does }

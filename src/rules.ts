@@ -1,14 +1,32 @@
 /** What a game system brings: how a check is thrown, and which moments have a screen of their own. */
 
+import type { z } from "zod"
+import type { Plan } from "./agents/director.js"
 import type { Check, World } from "./world.js"
 
 /** won: they get what they tried for. A cost or a boon can come with either. */
 export interface Rolled { won: boolean; twist: "cost" | "boon" | null; shown: string }
+/** What a game asks the director for beyond the plan, such as an edge on a roll. It comes back as a `host` event. */
+export interface HostFields {
+  fields: z.ZodObject
+  /** When to use each field, for the director's instructions. The same on every turn. */
+  rules: string
+  /** What the director should see this turn beyond the world. It is never shown to another seat. */
+  shows?(world: World): string
+  /** What is wrong with a plan by the rules of the game. The director is asked once more with it. */
+  problems?(plan: Plan, world: World): string[]
+}
+
 export interface Rules {
   difficulties: readonly [string, ...string[]]
   /** What a check can be thrown with, such as "might" or "wits". Empty when the game has none. */
   traits: readonly string[]
   screens: readonly { id: string; when: string }[]
+  host?: HostFields
+  /** false: somebody warm or loyal keeps a secret too, and only a check opens it. */
+  trustOpens?: boolean
+  /** false: the host moves the hero between places, for example with a screen. */
+  travels?: boolean
   /** Throws the dice. `random` gives a number from 0 up to 1, so that a test or a replay can fix it. */
   roll(check: Check, world: World, random: () => number): Rolled
 }

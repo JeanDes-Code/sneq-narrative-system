@@ -27,6 +27,8 @@ export interface TableOptions {
   /** From 0 up to 1. Dice come from here and nowhere else. */
   random?: () => number
   timeoutMs?: number
+  /** Prose first and spoken lines after it, for a page that shows them apart. */
+  linesLast?: boolean
   /** The beat, as soon as it can be shown. The record is still being tidied when this is called. */
   onBeat?: (beat: Beat) => void
   onCall?: (call: CallRecord) => void
@@ -58,9 +60,12 @@ export class Table {
   readonly #random: () => number
   readonly #ask: AskOptions
 
-  private constructor(readonly seed: Seed, events: Event[], readonly options: TableOptions) {
+  readonly #seed: Seed | null
+
+  private constructor(from: Seed | World, events: Event[], readonly options: TableOptions) {
     this.#events = events
-    this.#world = replay(seed, events)
+    this.#seed = "facts" in from ? null : from
+    this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
     this.#rules = options.rules ?? twoDice
     this.#random = options.random ?? Math.random
     this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? 90_000, onCall: options.onCall }
@@ -76,8 +81,19 @@ export class Table {
     return new Table(structuredClone(save.seed), structuredClone(save.events), options)
   }
 
+  /**
+   * Plays on a world that the host keeps in its own save. `changes` says what the moves did, for the host to write down.
+   * There is no `save` and no `undo` here: both are the host's.
+   */
+  static over(world: World, options: TableOptions): Table { return new Table(world, [], options) }
+
+  /** Every event since this table was made or opened from nothing. */
+  get changes(): Event[] { return structuredClone(this.#events) }
   get world(): World { return structuredClone(this.#world) }
-  get save(): Save { return structuredClone({ v: 1, seed: this.seed, events: this.#events }) }
+  get save(): Save {
+    if (this.#seed === null) throw new TableError("the host keeps this world: there is no save here")
+    return structuredClone({ v: 1, seed: this.#seed, events: this.#events })
+  }
 
   /** Sets the scene, before the player's first words. */
   open(): Promise<Beat> {
@@ -101,12 +117,13 @@ export class Table {
       const { won, twist, shown } = this.#rules.roll(pending, d.world, this.#random)
       d.put({ k: "pending", pending: null })
       const { stakes, wins, on } = pending
-      const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]])].filter(s => s !== "")
+      const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]]), ...dueHere(d.world)].filter(s => s !== "")
       if (!won) d.put({ k: "failed", on, skill: pending.skill, learned: learned(d.world) })
       // Only those who could see the try see how it ends.
       const near = present(d.world).map(p => p.id).filter(id => pending.seenBy === null || id === on || pending.seenBy.includes(id))
       this.#witness(d, happened, near)
-      const clues = won ? this.#findClues(d, wins.filter(id => d.world.clues[id] !== undefined)) : []
+      const clues = [...quietHere(d.world)]
+      if (won) clues.push(... this.#findClues(d, wins.filter(id => d.world.clues[id] !== undefined)))
       const gives = won ? wins.filter(id => d.world.facts[id] !== undefined && truth(d.world, id) !== "false") : []
       const person = d.world.people[on]
       const able = person !== undefined && person.place === d.world.here && person.state !== "dead" && person.state !== "gone"
@@ -134,17 +151,20 @@ export class Table {
       d.put(...(result.harmed ?? []).map((h): Event => ({ k: "state", who: h.who, to: h.state })))
       if (result.items !== undefined) d.put({ k: "items", ...result.items })
       if (result.hours !== undefined) d.put({ k: "time", hours: result.hours })
-      return this.#tell(d, { player: null, happened: result.happened, clues: [], lines: [], stopsAt: null, arrives: false })
+      const signs = dueHere(d.world)
+      this.#witness(d, signs)
+      return this.#tell(d, { player: null, happened: [...result.happened, ...signs], clues: quietHere(d.world), lines: [], stopsAt: null, arrives: false })
     }, null)
   }
 
   /** Takes the last turn back, with everything it changed. False when there is none. */
   undo(): Promise<boolean> {
     return this.#inOrder(async () => {
+      if (this.#seed === null) throw new TableError("the host keeps this world: there is nothing to undo here")
       const last = this.#events.findLastIndex(e => e.k === "turn")
       if (last < 0) return false
       this.#events = this.#events.slice(0, last)
-      this.#world = replay(this.seed, this.#events)
+      this.#world = replay(this.#seed, this.#events)
       return true
     })
   }
@@ -197,8 +217,9 @@ export class Table {
   async #play(d: Draft, text: string): Promise<Beat> {
     const w = d.world
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
-    const raw = await ask(directorJob(w, text, this.#rules, p => vet(w, p, this.#rules).problems), this.#ask)
+    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(p, w) ?? [])]), this.#ask)
     const { plan } = vet(w, raw, this.#rules)
+    if (plan.host !== undefined) d.put({ k: "host", value: plan.host })
 
     if (plan.heard === "question-to-gm") {
       const answer = plan.answer !== null && (await this.#leaks(w, [plan.answer])).length === 0 ? plan.answer : UNSAID(w.language)
@@ -223,6 +244,7 @@ export class Table {
     const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal])]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
+    const quiet = plan.travel === null ? quietHere(w) : []
     const cues: Cue[] = plan.travel === null ? plan.speakers : []
     const early = new Draft(structuredClone(w))
     const [bad, spoken] = await Promise.all([this.#leaks(w, free), this.#actors(early, cues, [seen, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
@@ -249,6 +271,7 @@ export class Table {
       const { then } = plan.travel
       const met = present(w).map(p => p.id)
       signs.push(...dueHere(w))
+      quiet.push(...quietHere(w))
       this.#witness(d, signs)
       if (then !== null) {
         d.put({ k: "entry", entry: this.#entry(w, "did", HERO, then, met) })
@@ -258,7 +281,7 @@ export class Table {
       lines = await this.#actors(d, plan.speakers, [then ?? "The stranger arrives.", ...signs], met)
     }
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
-    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues, lines, stopsAt, arrives: plan.travel !== null })
+    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines, stopsAt, arrives: plan.travel !== null })
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
@@ -332,7 +355,7 @@ export class Table {
 
   async #tell(d: Draft, scene: Scene, roll: string | null = null): Promise<Beat> {
     const w = d.world
-    const told = await this.#as(w, HERO, narratorJob(w, scene))
+    const told = await this.#as(w, HERO, narratorJob(w, { ...scene, linesLast: this.options.linesLast === true }))
     const line = (i: number): Beat["blocks"] => {
       const l = scene.lines[i]
       return l === undefined || l.says === null ? [] : [{ kind: "line", by: l.by, name: called(w, HERO, l.by), text: l.says }]
@@ -391,7 +414,8 @@ export function replay(seed: Seed, events: readonly Event[]): World {
   return w
 }
 
-const dueHere = (w: World): string[] => w.due.filter(x => x.place === w.here).map(x => x.text)
+const dueHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet !== true).map(x => x.text)
+const quietHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet === true).map(x => x.text)
 
 const oneStep = (from: Stance, to: Stance): Stance => STANCES[STANCES.indexOf(from) + Math.sign(STANCES.indexOf(to) - STANCES.indexOf(from))]!
 

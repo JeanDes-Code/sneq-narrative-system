@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
+import { z } from "zod"
+import type { Plan } from "../src/agents/director.js"
+import { vet } from "../src/plan.js"
 import type { Rules } from "../src/rules.js"
 import { twoDice } from "../src/rules.js"
 import { Table, replay } from "../src/table.js"
-import { HERO, knows, truth } from "../src/world.js"
+import { apply, found, HERO, knows, truth, type Pending } from "../src/world.js"
 import { playerView } from "../src/view.js"
 import { check, line, plan, quay, script, table } from "./helpers.js"
 
@@ -270,5 +273,57 @@ describe("a save", () => {
     const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], gained: [], lost: [] } }] }, { onBeat })
     await t.say("I look.")
     expect(order).toEqual(["beat", "chronicler"])
+  })
+})
+
+describe("a world the host keeps", () => {
+  it("is played for one move, and says what changed", async () => {
+    const seats = script({
+      director: [plan({ check: check(), host: { edges: 1 } } as Partial<Plan>)],
+    })
+    const world = found(quay())
+    world.due.push({ place: "quay", text: "A bell rings out on the water." }, { place: "quay", text: "His boots are new.", quiet: true })
+    const rules: Rules = {
+      ...twoDice, travels: false, trustOpens: false,
+      host: { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.', shows: () => "<pace>slow</pace>", problems: () => [] },
+    }
+    const t = Table.over(world, { seats: seats.provider, rules })
+    const beat = await t.say("I lean on him.")
+    expect(beat.pending?.kind).toBe("check")
+    expect(t.changes).toContainEqual({ k: "host", value: { edges: 1 } })
+    expect(world.turn).toBe(0) // the one given is left as it was
+    const [director] = seats.of("director")
+    expect(director!.system).toContain("how much helps")
+    expect(director!.system).not.toContain("warm or loyal")
+    expect(director!.user).toContain("<pace>slow</pace>")
+    expect(JSON.stringify(director!.schema)).toContain("edges")
+    expect(seats.of("narrator")[0]!.user).toContain("His boots are new.")
+    expect(t.world.entries.some(e => e.text === "His boots are new.")).toBe(false)
+    expect(() => t.save).toThrow(/host keeps/)
+    await expect(t.undo()).rejects.toThrow(/host keeps/)
+  })
+  it("keeps a secret from a friend, when the game says so", () => {
+    const w = apply(found(quay()), [{ k: "stance", who: "corl", to: "loyal" }])
+    const gives = plan({ speakers: [{ who: "corl", does: "gives", gives: ["quay.bribe"] }] })
+    expect(vet(w, gives, twoDice).problems).toEqual([])
+    expect(vet(w, gives, { ...twoDice, trustOpens: false }).problems).toHaveLength(1)
+    expect(vet(w, plan({ travel: { to: "inn", somewhereNew: null, then: null } }), { ...twoDice, travels: false }).plan.travel).toBeNull()
+  })
+  it("asks for the lines last when the page shows them last", async () => {
+    const mixed = { blocks: [{ prose: null, line: 1 }, { prose: "Then fog.", line: null }] }
+    const { table: t, seats } = table({
+      director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], narrator: [mixed, { blocks: [{ prose: "Fog.", line: null }, { prose: null, line: 1 }] }],
+    }, { linesLast: true })
+    const beat = await t.say("Well?")
+    expect(seats.of("narrator")).toHaveLength(2)
+    expect(beat.blocks.map(b => b.kind)).toEqual(["prose", "line"])
+  })
+  it("shows on a roll what was due", async () => {
+    const world = found(quay())
+    world.pending = { kind: "check", ...check(), stakes: { won: "w", lost: "l", cost: "", boon: "" }, seenBy: null } as Pending
+    world.due.push({ place: "quay", text: "A bell rings out on the water." })
+    const seats = script()
+    await Table.over(world, { seats: seats.provider, random: () => 0.99 }).roll()
+    expect(seats.of("narrator")[0]!.user).toContain("A bell rings")
   })
 })

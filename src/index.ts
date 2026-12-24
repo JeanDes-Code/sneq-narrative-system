@@ -2,4 +2,5 @@ export { Table, TableError, replay, type Save, type ScreenResult, type TableOpti
 export * from "./world.js"
 export { called, factsOf, heardBy, mindView, playerView, seal, SealError, type MindView, type PlayerView } from "./view.js"
 export { ROLES, SeatError, type Answer, type Call, type CallRecord, type Provider, type Role, type Seats, type Usage } from "./seat.js"
-export { twoDice, type Rolled, type Rules } from "./rules.js"
+export { twoDice, type HostFields, type Rolled, type Rules } from "./rules.js"
+export type { Plan } from "./agents/director.js"

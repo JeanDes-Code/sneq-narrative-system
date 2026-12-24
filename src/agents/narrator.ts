@@ -18,6 +18,8 @@ export interface Scene {
   /** The hero is about to try something whose result nobody knows yet. */
   stopsAt: string | null
   arrives: boolean
+  /** The host shows every spoken line after the prose. */
+  linesLast?: boolean
 }
 
 export const NARRATOR_SYSTEM = `You tell a tabletop role-playing story to its player. You write the scene around what has been decided. You decide nothing.
@@ -52,6 +54,7 @@ export function narratorPrompt(w: World, s: Scene): string {
     ...list("found", s.clues),
     ...block("lines", s.lines.map((l, i) => `${i + 1}. ${called(w, HERO, l.by)}${l.does === null ? "" : `, who ${l.does}`}: ${l.says === null ? "(says nothing: no block for this number)" : `"${l.says}"`}`)),
     ...(s.stopsAt === null ? [] : [`<stops-at>${s.stopsAt}</stops-at>`]),
+    ...(s.linesLast === true && s.lines.some(l => l.says !== null) ? ["The lines are shown after all of the prose: write the prose blocks first and the line blocks last. The prose ends where somebody is about to speak, and tells nothing that comes after a line."] : []),
     "Tell it.",
   ])
 }
@@ -63,6 +66,7 @@ export function narratorJob(w: World, s: Scene): Job<Telling> {
     check: t => {
       const used = t.blocks.flatMap(b => (b.line === null ? [] : [b.line]))
       return [
+        ...(s.linesLast === true && t.blocks.findLastIndex(b => b.prose !== null) > t.blocks.findIndex(b => b.line !== null) && used.length > 0 ? ["every prose block comes before the first line block"] : []),
         ...(t.blocks.length === 0 ? ["nothing is told"] : []),
         ...spoken.filter(n => used.filter(u => u === n).length !== 1).map(n => `line ${n} needs exactly one block`),
         ...used.filter(u => !spoken.includes(u)).map(u => `there is no line ${u} to place`),

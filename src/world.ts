@@ -125,7 +125,7 @@ export interface World {
   entries: Entry[]
   rumours: Rumour[]
   /** Signs that no beat has shown yet. */
-  due: { place: Id; text: string }[]
+  due: { place: Id; text: string; /** Only the hero notices. */ quiet?: boolean }[]
   pending: Pending | null
   /** Checks that failed, and how much the hero knew then. The same try waits until they know more. */
   failed: { on: Id; skill: string | null; learned: number }[]
@@ -152,6 +152,8 @@ export type Event =
   | { k: "pending"; pending: Pending | null }
   | { k: "failed"; on: Id; skill: string | null; learned: number }
   | { k: "place"; seed: PlaceSeed }
+  /** What the director answered in the fields of the host. The world does not read it. */
+  | { k: "host"; value: unknown }
   | { k: "beat"; beat: Beat }
 
 /** A place as an author or the architect writes it. */
@@ -280,6 +282,7 @@ export function applyTo(w: World, e: Event): void {
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return
     case "place": addPlace(w, e.seed); return
+    case "host": return
     case "beat":
       w.beats.push(e.beat)
       if (e.beat.blocks.length > 0) w.due = w.due.filter(d => d.place !== w.here)

@@ -30,7 +30,9 @@ export const Plan = z.object({
   harmed: z.array(z.object({ who: z.string(), state: z.enum(["well", "hurt", "dead"]) })),
   hours: z.number(),
 })
-export type Plan = z.infer<typeof Plan>
+const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
+/** `host`: the fields a game added, in its own shape. */
+export type Plan = z.infer<typeof Plan> & { host?: unknown }
 
 export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan.
 
@@ -50,7 +52,7 @@ WHAT HAPPENS
 PEOPLE
 - "speakers": who answers or reacts out loud or in plain sight, 2 at most, in order. Often one. Nobody when nobody would.
 - "does" is what they do about it. "gives" is the facts, by id, that they hand over now. A person gives only what they know.
-- What a person keeps back comes out in two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise they dodge, refuse or lie.
+- What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise"} they dodge, refuse or lie.
 - "moves": people who leave or come along because the story says so. "to" is a place id, or null for nowhere known. "harmed": people whose state changes in plain sight.
 
 OPEN QUESTIONS
@@ -70,10 +72,10 @@ SCREENS
 ${rules.screens.length === 0 ? '- There are none here: "handoff" is null.' : `- Some moments are played on a screen of their own. "handoff" opens one and the plan stops there, before anything is decided. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n- "against" is a person's id, or null. "why" and "goal": one short line each, with no secret.`}
 
 LEAVING
-- "travel" only when the player's words say the hero goes. "to" is the id of a known place. For anywhere else, "to" is null and "somewhereNew" says in a few words where, in the player's terms.
-- "seen" is then the leaving, as the people left behind see it. "then": what the player's words have the hero say or do once there, written like "seen", or null. "speakers" are then the people at the other end who answer it, by their id in <elsewhere>, or those who came along. When the player asks somebody there something, they answer.
+${rules.travels === false ? '- "travel" is always null.' : `- "travel" only when the player's words say the hero goes. "to" is the id of a known place. For anywhere else, "to" is null and "somewhereNew" says in a few words where, in the player's terms.
+- "seen" is then the leaving, as the people left behind see it. "then": what the player's words have the hero say or do once there, written like "seen", or null. "speakers" are then the people at the other end who answer it, by their id in <elsewhere>, or those who came along. When the player asks somebody there something, they answer.`}
 
-Check, handoff and travel exclude each other. Write in the language of the story, ids as they are.
+${rules.host === undefined ? "" : `THIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n\n`}Check, handoff and travel exclude each other. Write in the language of the story, ids as they are.
 ${DATA}`
 
 const RELEVANT = 40
@@ -90,7 +92,7 @@ export function relevantFacts(w: World, cue: string): Fact[] {
     .map((f, i) => ({ f, s: score(f), i })).sort((a, b) => b.s - a.s || b.i - a.i).slice(0, RELEVANT).map(x => x.f)
 }
 
-export function directorPrompt(w: World, text: string): string {
+export function directorPrompt(w: World, text: string, more = ""): string {
   const place = w.places[w.here]!
   const here = present(w)
   const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
@@ -112,13 +114,14 @@ export function directorPrompt(w: World, text: string): string {
     ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
-    ...list("signs-shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
+    ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
     ...block("so-far", recall(heardBy(w, HERO), text, 14).map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
+    ...(more === "" ? [] : [more]),
     `<player>\n${text}\n</player>`,
     "Write the plan.",
   ])
 }
 
 export const directorJob = (w: World, text: string, rules: Rules, check: (p: Plan) => string[]): Job<Plan> =>
-  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text), schema: Plan, check })
+  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), check })
