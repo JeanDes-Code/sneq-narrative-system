@@ -1,0 +1,427 @@
+/**
+ * The table: one campaign being played. It asks each seat in turn, checks what comes back, and writes events. A turn is
+ * saved whole or not at all, so a failed call leaves the story as it was and the player can try again.
+ */
+
+import { actorJob, type Cue } from "./agents/actor.js"
+import { architectJob, toSeed } from "./agents/architect.js"
+import { chroniclerJob } from "./agents/chronicler.js"
+import { directorJob } from "./agents/director.js"
+import { factionJob } from "./agents/faction.js"
+import { narratorJob, type Scene } from "./agents/narrator.js"
+import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
+import { learned, unseen, vet, withIds } from "./plan.js"
+import { twoDice, type Rules } from "./rules.js"
+import { ask, SeatError, type AskOptions, type CallRecord, type Job, type Seats } from "./seat.js"
+import {
+  applyTo, found, HERO, holds, placeProblems, present, seedProblems, STANCES, truth,
+  type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
+} from "./world.js"
+import { called, factsOf, seal } from "./view.js"
+
+export interface Save { v: 1; seed: Seed; events: Event[] }
+
+export interface TableOptions {
+  seats: Seats
+  rules?: Rules
+  /** From 0 up to 1. Dice come from here and nowhere else. */
+  random?: () => number
+  timeoutMs?: number
+  /** Prose first and spoken lines after it, for a page that shows them apart. */
+  linesLast?: boolean
+  /** The beat, as soon as it can be shown. The record is still being tidied when this is called. */
+  onBeat?: (beat: Beat) => void
+  onCall?: (call: CallRecord) => void
+  /** Something went wrong after the beat was shown. The story goes on without it. */
+  onTrouble?: (error: unknown) => void
+}
+
+/** What a screen of the host's own brings back. The lines are told as they are written. */
+export interface ScreenResult { happened: string[]; harmed?: { who: Id; state: PersonState }[]; items?: { gained: string[]; lost: string[] }; hours?: number }
+
+export class TableError extends Error { override name = "TableError" }
+
+const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra le découvrir en jouant." : "That is something to find out in play.")
+
+/** Work on a copy. Nothing is kept until `commit`. */
+class Draft {
+  readonly events: Event[] = []
+  constructor(readonly world: World) {}
+  put(...events: Event[]): void {
+    for (const e of events) { applyTo(this.world, e); this.events.push(structuredClone(e)) }
+  }
+}
+
+export class Table {
+  #world: World
+  #events: Event[]
+  #queue: Promise<unknown> = Promise.resolve()
+  readonly #rules: Rules
+  readonly #random: () => number
+  readonly #ask: AskOptions
+
+  readonly #seed: Seed | null
+
+  private constructor(from: Seed | World, events: Event[], readonly options: TableOptions) {
+    this.#events = events
+    this.#seed = "facts" in from ? null : from
+    this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
+    this.#rules = options.rules ?? twoDice
+    this.#random = options.random ?? Math.random
+    this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? 90_000, onCall: options.onCall }
+  }
+
+  static create(seed: Seed, options: TableOptions): Table {
+    const problems = seedProblems(seed)
+    if (problems.length > 0) throw new TableError(`this world cannot be played:\n${problems.map(p => `- ${p}`).join("\n")}`)
+    return new Table(structuredClone(seed), [], options)
+  }
+  static open(save: Save, options: TableOptions): Table {
+    if (save.v !== 1) throw new TableError(`this save has version ${String(save.v)}, and this library reads version 1`)
+    return new Table(structuredClone(save.seed), structuredClone(save.events), options)
+  }
+
+  /**
+   * Plays on a world that the host keeps in its own save. `changes` says what the moves did, for the host to write down.
+   * There is no `save` and no `undo` here: both are the host's.
+   */
+  static over(world: World, options: TableOptions): Table { return new Table(world, [], options) }
+
+  /** Every event since this table was made or opened from nothing. */
+  get changes(): Event[] { return structuredClone(this.#events) }
+  get world(): World { return structuredClone(this.#world) }
+  get save(): Save {
+    if (this.#seed === null) throw new TableError("the host keeps this world: there is no save here")
+    return structuredClone({ v: 1, seed: this.#seed, events: this.#events })
+  }
+
+  /** Sets the scene, before the player's first words. */
+  open(): Promise<Beat> {
+    return this.#turn(null, "open", async d => {
+      if (d.world.beats.length > 0) throw new TableError("the story has begun already")
+      return this.#tell(d, { player: null, happened: [], clues: [], lines: [], stopsAt: null, arrives: true })
+    }, null)
+  }
+
+  /** What the player wrote, in any form: speech, an act, or a question to the Game Master. */
+  say(text: string, request?: string): Promise<Beat> {
+    if (text.trim() === "") throw new TableError("the player said nothing")
+    return this.#turn(request ?? null, `say ${text}`, d => this.#play(d, text), text)
+  }
+
+  /** Throws the dice of the open check. */
+  roll(request?: string): Promise<Beat> {
+    return this.#turn(request ?? null, "roll", async d => {
+      const { pending } = d.world
+      if (pending?.kind !== "check") throw new TableError("no check is open")
+      const { won, twist, shown } = this.#rules.roll(pending, d.world, this.#random)
+      d.put({ k: "pending", pending: null })
+      const { stakes, wins, on } = pending
+      const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]]), ...dueHere(d.world)].filter(s => s !== "")
+      if (!won) d.put({ k: "failed", on, skill: pending.skill, learned: learned(d.world) })
+      // Only those who could see the try see how it ends.
+      const near = present(d.world).map(p => p.id).filter(id => pending.seenBy === null || id === on || pending.seenBy.includes(id))
+      this.#witness(d, happened, near)
+      const clues = [...quietHere(d.world)]
+      if (won) clues.push(... this.#findClues(d, wins.filter(id => d.world.clues[id] !== undefined)))
+      const gives = won ? wins.filter(id => d.world.facts[id] !== undefined && truth(d.world, id) !== "false") : []
+      const person = d.world.people[on]
+      const able = person !== undefined && person.place === d.world.here && person.state !== "dead" && person.state !== "gone"
+      const cues: Cue[] = able ? [{ who: on, does: gives.length > 0 ? "gives" : won ? "reacts" : "refuses", gives }] : []
+      // With nobody to say it, the hero sees it for themselves.
+      if (!able) for (const f of gives) {
+        const brought = unseen(d.world, f)
+        for (const mind of [HERO, ...near]) this.#learn(d, mind, f, "found", null)
+        d.put(...brought.map((who): Event => ({ k: "move", who, to: d.world.here, follows: false })))
+        happened.push(d.world.facts[f]!.text)
+      }
+      if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
+      const lines = await this.#actors(d, cues, happened, near)
+      return this.#tell(d, { player: null, happened: [`The hero tried this: ${pending.tries}`, ...happened], clues, lines, stopsAt: null, arrives: false }, shown)
+    }, null)
+  }
+
+  /** Brings back what happened on a screen of the host's own. */
+  resolve(result: ScreenResult, request?: string): Promise<Beat> {
+    return this.#turn(request ?? null, `resolve ${JSON.stringify(result)}`, async d => {
+      if (d.world.pending?.kind !== "handoff") throw new TableError("no screen is open")
+      for (const h of result.harmed ?? []) if (d.world.people[h.who] === undefined) throw new TableError(`there is nobody called "${h.who}"`)
+      d.put({ k: "pending", pending: null })
+      this.#witness(d, result.happened)
+      d.put(...(result.harmed ?? []).map((h): Event => ({ k: "state", who: h.who, to: h.state })))
+      if (result.items !== undefined) d.put({ k: "items", ...result.items })
+      if (result.hours !== undefined) d.put({ k: "time", hours: result.hours })
+      const signs = dueHere(d.world)
+      this.#witness(d, signs)
+      return this.#tell(d, { player: null, happened: [...result.happened, ...signs], clues: quietHere(d.world), lines: [], stopsAt: null, arrives: false })
+    }, null)
+  }
+
+  /** Takes the last turn back, with everything it changed. False when there is none. */
+  undo(): Promise<boolean> {
+    return this.#inOrder(async () => {
+      if (this.#seed === null) throw new TableError("the host keeps this world: there is nothing to undo here")
+      const last = this.#events.findLastIndex(e => e.k === "turn")
+      if (last < 0) return false
+      this.#events = this.#events.slice(0, last)
+      this.#world = replay(this.#seed, this.#events)
+      return true
+    })
+  }
+
+  // One thing at a time: a turn waits for the tidying of the last one.
+  #inOrder<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.#queue.then(work, work)
+    this.#queue = next.catch(() => undefined)
+    return next
+  }
+
+  #commit(d: Draft): void {
+    this.#events.push(...d.events)
+    this.#world = structuredClone(d.world)
+  }
+
+  #turn(request: string | null, body: string, play: (d: Draft) => Promise<Beat>, player: string | null): Promise<Beat> {
+    return this.#inOrder(async () => {
+      const last = this.#world.request
+      if (request !== null && last?.id === request) {
+        if (last.body !== body) throw new TableError("this request was played already, with other words")
+        return structuredClone(this.#world.beats.at(-1)!)
+      }
+      const d = new Draft(this.world)
+      d.put({ k: "turn", request: request === null ? null : { id: request, body } })
+      const beat = await play(d)
+      this.#commit(d)
+      this.options.onBeat?.(structuredClone(beat))
+      if (beat.blocks.length > 0) {
+        await this.#after(after => this.#chronicle(after, beat, player))
+        await this.#after(after => this.#factions(after))
+      }
+      return structuredClone(beat)
+    })
+  }
+
+  // What follows a beat never takes it back.
+  async #after(work: (d: Draft) => Promise<void>): Promise<void> {
+    const d = new Draft(this.world)
+    try { await work(d) } catch (e) { this.options.onTrouble?.(e); return }
+    this.#commit(d)
+  }
+
+  /** Every call for one mind goes through here, so none is made with a prompt that says too much. */
+  #as<T>(w: World, mind: Id, job: Job<T>, allowed: readonly Id[] = []): Promise<T> {
+    seal(w, mind, job.user, allowed)
+    return ask(job, this.#ask)
+  }
+
+  async #play(d: Draft, text: string): Promise<Beat> {
+    const w = d.world
+    if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
+    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])]), this.#ask)
+    const { plan } = vet(w, raw, this.#rules)
+    if (plan.host !== undefined) d.put({ k: "host", value: plan.host })
+
+    if (plan.heard === "question-to-gm") {
+      const answer = plan.answer !== null && (await this.#leaks(w, [plan.answer])).length === 0 ? plan.answer : UNSAID(w.language)
+      const beat: Beat = { turn: w.turn, blocks: [], answer, clues: [], roll: null, pending: shownPending(w.pending) }
+      d.put({ k: "beat", beat })
+      return beat
+    }
+
+    const there = present(w).map(p => p.id)
+    const near = plan.seenBy ?? there
+    const seen = plan.seen.trim() === "" ? text : plan.seen
+    d.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen, near) })
+    for (const p of present(w)) if (holds(text, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
+    if (holds(seen, w.hero.name)) d.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+    if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
+
+    const clues = this.#findClues(d, plan.clues)
+    for (const f of plan.realises) this.#learn(d, HERO, f, "found", null)
+
+    // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
+    const { check, handoff } = plan
+    const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal])]
+    // What there is to notice here waits for the hero to come back when they are on their way out.
+    const signs = plan.travel === null ? dueHere(w) : []
+    const quiet = plan.travel === null ? quietHere(w) : []
+    const cues: Cue[] = plan.travel === null ? plan.speakers : []
+    const early = new Draft(structuredClone(w))
+    const [bad, spoken] = await Promise.all([this.#leaks(w, free), this.#actors(early, cues, [seen, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
+    const kept = (s: string): string => (bad.includes(s) ? "" : s)
+    const happens = plan.happens.filter(h => kept(h) !== "")
+    let lines: Scene["lines"]
+    if (happens.length < plan.happens.length) lines = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
+    else if ("error" in spoken) throw spoken.error
+    else { lines = spoken.v; d.put(...early.events) }
+    this.#witness(d, [...signs, ...happens])
+
+    d.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
+    d.put(...plan.moves.map((m): Event => ({ k: "move", who: m.who, to: m.follows ? w.here : m.to, follows: m.follows })))
+    if (plan.hours > 0) d.put({ k: "time", hours: plan.hours })
+    let pending: Pending | null = null
+    if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
+    else if (check !== null) {
+      const { tries, why, won, lost, cost, boon, ...rest } = check
+      pending = { kind: "check", ...rest, tries: kept(tries) || seen, why: kept(why), stakes: { won: kept(won), lost: kept(lost), cost: kept(cost), boon: kept(boon) }, seenBy: plan.seenBy }
+    }
+    if (pending !== null) d.put({ k: "pending", pending })
+    if (plan.travel !== null) {
+      await this.#travel(d, plan.travel)
+      const { then } = plan.travel
+      const met = present(w).map(p => p.id)
+      signs.push(...dueHere(w))
+      quiet.push(...quietHere(w))
+      this.#witness(d, signs)
+      if (then !== null) {
+        d.put({ k: "entry", entry: this.#entry(w, "did", HERO, then, met) })
+        for (const p of present(w)) if (holds(then, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
+        if (holds(then, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
+      }
+      lines = await this.#actors(d, plan.speakers, [then ?? "The stranger arrives.", ...signs], met)
+    }
+    const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
+    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines, stopsAt, arrives: plan.travel !== null })
+  }
+
+  async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
+    const w = d.world
+    if (to.to !== null) { d.put({ k: "travel", to: to.to }); return }
+    const draft = await ask(architectJob(w, to.somewhereNew!), this.#ask)
+    const seed = toSeed(draft)
+    const problems = placeProblems(seed, w)
+    // A place that does not hold together is worse than a turn to send again.
+    if (problems.length > 0) throw new SeatError("architect", `the new place does not hold together: ${problems.join("; ")}`)
+    d.put({ k: "place", seed }, { k: "travel", to: seed.place.id })
+  }
+
+  /** The lines among these that tell the hero something they have not learned. */
+  async #leaks(w: World, lines: readonly string[]): Promise<string[]> {
+    const hidden = hiddenFacts(w)
+    const real = lines.filter(l => l.trim() !== "")
+    if (real.length === 0 || hidden.length === 0) return []
+    const plain = plainLeaks(real, hidden).map(i => real[i]!)
+    const { leaks } = await ask(wardenJob(w, real, hidden), this.#ask)
+    return [...plain, ...leaks.flatMap(l => real[l.line - 1] ?? [])]
+  }
+
+  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null): Promise<Scene["lines"]> {
+    const out: Scene["lines"] = []
+    const w = d.world
+    const heard = near === null ? present(w).map(p => p.id) : near
+    for (const cue of cues) {
+      const p = w.people[cue.who]!
+      // One after the other: the second has heard the first. Somebody out of earshot sees only that something goes on.
+      const aware = heard.includes(p.id)
+      const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
+      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : [...now.slice(1)]), cue.gives)
+      const says = line.says?.trim() || null
+      const ears = [...new Set([p.id, ...heard])]
+      if (says !== null) {
+        d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line.lying ? { lie: true as const } : {}) } })
+        for (const x of present(w)) if (holds(says, x.name)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
+        const mine = new Set([...factsOf(w, p.id).map(f => f.id), ...cue.gives])
+        const told = [...new Set([...line.tells, ...cue.gives])].filter(f => mine.has(f) && (cue.gives.includes(f) || !(f in p.covers)))
+        for (const f of told) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+      }
+      if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
+      out.push({ by: p.id, says, does: line.does?.trim() || null })
+    }
+    return out
+  }
+
+  #learn(d: Draft, mind: Id, fact: Id, how: "told" | "found", from: Id | null): void {
+    if (truth(d.world, fact) !== "false" && d.world.knows[mind]?.[fact] === undefined) d.put({ k: "learn", mind, fact, how, from })
+  }
+
+  #findClues(d: Draft, ids: readonly Id[]): string[] {
+    return ids.flatMap(id => {
+      const c = d.world.clues[id]
+      // An earlier clue of this very turn may have ruled this one out.
+      if (c === undefined || c.found || !c.fits.some(f => truth(d.world, f) !== "false")) return []
+      const fact: Fact = { id: `${id}.seen`, text: c.text, tells: [], about: [c.at] }
+      d.put({ k: "clue", clue: id }, { k: "fact", fact, knownBy: [HERO], how: "found" })
+      return [c.text]
+    })
+  }
+
+  #entry(w: World, kind: Entry["kind"], by: Id | null, text: string, heard: readonly Id[]): Entry {
+    return { turn: w.turn, time: w.time, place: w.here, kind, by, text, heard: [...new Set([HERO, ...heard])] }
+  }
+  #witness(d: Draft, lines: readonly string[], near = present(d.world).map(p => p.id)): void {
+    const w = d.world
+    d.put(...lines.map((text): Event => ({ k: "entry", entry: this.#entry(w, "seen", null, text, near) })))
+  }
+
+  async #tell(d: Draft, scene: Scene, roll: string | null = null): Promise<Beat> {
+    const w = d.world
+    const told = await this.#as(w, HERO, narratorJob(w, { ...scene, linesLast: this.options.linesLast === true }))
+    const line = (i: number): Beat["blocks"] => {
+      const l = scene.lines[i]
+      return l === undefined || l.says === null ? [] : [{ kind: "line", by: l.by, name: called(w, HERO, l.by), text: l.says }]
+    }
+    const used = new Set<number>()
+    const blocks = told.blocks.flatMap((b): Beat["blocks"] => {
+      const prose = b.prose?.trim() ? [{ kind: "prose" as const, text: b.prose.trim() }] : []
+      if (b.line === null || used.has(b.line)) return prose
+      used.add(b.line)
+      return [...prose, ...line(b.line - 1)]
+    })
+    // A line that somebody said is heard, even when the narrator forgot it.
+    scene.lines.forEach((_, i) => { if (!used.has(i + 1)) blocks.push(...line(i)) })
+    if (blocks.length === 0) throw new SeatError("narrator", "nothing was told")
+    const beat: Beat = { turn: w.turn, blocks, answer: null, clues: scene.clues, roll, pending: shownPending(w.pending) }
+    d.put({ k: "beat", beat })
+    return beat
+  }
+
+  async #chronicle(d: Draft, beat: Beat, player: string | null): Promise<void> {
+    const w = d.world
+    const c = await this.#as(w, HERO, chroniclerJob(w, beat, player))
+    const ids = new Set([...Object.keys(w.people), ...Object.keys(w.places), HERO, ...w.places[w.here]!.landmarks.map(l => l.id)])
+    const known = Object.values(w.facts)
+    const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text)))
+    d.put(...fresh.map((f, i): Event => ({
+      k: "fact", how: "saw", knownBy: [HERO, ...present(w).map(p => p.id)],
+      fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about: f.about.filter(a => ids.has(a)) },
+    })))
+    const met = present(w).map(p => p.id)
+    d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))
+    const lost = c.lost.filter(i => w.hero.items.includes(i))
+    if (c.gained.length + lost.length > 0) d.put({ k: "items", gained: c.gained, lost })
+  }
+
+  async #factions(d: Draft): Promise<void> {
+    const w = d.world
+    for (const { id, members } of Object.values(w.factions)) {
+      if (members.length > 0 && members.every(m => ["dead", "gone"].includes(w.people[m]!.state))) continue
+      for (;;) {
+        const { scheme, report } = w.factions[id]!
+        if (scheme.at >= scheme.steps.length || w.time - scheme.last < scheme.every) break
+        const m = await this.#as(w, id, factionJob(w, id))
+        if (m.move === "spread" && m.rumour !== null && m.place !== null && w.places[m.place] !== undefined) {
+          const next = scheme.steps[scheme.at]!
+          const plain = [next.does, ...next.tells].some(t => holds(m.rumour!, t))
+          if (!plain && (await this.#leaks(w, [m.rumour])).length === 0) d.put({ k: "rumour", rumour: { by: id, text: m.rumour, place: m.place, arrives: w.time + report } })
+        }
+        d.put({ k: "scheme", faction: id, advanced: m.move === "advance" })
+      }
+    }
+  }
+}
+
+export function replay(seed: Seed, events: readonly Event[]): World {
+  const w = found(seed)
+  for (const e of structuredClone(events)) applyTo(w, e)
+  return w
+}
+
+const dueHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet !== true).map(x => x.text)
+const quietHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet === true).map(x => x.text)
+
+const oneStep = (from: Stance, to: Stance): Stance => STANCES[STANCES.indexOf(from) + Math.sign(STANCES.indexOf(to) - STANCES.indexOf(from))]!
+
+function shownPending(p: Pending | null): PublicPending | null {
+  if (p === null) return null
+  return p.kind === "check" ? { kind: "check", tries: p.tries, why: p.why, trait: p.trait, skill: p.skill } : { ...p }
+}

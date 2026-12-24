@@ -1,9 +1,18 @@
 # Changelog
 
-Notable changes per release. Migration steps live in [`UPGRADING.md`](./UPGRADING.md) —
-this file says *what* changed, that one says *what to do about it*.
+Notable changes per release. Entries up to 0.6.2 describe the earlier design, and the files they link to are in the git history.
 
-Versions follow semver with the pre-1.0 caveat: a minor bump may break.
+## 1.0.0-alpha.0 (not published)
+
+A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
+
+- The library runs the turn. Before, it was a set of tools for one narrator model to call.
+- Seven seats: director, actor, warden, narrator, chronicler, faction, architect. Each character and each faction is an agent with its own knowledge.
+- Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
+- Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider, the MCP server and the skills are gone.
+- `Table.over` plays one move on a world the host keeps in its own save.
+- `World.claims`: what people told the hero, kept apart from the facts.
+- `sneq play`, `sneq check`, `sneq look`.
 
 ## 0.6.2 (2026-09-08)
 

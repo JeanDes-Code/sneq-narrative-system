@@ -1,0 +1,70 @@
+# Design
+
+## What went wrong before
+
+SNEQ 0.6 was a library of ten tools that one narrator model was expected to call, in the right order, around its own writing. Four things followed from that.
+
+1. **The rules depended on the model remembering them.** If it skipped the tool, nothing was recorded and nothing complained. The host had to run a pipeline of eight phases to make up for it.
+2. **One prompt held every secret.** Knowledge was tracked by character, but one model still spoke for all of them. Containment meant searching the finished prose for forbidden tokens. A model leaks by paraphrase, which that search cannot see.
+3. **The model had to write the bookkeeping.** Each turn needed a large commit with weights, carriers and surface tokens, which it filled in badly.
+4. **There were no agents.** Characters and factions were records. Nobody wanted anything.
+
+## The turn
+
+```
+player's words
+  └─ director ──── a plan: ids and a few plain lines
+       └─ vet() ── code: do the ids exist, is the secret earned, can both be true?
+            ├─ warden ─── do the director's own lines give something away?
+            ├─ actors ─── one call per speaker, in order, each with its own mind
+            └─ architect  (only when the hero goes somewhere new)
+                 └─ narrator ── the prose around the spoken lines
+                      └─ the beat is shown
+                           ├─ chronicler ── what the prose made true
+                           └─ factions ──── if hours have passed
+```
+
+**Code decides who is asked and what they may see.** No agent has a tool, and none has to remember a step.
+
+**A plan is checked before anyone acts on it.** `vet` in `src/plan.ts` removes what can't be and says why. The seat is asked once more with those faults. If they are still there, the rest of the plan is played without them. A stubborn model costs one call, never a turn.
+
+**The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. When it does stop a line, the actors start over without it.
+
+**Spoken lines are placed, not rewritten.** The narrator receives them numbered and says where each one goes. It can't change a word.
+
+## Knowledge
+
+Every fact has holders. A mind gets a fact by knowing it from the start, by being there when it was told or shown, or, for a faction, when a member's report arrives. `src/view.ts` builds every prompt of an actor, a faction, the narrator and the chronicler from that and from nothing else.
+
+A secret comes out in two ways: a check won against its holder, or a holder who is warm or loyal to the hero. Until then the actor gets a *cover* in its place: "yawns and looks at the water when anyone asks about tonight". An actor can't leak what it was never told.
+
+The director is the one seat that sees everything. It returns mostly ids. Its few free lines go to the warden, and to a plain search for the phrases listed in `tells`.
+
+## Truth
+
+A `Question` holds two or more facts, none of them decided. When the hero learns one, it is settled, and its insiders have known from the start. A found clue strikes out the options it doesn't fit. This lets the story follow the player without contradicting itself: only what nobody has seen can still change.
+
+A failed check on the same thing with the same skill can't be repeated until the hero has learned something new.
+
+## State
+
+The world is a fold of a seed and a list of events (`src/world.ts`). `applyTo` is the only function that changes one. So a save can be replayed and inspected, undo cuts the list, and a turn is written whole or not at all. The world has no clock and no dice: hours pass when the plan says so, and dice come in as a function.
+
+## What the played sessions changed
+
+Tests with scripted answers passed before the first session. Playing with real models then showed five faults, all fixed:
+
+| Seen | Now |
+| --- | --- |
+| The director wanted opening a crate to show who was in it, and was refused | A check on a thing can lay the fact itself bare, when a clue there fits it |
+| A failed check could be tried again at once | It waits until the hero knows more |
+| A crate opened in front of his aunt, and she went on asking where the boy was | Those who can see a check learn what it shows, and one of them may speak up |
+| The boy in the crate was found, then dropped out of the story | A fact can bring out somebody hidden, who then has a seat |
+| "I go back and ask the watchman" arrived, and nobody answered | People at the other end of a journey answer |
+
+## What has not been shown
+
+- The sessions were played by Claude agents, one per seat, through the `mailbox` provider. The `anthropic` and `claude-cli` providers are tested against stand-ins only and have not made a live call.
+- Three sessions of eight turns say nothing about a campaign of two hundred.
+- The warden stopped nothing in them. Either there was nothing to stop, or it missed it. No leak was found when reading the transcripts.
+- It has not been run inside a game yet, or measured against another Game Master.

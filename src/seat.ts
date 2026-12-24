@@ -1,0 +1,87 @@
+/**
+ * A seat is a chair at the table: one job, filled by one agent. What fills it is a function, so a seat can be a Claude
+ * model, a scripted answer in a test, another agent, or a person.
+ */
+
+import { z } from "zod"
+
+export const ROLES = ["director", "actor", "warden", "narrator", "chronicler", "faction", "architect"] as const
+export type Role = (typeof ROLES)[number]
+
+export interface Call {
+  role: Role
+  /** Who the seat plays, for an actor or a faction. */
+  as: string | null
+  system: string
+  user: string
+  /** JSON Schema of the answer. */
+  schema: Record<string, unknown>
+  signal: AbortSignal
+}
+export interface Usage { model: string; inputTokens: number; outputTokens: number; usd: number | null }
+export interface Answer { value: unknown; usage?: Usage }
+export type Provider = (call: Call) => Promise<Answer>
+
+/** Who sits where. `actor:corl` seats somebody for one character only, and wins over `actor`. */
+export type Seats = Provider | ({ default: Provider } & { [seat: string]: Provider })
+
+export interface Job<T> {
+  role: Role; as: string | null; system: string; user: string; schema: z.ZodType<T>
+  /** Problems the answer has, in words its writer can act on. None: it is taken. */
+  check?: (value: T) => string[]
+}
+export interface CallRecord { role: Role; as: string | null; ms: number; attempt: 1 | 2; problems: string[]; usage: Usage | null }
+
+export class SeatError extends Error {
+  constructor(readonly role: Role, message: string, options?: { cause: unknown }) {
+    super(`${role}: ${message}`, options)
+    this.name = "SeatError"
+  }
+}
+
+export function seatFor(seats: Seats, role: Role, as: string | null): Provider {
+  if (typeof seats === "function") return seats
+  return (as === null ? undefined : seats[`${role}:${as}`]) ?? seats[role] ?? seats.default
+}
+
+export interface AskOptions { seats: Seats; timeoutMs: number; onCall?: ((r: CallRecord) => void) | undefined }
+
+/**
+ * Asks once, and once more with the problems when there are some. The second answer is taken as it is if its shape is
+ * right: the caller drops what is still not allowed, so a stubborn model costs one more call and never a turn.
+ */
+export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptions): Promise<T> {
+  const provider = seatFor(seats, job.role, job.as)
+  const schema = z.toJSONSchema(job.schema) as Record<string, unknown>
+  delete schema["$schema"]
+  let user = job.user
+  let kept: { value: T } | null = null
+  for (const attempt of [1, 2] as const) {
+    const started = Date.now()
+    const abort = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let answer: Answer
+    try {
+      answer = await Promise.race([
+        provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${timeoutMs} ms`)) }, timeoutMs)
+        }),
+      ])
+    } catch (e) {
+      // A first answer that only had problems is still an answer.
+      if (kept !== null) return kept.value
+      throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e })
+    } finally { clearTimeout(timer) }
+    const parsed = job.schema.safeParse(answer.value)
+    const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
+    onCall?.({ role: job.role, as: job.as, ms: Date.now() - started, attempt, problems, usage: answer.usage ?? null })
+    if (parsed.success) {
+      if (problems.length === 0) return parsed.data
+      kept = { value: parsed.data }
+    }
+    user = `${job.user}\n\n<check>\nYour last answer was not taken. Write the whole answer again without these faults:\n${problems.map(p => `- ${p}`).join("\n")}\n</check>`
+  }
+  if (kept !== null) return kept.value
+  throw new SeatError(job.role, "two answers did not follow the schema")
+}

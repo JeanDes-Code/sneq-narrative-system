@@ -1,0 +1,127 @@
+/** The director sees everything and says nothing to the player. It returns a plan: ids, and a few lines of what happens. */
+
+import { z } from "zod"
+import type { Rules } from "../rules.js"
+import type { Job } from "../seat.js"
+import { heardBy, memoryLineFor, recall } from "../view.js"
+import { HERO, clueLives, holds, knows, present, truth, type Fact, type Id, type World } from "../world.js"
+import { block, DATA, hour, join, list } from "./shared.js"
+
+export const INTENTS = ["answers", "gives", "dodges", "refuses", "lies", "asks", "threatens", "pleads", "offers", "reacts"] as const
+export type Intent = (typeof INTENTS)[number]
+
+export const Plan = z.object({
+  heard: z.enum(["story", "question-to-gm"]),
+  answer: z.string().nullable(),
+  seen: z.string(),
+  seenBy: z.array(z.string()).nullable(),
+  realises: z.array(z.string()),
+  happens: z.array(z.string()),
+  clues: z.array(z.string()),
+  speakers: z.array(z.object({ who: z.string(), does: z.enum(INTENTS), gives: z.array(z.string()) })),
+  dropsCheck: z.boolean(),
+  check: z.object({
+    tries: z.string(), why: z.string(), trait: z.string().nullable(), skill: z.string().nullable(), difficulty: z.string(), on: z.string(), wins: z.array(z.string()),
+    won: z.string(), lost: z.string(), cost: z.string(), boon: z.string(), onlooker: z.string().nullable(),
+  }).nullable(),
+  handoff: z.object({ screen: z.string(), against: z.string().nullable(), why: z.string(), goal: z.string() }).nullable(),
+  travel: z.object({ to: z.string().nullable(), somewhereNew: z.string().nullable(), then: z.string().nullable() }).nullable(),
+  moves: z.array(z.object({ who: z.string(), to: z.string().nullable(), follows: z.boolean() })),
+  harmed: z.array(z.object({ who: z.string(), state: z.enum(["well", "hurt", "dead"]) })),
+  hours: z.number(),
+})
+const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
+/** `host`: the fields a game added, in its own shape. */
+export type Plan = z.infer<typeof Plan> & { host?: unknown }
+
+export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan.
+
+THE PLAYER
+- The player decides what the hero says, thinks and does. Never add to it, spend their things, or make them leave. What they try happens, or fails for a reason in the world.
+- "heard" is "question-to-gm" only when the player speaks to you out of the story, about the rules or the situation. Then "answer" is one or two sentences that hold nothing the hero does not know, and the rest of the plan is empty. Otherwise "answer" is null.
+- "seen": the act as people there see and hear it, about "the stranger", in one or two sentences, with spoken words quoted as the player wrote them. Leave out thoughts, plans and what is done unseen. "seenBy": null when everyone present can see and hear it, else the ids of those who can, such as for a whisper.
+- "realises": facts, by id, that the player's own words now say outright and that a found clue bears out. Else [].
+- A vague act gets a small, honest result, not an act you chose for them.
+
+WHAT HAPPENS
+- "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
+- Only the people, landmarks and places listed exist. The dead do nothing.
+- "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
+- "hours": how much time the act takes. 0 for talk and small acts, 1 to 12 for work, a wait, a rest or a way.
+
+PEOPLE
+- "speakers": who answers or reacts out loud or in plain sight, 2 at most, in order. Often one. Nobody when nobody would.
+- "does" is what they do about it. "gives" is the facts, by id, that they hand over now. A person gives only what they know.
+- What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise"} they dodge, refuse or lie.
+- "moves": people who leave or come along because the story says so. "to" is a place id, or null for nowhere known. "harmed": people whose state changes in plain sight.
+
+OPEN QUESTIONS
+- What is open is not decided. Do not act as if one option were true. It becomes true when the hero learns it through a clue, a check or a person, and the option you give then is final. Prefer the one that makes most of what the player did.
+
+CHECKS
+- Ask for one when the result is uncertain and failure is interesting. What simply works needs none, and so does looking.
+- A threat or a trick to get what someone keeps back is always a check.
+- With a check, "happens" and "speakers" stop before the result.
+- "tries": the act, starting with a verb. "why": what the hero can see that makes it uncertain. "on": the landmark, person or place it is aimed at. "wins": ids of the facts and clues a success earns, often one. On a person, a fact that person has. On a landmark, a clue there, and the fact itself when the act lays it bare and a clue there fits it.
+- "won", "lost", "cost", "boon": one sentence each, written now, on what a success, a failure, an added price and an added gift look like. None tells a secret: say "he gives up what he hides", not what it is. A failure never shuts the last way to the truth.
+- "onlooker": the id of somebody else here who would speak up when they see the result, such as an aunt when the crate opens. Else null.
+- <open-check> is a check that waits for its roll. It stays while the player talks or looks, and you ask no other. "dropsCheck" is true when they give that act up.
+- Difficulties: ${rules.difficulties.join(", ")}. "trait" is ${rules.traits.length === 0 ? "null" : `one of ${rules.traits.join(", ")}`}. "skill" is one of the hero's skills, or null.
+
+SCREENS
+${rules.screens.length === 0 ? '- There are none here: "handoff" is null.' : `- Some moments are played on a screen of their own. "handoff" opens one and the plan stops there, before anything is decided. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n- "against" is a person's id, or null. "why" and "goal": one short line each, with no secret.`}
+
+LEAVING
+${rules.travels === false ? '- "travel" is always null.' : `- "travel" only when the player's words say the hero goes. "to" is the id of a known place. For anywhere else, "to" is null and "somewhereNew" says in a few words where, in the player's terms.
+- "seen" is then the leaving, as the people left behind see it. "then": what the player's words have the hero say or do once there, written like "seen", or null. "speakers" are then the people at the other end who answer it, by their id in <elsewhere>, or those who came along. When the player asks somebody there something, they answer.`}
+
+${rules.host === undefined ? "" : `THIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n\n`}Check, handoff and travel exclude each other. Write in the language of the story, ids as they are.
+${DATA}`
+
+const RELEVANT = 40
+
+/** The facts that bear on this moment first, so that a long campaign still fits. */
+export function relevantFacts(w: World, cue: string): Fact[] {
+  const here = new Set<Id>([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).map(p => p.id)])
+  const score = (f: Fact): number => {
+    if (f.about.some(a => here.has(a))) return 3
+    if (present(w).some(p => knows(w, p.id, f.id)) || Object.values(w.clues).some(c => here.has(c.at) && c.fits.includes(f.id))) return 2
+    return f.about.some(a => holds(cue, w.people[a]?.name ?? w.places[a]?.name ?? "")) ? 2 : 1
+  }
+  return Object.values(w.facts).filter(f => truth(w, f.id) === "true")
+    .map((f, i) => ({ f, s: score(f), i })).sort((a, b) => b.s - a.s || b.i - a.i).slice(0, RELEVANT).map(x => x.f)
+}
+
+export function directorPrompt(w: World, text: string, more = ""): string {
+  const place = w.places[w.here]!
+  const here = present(w)
+  const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
+  const open = Object.values(w.questions).filter(q => q.settled === null)
+  const hero = w.hero
+  return join([
+    `<language>${w.language}</language>`,
+    ...block("hero", [`${hero.name}. ${hero.look}`, `Past: ${hero.past}`, `Skills: ${hero.skills.join(", ") || "none"}. Carries: ${hero.items.join(", ") || "nothing"}.`]),
+    ...block("place", [`${place.id}: ${place.name}. ${place.look}`, ...place.landmarks.map(l => `- ${l.id}: ${l.name}. ${l.look}`), hour(w)]),
+    ...block("people", here.map(p => {
+      const known = Object.keys(w.knows[p.id] ?? {})
+      const kept = Object.keys(p.covers).filter(f => !knows(w, HERO, f))
+      return `${p.id}: ${p.name}, ${p.called}. ${p.stance}, ${p.state}${p.follows ? ", goes with the hero" : ""}. Wants: ${p.wants} Fears: ${p.fears} Knows: ${known.join(", ") || "nothing listed"}.${kept.length === 0 ? "" : ` Keeps back: ${kept.join(", ")}.`}`
+    })),
+    ...list("true", relevantFacts(w, text).map(f => `${f.id}: ${f.text} (${knows(w, HERO, f.id) ? "the hero knows" : "the hero does not know"})`)),
+    ...block("open", open.map(q => `${q.asks}\n${q.options.filter(o => truth(w, o.fact) === "open").map(o => `  - ${o.fact}: ${w.facts[o.fact]!.text}${o.insiders.length === 0 ? "" : ` (known then to ${o.insiders.join(", ")})`}`).join("\n")}`)),
+    ...list("clues", Object.values(w.clues).filter(c => spots.includes(c.at) && clueLives(w, c)).map(c => `${c.id}, on ${c.at}, ${c.free ? "free" : "check"}: ${c.text} Fits: ${c.fits.join(", ")}.`)),
+    ...list("known-places", Object.values(w.places).filter(p => p.id !== w.here && p.visited).map(p => `${p.id}: ${p.name}`)),
+    ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
+    ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
+    ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
+    ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
+    ...block("so-far", recall(heardBy(w, HERO), text, 14).map(e => memoryLineFor(w, e))),
+    ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
+    ...(more === "" ? [] : [more]),
+    `<player>\n${text}\n</player>`,
+    "Write the plan.",
+  ])
+}
+
+export const directorJob = (w: World, text: string, rules: Rules, check: (p: Plan) => string[]): Job<Plan> =>
+  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), check })

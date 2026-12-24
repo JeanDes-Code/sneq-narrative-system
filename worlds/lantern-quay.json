@@ -1,0 +1,107 @@
+{
+  "name": "Lantern Quay",
+  "language": "English",
+  "tone": "Low fantasy, close and concrete. Dry humour, real danger, no gore.",
+  "hero": {
+    "name": "Sabine",
+    "look": "A tall woman with salt-white braids, a patched sailor's coat and a short axe at her hip.",
+    "past": "She left the sea after her brother Teodor drowned on her watch. She still owes the ferryman of Harrowmere nine silver.",
+    "skills": ["Search", "Climb", "Intimidate"],
+    "items": ["a short axe", "a heel of bread", "six silver coins"]
+  },
+  "start": "quay",
+  "places": [
+    {
+      "place": {
+        "id": "quay", "name": "Lantern Quay",
+        "look": "A foggy night quay under one green lamp. A ship waits out on the water.",
+        "landmarks": [
+          { "id": "quay.warehouse", "name": "the warehouse", "look": "A broad door with a heavy lock and hinges that shine." },
+          { "id": "quay.crates", "name": "the stacked crates", "look": "A wall of crates marked for the morning tide." },
+          { "id": "quay.cart", "name": "the net cart", "look": "A cart of tarred nets, its seat a little crooked." }
+        ]
+      },
+      "people": [
+        {
+          "id": "maud", "name": "Maud", "called": "the dockhand", "look": "A broad dockhand coiling a rope she has already coiled.",
+          "voice": "Blunt, low, few words.", "wants": "Her nephew Arno home before the tide.", "fears": "Making a noise about it and being wrong.",
+          "stance": "neutral", "knows": ["quay.lamp"], "covers": {}
+        },
+        {
+          "id": "corl", "name": "Corl", "called": "the tall watchman", "look": "A tall watchman who has not left his spot by the warehouse.",
+          "voice": "Bored and heavy. Yawns in the middle of words.", "wants": "An end to the shift and a warm bed.", "fears": "Trouble that wakes his sergeant.",
+          "stance": "wary", "knows": ["quay.bribe"],
+          "covers": { "quay.bribe": "Yawns and looks at the water when anyone asks about tonight, and never turns his back to the warehouse." }
+        },
+        {
+          "id": "arno", "name": "Arno", "called": "the boy", "look": "A thin boy of fourteen with a man's cap too big for him.",
+          "voice": "Fast and hoarse. Makes a joke when he is scared.", "wants": "To be anywhere but on this quay.", "fears": "The man who lights the green lamp.",
+          "stance": "wary", "knows": [], "covers": {}, "absent": true
+        }
+      ],
+      "facts": [
+        { "id": "quay.lamp", "text": "Arno, Maud's nephew, went to the green lamp at dawn to earn a coin and never came back.", "tells": ["went to the green lamp at dawn"], "about": ["maud", "arno", "quay"] },
+        { "id": "quay.bribe", "text": "Corl was paid ten silver to let one crate go aboard unopened, and believes it holds spirits.", "tells": ["paid ten silver", "holds spirits"], "about": ["corl", "quay.crates"] },
+        { "id": "quay.taken", "text": "Arno was drugged and nailed into a crate, to be sold across the water.", "tells": ["drugged", "nailed into a crate", "sold across the water"], "about": ["arno", "quay.crates"], "brings": ["arno"] },
+        { "id": "quay.hiding", "text": "Arno saw a killing at dawn and is hiding inside the warehouse from the man who did it.", "tells": ["saw a killing", "hiding inside the warehouse"], "about": ["arno", "quay.warehouse"], "brings": ["arno"] },
+        { "id": "quay.enlisted", "text": "Arno signed on with the waiting ship of his own free will, to get away from his aunt.", "tells": ["signed on", "of his own free will", "get away from his aunt"], "about": ["maud", "arno"] }
+      ],
+      "questions": [
+        {
+          "id": "quay.where", "asks": "What became of Arno?",
+          "options": [
+            { "fact": "quay.taken", "insiders": ["arno"] },
+            { "fact": "quay.hiding", "insiders": ["arno"] },
+            { "fact": "quay.enlisted", "insiders": ["arno"] }
+          ]
+        }
+      ],
+      "clues": [
+        { "id": "quay.c-scrape", "at": "quay.crates", "text": "From somewhere behind the boards comes a small, regular scraping.", "fits": ["quay.taken", "quay.hiding"], "free": true },
+        { "id": "quay.c-shoe", "at": "quay.warehouse", "text": "A boy's shoe lies on its side under the edge of the door.", "fits": ["quay.taken", "quay.hiding"], "free": true },
+        { "id": "quay.c-slat", "at": "quay.crates", "text": "One crate has holes bored under a slat, and the holes are fresh.", "fits": ["quay.taken"], "free": false },
+        { "id": "quay.c-list", "at": "quay.cart", "text": "A crew list is folded under the seat. The last name on it is still wet.", "fits": ["quay.enlisted"], "free": true },
+        { "id": "quay.c-purse", "at": "corl", "text": "His purse hangs far too heavy for a watchman's.", "fits": ["quay.bribe"], "free": true }
+      ]
+    },
+    {
+      "place": {
+        "id": "inn", "name": "The Drowned Bell",
+        "look": "A low harbour inn with a smoking hearth and a bell from a wreck above the bar.",
+        "landmarks": [
+          { "id": "inn.bar", "name": "the bar", "look": "Scarred oak, a slate of debts, a jar of pickled eggs." },
+          { "id": "inn.back", "name": "the back table", "look": "A table behind a curtain, with four chairs and one candle." }
+        ]
+      },
+      "people": [
+        {
+          "id": "ysolde", "name": "Ysolde", "called": "the innkeeper", "look": "An innkeeper with ink on her cuffs and a ring of keys.",
+          "voice": "Warm, quick, always counting.", "wants": "Every table paid and every quarrel outside.", "fears": "Losing the inn to the Tidemen.",
+          "stance": "neutral", "knows": ["inn.debt"],
+          "covers": { "inn.debt": "Wipes the slate clean whenever the men from the ship are mentioned." }
+        }
+      ],
+      "facts": [
+        { "id": "inn.debt", "text": "Ysolde owes the Tidemen forty silver, and lets them use the back table to settle it.", "tells": ["forty silver", "use the back table"], "about": ["ysolde", "inn.back"] }
+      ],
+      "questions": [],
+      "clues": [
+        { "id": "inn.c-wax", "at": "inn.back", "text": "Green candle wax, the green of the quay lamp, has set across the wood.", "fits": ["inn.debt"], "free": true }
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "tidemen", "name": "The Tidemen", "wants": "Their cargo aboard before dawn, and a harbour that asks nothing.", "members": ["corl"], "report": 1, "knows": [],
+      "scheme": {
+        "goal": "Load the last cargo and be gone with the tide.", "every": 2,
+        "steps": [
+          { "does": "The Tidemen have rowed a boat with muffled oars to the quay steps.", "tells": ["muffled oars"], "sign": "Something bumps softly against the quay steps, down in the fog.", "place": "quay" },
+          { "does": "The Tidemen have a second man watching the quay from the net cart.", "tells": ["second man"], "sign": "The net cart creaks, though nobody is near it.", "place": "quay" },
+          { "does": "The Tidemen have carried their cargo to the boat.", "tells": ["carried their cargo"], "sign": "There is a gap in the wall of crates that was not there before.", "place": "quay" },
+          { "does": "The Tidemen's ship has sailed.", "tells": ["ship has sailed"], "sign": "Out on the water, the lights of the ship begin to move.", "place": "quay" }
+        ]
+      }
+    }
+  ]
+}
