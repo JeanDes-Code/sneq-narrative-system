@@ -89,7 +89,7 @@ Something to find, which agrees with some **Facts**. Finding it rules out the ot
 Whoever can know things: the hero, a person or a **Faction**.
 
 **Entry**:
-Something said, done or seen in front of people. Its "heard" list is everyone who was there.
+Something said, done or seen in front of people. Its "heard" list is everyone who could see or hear it.
 _Avoid_: Memory (for the stored thing: a memory is an **Entry** as one **Mind** recalls it)
 
 **Claim**:
@@ -99,7 +99,7 @@ What a character told the hero, kept apart from the **Facts** because it may be 
 What others see a person do about a **Fact** they keep back. It is all their **Actor** is told of it.
 
 **Tell**:
-A short phrase that would give a **Fact** away.
+A short phrase that would give a **Fact** away. In an **Actor**'s answer, `tells` holds the ids of the **Facts** its words give away.
 
 **Leak**:
 A line that would let the player learn a **Fact** the hero has not.

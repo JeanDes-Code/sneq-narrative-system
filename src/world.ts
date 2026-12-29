@@ -54,7 +54,7 @@ export interface Faction {
   scheme: { goal: string; every: number; steps: SchemeStep[]; at: number; last: number }
 }
 
-/** Something that happened in front of people. `heard` is everyone who was there, and nobody else will know of it. */
+/** Something that happened in front of people. `heard` is everyone who could see or hear it, and nobody else will know of it. */
 export interface Entry {
   turn: number; time: number; place: Id
   /** did: an act of the hero, with the words spoken in it. */
