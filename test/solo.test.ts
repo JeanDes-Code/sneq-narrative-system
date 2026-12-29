@@ -292,7 +292,7 @@ describe("a line of the scene that can not stand", () => {
   })
 
   it("is read with what its speaker has from elsewhere of the same words", async () => {
-    const { table: t, seats } = alone({ solo: [turn([prose("Fog."), said("corl", "The ferry runs late.")], { seen: 'The stranger says: "I came on the ferry."' }), SECRET, turn([prose("Fog."), said("corl", "The ferry again.")])] })
+    const { table: t, seats } = alone({ solo: [turn([prose("Fog."), said("corl", "The ferry runs late.")], { seen: 'The stranger says: "I came on the ferry."' }), SECRET, turn([prose("Fog."), said("corl", "The ferry sank again.")])] })
     for (const text of ["I came on the ferry.", "I whisper to Maud: I sank the ferry off Penmarch.", "Evening."]) await t.say(text)
     expect(keepers(seats).at(-1)!.user).toMatch(/<knows>\n(- .*\n)*- .*I came on the ferry/)
   })
@@ -320,11 +320,10 @@ describe("a line of the scene that can not stand", () => {
     expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
   })
 
-  it("is not read against what the writer never had, unless it may be a guess at a question", async () => {
+  it("is not read against what the writer never had, not even when a question asks for a guess", async () => {
     const blocks = [prose("Fog."), said("corl", "Slept rough, by the look of you."), said("maud", "Tide is late.")]
     expect(keepers((await second("Corl, evening.", blocks)).seats)).toHaveLength(0)
-    const { seats } = await second("Corl, what do you think I did?", blocks)
-    expect(keepers(seats).map(c => /<line>\n([^,]*)/.exec(c.user)![1])).toEqual(["Corl"])
+    expect(keepers((await second("Corl, what do you think I did?", blocks)).seats)).toHaveLength(0)
   })
 
   it("can not take up a word of a whisper of the same turn, and the keeper is not told that all heard it", async () => {
@@ -353,6 +352,16 @@ describe("a line of the scene that can not stand", () => {
     expect(String(troubles[0])).toContain("solo: a line was asked for again")
   })
 
+  it("is asked for again when it was the answer to a question, though its speaker says more", async () => {
+    const blocks = [prose("Fog."), said("maud", "Boats go down."), said("maud", "Tide is late.")]
+    const lines = async (says: string, player = "Maud, what do you know?") => {
+      const set = await second(player, blocks, { actor: [1, 2].map(() => line(says)) })
+      return texts(set.beat)
+    }
+    expect(await lines("Ask me later.")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
+    expect(await lines("Boats go down, I said.")).toEqual(["Fog.", "Tide is late."])
+    expect(await lines("Ask me later.", "Maud, sit down.")).toEqual(["Fog.", "Tide is late."])
+  })
   it("is asked for once more as a dodge when the new one can not stand either", async () => {
     const { seats, beat } = await second("Maud, how was the night?", HINT, { actor: [line("Boats go down, I said."), line("Ask the gulls.")] })
     expect(texts(beat)).toEqual(["Fog.", "Ask the gulls.", "Tide is late."])
@@ -363,6 +372,35 @@ describe("a line of the scene that can not stand", () => {
   it("sends the turn down the ordinary road when nobody could read it", async () => {
     const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Tide is late.")], {}, c => (c.user.includes("<line>") ? "nothing" : { leaks: [], apartGivesAway: false }))
     expect(seats.of("cast")).toHaveLength(1)
+  })
+
+  it("is read only against what its writer was given, or meets by its own words, however long the story", async () => {
+    const whisper = (n: number) => turn([prose("Low words."), said("maud", "Yes.")], { seenBy: ["maud"], seen: `The stranger whispers: "${SECRETS[n]}"`, apart: "The stranger leans close to Maud." })
+    const SECRETS = ["what did you do?", "and your sack?", ...Array.from({ length: 28 }, (_, i) => `I hid ${"abcdefghijklmnopqrstuvwxyz".at(i % 26)}${"aeiou".at(i % 5)}rnotel${i} under the ${i}th plank`)]
+    const { table: t, seats } = alone({ solo: [...SECRETS.map((_, n) => whisper(n)), turn([prose("Fog."), said("corl", "Tamsin. She sells eels.")]), turn([prose("Fog."), said("corl", "There is a sack in there.")]), turn([prose("Fog."), said("corl", "Is it under a plank?")])] })
+    for (const s of SECRETS) await t.say(`I whisper to Maud: ${s}`)
+    const read = async (text: string) => {
+      const from = keepers(seats).length
+      await t.say(text)
+      return keepers(seats).slice(from).map(c => c.user.match(/^- c\d+/gm)!.length)
+    }
+    expect(await read("Corl, what's her name again?")).toEqual([])
+    expect(await read("Corl, what have you got?")).toEqual([])
+    expect((await read("Corl, where is it?"))[0]).toBeGreaterThan(0)
+  })
+  it("is not read for words that its speaker has from elsewhere, when nobody hears it who lacks the confidence", async () => {
+    const { table: t, seats } = alone({ solo: [
+      turn([prose("Fog."), said("maud", "The ferry sank off Penmarch.")]),
+      turn([prose("Low words."), said("corl", "Aye.")], { seenBy: ["corl"], seen: 'The stranger whispers: "I sank the ferry off Penmarch."', apart: "The stranger leans close to Corl." }),
+      turn([prose("Fog."), said("maud", "The ferry, you mean. Off Penmarch.")]), turn([prose("Fog."), said("maud", "You had a hand in it.")]),
+    ] })
+    await t.say("Maud, what news?")
+    await t.say("I whisper to Corl: I sank the ferry off Penmarch.")
+    const before = keepers(seats).length
+    for (const n of [0, 1]) {
+      await t.say("What sank?")
+      expect(keepers(seats)).toHaveLength(before + n)
+    }
   })
 
   it("is not asked about when nothing was told in confidence, or all who hear it have it", async () => {

@@ -7,7 +7,7 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
-import { called, calls, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
+import { called, calls, confidedFact, factsOf, givenIn, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
 import { Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
@@ -129,10 +129,9 @@ function turnedTo(w: World, text: string): { named: Id[]; spokenTo: Id[]; touche
   return { named: here, spokenTo: [...new Set([...here, ...(goesOn ? [before] : [])])], touches: what => sharedWords(text, [what], sight).length > 0 }
 }
 
-export function soloPrompt(w: World, text: string, more = ""): string {
-  const place = w.places[w.here]!
+/** What the one call gets of the record: the memories, whole or cut to a piece, the facts, and who has something that is left out. */
+function gathered(w: World, text: string) {
   const here = present(w)
-  const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
   const views = new Map(here.map(p => [p.id, mindView(w, p.id, text)]))
   // One list for all: what several remember stands there once, with whose it is.
   const back = new Set<Entry>([
@@ -153,6 +152,20 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     if (!here.some(p => confidedFact(w, p.id, f) !== "") || spokenTo.some(id => factsOf(w, id).some(x => x.id === f.id))) continue
     if (named.length > 0 || !touches(f.text)) facts.delete(f.id)
   }
+  return { named, views, back, cut, memory, quiet, facts }
+}
+
+/** The turns of whose confidences the one call has something in its prompt. What it never had, its lines can not let out. */
+export function broughtBack(w: World, text: string): ReadonlySet<number> {
+  const { memory, facts } = gathered(w, text)
+  return givenIn(w, memory, [...facts.values()])
+}
+
+export function soloPrompt(w: World, text: string, more = ""): string {
+  const place = w.places[w.here]!
+  const here = present(w)
+  const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
+  const { named, views, back, cut, memory, quiet, facts } = gathered(w, text)
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
   const line = (e: Entry, said: Entry = e): string => {

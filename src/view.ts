@@ -439,6 +439,10 @@ export function confidedFact(w: World, mind: Id, fact: Fact): string {
   return apart === undefined || apart.heard.includes(mind) ? "" : CONFIDENCE
 }
 
+/** The turns whose confidences are among these memories and facts. What all heard of the same turn is none of it. */
+export const givenIn = (w: World, memories: readonly Entry[], facts: readonly Fact[]): ReadonlySet<number> =>
+  new Set([...memories.filter(e => inConfidence(w, e)).map(e => e.turn), ...facts.filter(f => Object.keys(w.people).some(id => confidedFact(w, id, f) !== "")).flatMap(f => notedIn(f) ?? [])])
+
 export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `

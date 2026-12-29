@@ -72,6 +72,8 @@ export class Ahead {
   readonly #over = new AbortController()
   /** The lines of a plan that were given to be read, by the call that got them. */
   readonly lines: string[][] = []
+  /** The turns that the writer of the answer has something of in its prompt. */
+  had: ReadonlySet<number> = new Set()
   constructor(readonly options: AskOptions) {}
 
   has(job: Asked): boolean { return this.#asked.has(keyOf(job)) }

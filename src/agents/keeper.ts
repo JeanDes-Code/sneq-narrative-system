@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, factsOf, inConfidence, plainWords, sharedWords } from "../view.js"
+import { called, factsOf, givenIn, inConfidence, mindView, plainWords, sharedWords } from "../view.js"
 import { HERO, present, type Entry, type Id, type World } from "../world.js"
 import { block, join, list } from "./shared.js"
 
@@ -51,6 +51,16 @@ const whispered = (w: World, act: Entry): boolean =>
 export const saidAloud = (w: World, player: string): string =>
   w.entries.some(e => e.by === HERO && e.turn === w.turn && e.kind === "did" && whispered(w, e)) ? "" : player
 
+/** Words with matter that a question may have and still give nothing: "and your sack?". */
+const BARE = 1
+
+/** Only a question that tells nothing by itself: "what did you do?". To have been asked it is no confidence. */
+function bare(w: World, words: string): boolean {
+  const names = [w.hero.name, ...Object.values(w.people).map(p => p.name)]
+  const [asks, says] = [true, false].map(q => (words.match(/[^.!?？…]+[.!?？…]*/gu) ?? []).filter(s => /[?？]/u.test(s) === q).join(" ")) as [string, string]
+  return asks !== "" && [asks, says].every(s => sharedWords(s, [s], names).length <= BARE)
+}
+
 /** What the hero gave to only some of those here: once for each act, by the words that were hidden when the act quotes them. */
 export function confidences(w: World): Confidence[] {
   const here = present(w).map(p => p.id)
@@ -66,18 +76,34 @@ export function confidences(w: World): Confidence[] {
     return [{ text: words.length > 0 ? `"${words.join(" ")}"` : (aloud ? undefined : before[0]?.text) ?? act.text, by, aloud, turn: act.turn }]
   })
   const newest = own.filter(c => c.aloud).slice(-MOST_ALOUD)
-  return own.filter(c => !c.aloud || newest.includes(c)).map((c, i) => ({ ...c, id: `c${i + 1}` }))
+  return own.filter(c => (c.aloud ? newest.includes(c) : c.turn === w.turn || !bare(w, c.text))).map((c, i) => ({ ...c, id: `c${i + 1}` }))
 }
 
 /** What anybody here may know of the others by looking and listening. */
 const faces = (w: World): string[] => [w.hero.name, ...Object.values(w.people).flatMap(p => [p.name, p.called, p.look, p.voice, p.wants, p.fears])]
 const known = (w: World, mind: Id): string[] => [...w.entries.filter(e => e.heard.includes(mind) && !e.before).map(e => e.text), ...factsOf(w, mind).flatMap(f => [f.text, ...f.tells])]
 
-/** Which of them this line could let out: what its speaker lacks, or keeps from somebody who hears it. */
-export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string): Confidence[] {
+/** The turns of whose confidences these minds have something when they speak for themselves. */
+export const theirOwn = (w: World, minds: readonly Id[], player: string): ReadonlySet<number> =>
+  new Set(minds.flatMap(id => { const { memories, facts } = mindView(w, id, player); return [...givenIn(w, memories, facts)] }))
+
+/**
+ * Which of them this line could let out: what its speaker lacks, or keeps from somebody who hears it. `had`: the turns
+ * that whoever wrote the line was given something of. What they were not given can only be met by chance, and then in
+ * its own words: a long story has dozens of confidences, and a small model with all of them in hand finds one in any line.
+ */
+export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string, had: ReadonlySet<number>): Confidence[] {
+  const names = [w.hero.name, ...Object.values(w.people).map(p => p.name)]
   return all.filter(c => {
-    if (!c.aloud) return !c.by.includes(line.who) || ears.some(id => !c.by.includes(id))
-    return !c.by.includes(line.who) && sharedWords(line.text, [c.text], [...faces(w), ...known(w, line.who), player]).some(t => t.length >= 5)
+    const lacks = !c.by.includes(line.who)
+    if (!c.aloud && c.turn !== w.turn) {
+      const strange = lacks && sharedWords(line.text, [c.text], [...faces(w), ...known(w, line.who), player]).length > 0
+      if (!had.has(c.turn) && !strange) return false
+      // The words that somebody has from elsewhere are their own, unless one more person would learn of it.
+      if (lacks && ears.every(id => id === line.who || c.by.includes(id)) && !strange && sharedWords(line.text, [c.text], names).length > 0) return false
+    }
+    if (!c.aloud) return lacks || ears.some(id => !c.by.includes(id))
+    return lacks && sharedWords(line.text, [c.text], [...faces(w), ...known(w, line.who), player]).some(t => t.length >= 5)
   })
 }
 
