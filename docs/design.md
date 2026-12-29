@@ -30,6 +30,18 @@ player's words
 
 This gives up the strongest wall between those speakers: one model reads all their parts. A secret that somebody keeps back is still not in their part. The prose is the riskier half: the one who writes it can see what each speaker knows. Code drops a prose block that holds a secret, or a fact of a part that the hero does not have. If no prose is left, the lines are shown with what happened. Code drops a line that holds, word for word or by a tell, a fact that its speaker lacks and another part holds, unless it was said by then. It does not see a paraphrase, a memory that is no fact, or what a line only hints at. A call for each speaker has none of these gaps.
 
+**With a `solo` seat, the plan and the scene are one call.** The one who writes a cast scene does not know why anything happens, so its gestures tend to be decoration. `src/agents/solo.ts` asks one agent for both. It gets what the director gets and what each person present has, every item once and marked with who has it. It answers with blocks as the cast does, then the plan. Code reads who speaks and what they give from the lines.
+
+`vet()` treats that plan like any other. The scene then has to stand:
+
+- The plan as allowed must still be the one that the scene tells. A refused check, clue, move or speaker sends it back. So does a fact given by somebody who may not.
+- The blocks go through the walls of a cast scene, on a copy of the world, and one stopped block is enough.
+- The warden reads all of it, with what the hero told somebody alone and who that was. A find is no leak when its speaker may say that fact, or somebody who may says it in the same scene.
+
+Two things are kept narrower than on the ordinary road. What the hero told somebody in confidence is left out of the prompt when the player speaks to somebody else, since a writer that has read it lets others guess it. A fact from the record that holds the words of a note is not learnt by those who only saw the note go by.
+
+When it can not stand, the director is not asked again: the turn goes on from the vetted plan as without the seat. If the call itself fails, the director is asked. The gaps are those of a cast scene, and larger, because the writer also reads what people keep back and what is still open. See [ADR 7](adr/0007-one-writer-may-see-all-if-its-words-are-read.md).
+
 **A plan is checked before anyone acts on it.** `vet` in `src/plan.ts` removes what can't be and says why. The seat is asked once more with those faults. If they are still there, the rest of the plan is played without them. A stubborn model costs one call, never a turn.
 
 **The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. What code can see by itself, a secret or a tell word for word, needs no wait: no prompt of the turn gets it. When the warden stops a line, the actors start over without it.

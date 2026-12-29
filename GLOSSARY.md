@@ -50,6 +50,9 @@ The **Seat** that speaks for one character, with what that character has and not
 **Cast**:
 The **Seat**, taken only when named, that writes the whole scene, prose and the lines of all who speak and hear the same.
 
+**Solo**:
+The **Seat**, taken only when named, that returns the **Plan** and writes its scene in one call. It sees everything, and its scene is checked before it is shown.
+
 **Warden**:
 The **Seat** that reads the free lines on their way to the player and names each **Leak**.
 

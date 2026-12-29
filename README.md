@@ -15,6 +15,7 @@ Here the code runs the turn, and each agent gets a prompt built only from what i
 | **director** | decides what happens, as a plan of ids | everything, but never speaks to the player |
 | **actor**, one per character | says one line, in character | what that character knows and was there for |
 | **cast**, if seated | writes the whole scene, prose and lines, in one call, so people answer one another in the place they stand in | what the hero sees, and for each speaker what an actor gets, in a part of its own |
+| **solo**, if seated | decides what happens and writes the scene, in one call | everything, as the director. What it wrote is checked before it is shown |
 | **warden** | reads the director's free lines for leaks | the secrets and those lines |
 | **narrator** | writes what the player reads | what the hero sees and knows |
 | **chronicler** | keeps the details the prose showed, so they stay true | what the player read |
@@ -92,6 +93,8 @@ const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbo
 ```
 
 **People in company.** By default each speaker is a call of its own, two speak at most, and the narrator writes around their lines. Name a `cast` seat and one call writes the prose and the lines together, up to four speakers: `{ default: anthropic(), cast: anthropic() }`. The narrator is then called only when nobody speaks, or when that call fails. One prompt holds what each speaker knows, so the wall between two of them is the prompt's rules and a check of words, not two prompts.
+
+**One call for the turn.** Name a `solo` seat and one call decides what happens and writes the scene: `{ default: anthropic(), cast: anthropic(), solo: anthropic() }`. The wait is shorter, and a gesture can mean something because its writer knows what is going on. That writer reads every secret, so nothing stands between a secret and the page but the checks on what it wrote: the same check of words, and the warden, which then reads the whole scene. A scene that fails one is not shown. The turn goes on from its plan with the cast, or the actors and the narrator, and `onTrouble` gets the reason. Journeys always go that way. With `onBlock`, the scene is handed over when it has been read, not as it is written.
 
 `mailbox` writes each call to a file and waits for an answer file, so another agent, a script or a person can take a seat.
 

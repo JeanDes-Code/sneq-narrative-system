@@ -8,7 +8,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 
 - Somebody who walked out can come back. The director is told how long ago they left and on what, and a move brings them in: they speak and hear in that turn, and know nothing that was said while they were away.
 - The library runs the turn. Before, it was a set of tools for one narrator model to call.
-- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and an eighth, `cast`, that is taken only when named. Each character and each faction is an agent with its own knowledge.
+- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and two more, `cast` and `solo`, that are taken only when named. Each character and each faction is an agent with its own knowledge.
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
 - Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider and the skills are gone.
 - `Table.over` plays one move on a world the host keeps in its own save.
@@ -30,6 +30,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.
 - Somebody with nothing to hide answers, puts right what the player got wrong, and stays with a lie told before. What the player says of their own stands, and the narrator does not say their act back.
 - A `cast` seat writes the whole scene in one call, the prose and the lines of all who speak and hear the same, so that they answer one another in the place they stand in. The narrator then runs only when nobody speaks. With it up to four speak, not two. A line that gives what only another speaker has is dropped, and so is prose that holds what the hero does not have.
+- A `solo` seat decides the turn and writes its scene in one call. That call reads every secret, so what it wrote is checked by code and read whole by the warden before it is shown, and a scene that fails goes to the cast or the actors with the plan already made (2 of 80 turns in the last measure). What the hero told somebody in confidence is left out of the call when the player speaks to somebody else. On two test campaigns of 40 turns the median wait was 7.3 s, against 13.6 s and 13.9 s with a director and a cast.
 - Looking at or trying a thing gives a finding, an act in steps is seen being done, several requests each get an answer, and a scene ends on something to do.
 - What the player's words say they already share with somebody (a sign, a promise) reaches that person, as something that was there before.
 - What presses (a tide, a date, a thing wearing out) is kept for its place and given back to the director, so that it moves on and ends.
