@@ -297,7 +297,7 @@ export class Table {
     const answer = await this.#decide(w, text)
     const most = this.#cast || answer !== null ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
     const hosted = (p: Plan): string[] => this.#rules.host?.problems?.(withIds(w, p), w) ?? []
-    const raw = answer !== null ? planOf(answer, s => idOf(w, s)) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
+    const raw = answer !== null ? planOf(answer, s => idOf(w, s), text) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
     const { plan: vetted } = vet(w, raw, this.#rules, most)
     // What presses has moved: it is one more thing that happens.
     const stands = w.places[w.here]!
@@ -503,7 +503,7 @@ export class Table {
   async #decide(w: World, text: string): Promise<Solo | null> {
     if (!this.#solo) return null
     // What is wrong with the plan is taken out of it, and the scene is then written from the rest: asking again costs more.
-    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(a, s => idOf(w, s))), w) ?? [])
+    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(a, s => idOf(w, s), text)), w) ?? [])
     return ask(job, this.#ask).catch((e: unknown) => { this.#without(e); return null })
   }
 

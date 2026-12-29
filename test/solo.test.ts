@@ -70,6 +70,25 @@ describe("a turn that one call decides and writes", () => {
     expect(user).toMatch(/quay\.lamp \(the player's character does not know; only maud\)/)
     expect(user.split(lamp.text)).toHaveLength(2)
   })
+
+  it("leaves a confidence out when somebody who lacks it is asked, and has it when its holder is", async () => {
+    const { table: t, seats } = alone({ solo: [turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry."' }), turn(TALK), turn(TALK)] })
+    await t.say("I whisper to Maud: I sank the ferry.")
+    await t.say("Corl, guess what I told Maud.")
+    await t.say("Maud, what did I tell you?")
+    const [, corl, maud] = seats.of("solo").map(c => c.user)
+    expect(corl).not.toContain("sank the ferry")
+    expect(corl).toContain("maud: has something from the player's character in confidence")
+    expect(maud).toContain("sank the ferry")
+  })
+
+  it("keeps the words of a whisper that its note left out", async () => {
+    const { table: t } = alone({ solo: [turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: "The stranger leans close to Maud." })] })
+    await t.say("I whisper to Maud: I sank the ferry.")
+    const kept = t.world.entries.find(e => e.by === HERO)!
+    expect(kept.text).toContain("I sank the ferry.")
+    expect(kept.heard).not.toContain("corl")
+  })
 })
 
 describe("a scene that can not stand is written again from its plan", () => {

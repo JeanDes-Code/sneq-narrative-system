@@ -7,7 +7,7 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall } from "../view.js"
+import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
 import { MOST_LINES, Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
@@ -30,7 +30,7 @@ THE PLAYER'S CHARACTER
 THE SCENE
 - "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 80 words in all, in one or two paragraphs. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
 - Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
-- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it changes. Exact things in plain words; sentences that follow from one another, not a list of looks. No explained feelings, no summary, no speech.
+- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it changes. Exact things in plain words: one that is heard, smelled or felt, and one person watched closely, not a gesture for each. Hardly ever a comparison. Sentences follow from one another. No explained feelings, no summary, no speech.
 - Prose never tells a fact of <true> that the player's character does not know: only somebody who has it says it, in a line. Whatever somebody hides may show as something odd; never hint what it means.
 - Use what is there: people, landmarks, things. No new person, way out or useful object.
 - No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
@@ -41,21 +41,22 @@ THE PEOPLE
 - What they have, they say when asked: the thing itself, the name, the object. They never deny it. They put right what the player gets wrong of it.
 - "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing. Those who can not hear a private act speak of something else, or not at all.
 - "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
-- They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
+- What passed between somebody and the player's character is alive: a promise, a debt, a gift, a tale comes up by itself when the talk touches its subject.
+- They take it as people do, glad, stung or worried, before they are funny. They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
 - Prose names somebody only when the player's character knows the name, and a line only when its speaker does.
 
 WHAT IS OPEN
 - Never act as if an option of <open> were true. It becomes true when the player's character learns it by clue, check or person, and then is final.
-- A free clue is found by looking at, searching or handling that very thing: the scene shows it, and "clues" has its id. A closer look at anything else gives one definite, useful finding.
+- A free clue is found by looking at, searching or handling that very thing: the scene shows it, and "clues" has its id. One marked "check" shows only by a won check. A closer look at anything else gives one definite, useful finding.
 - "check": when the result is uncertain and failure is interesting. Always for a threat or a trick to get what somebody keeps back. The scene then stops right before the result. <open-check> waits for its roll: ask no other, "dropsCheck" when they give it up.
 
 THE RECORD. Leave out each field that is empty, null, 0 or false.
 - On a line: "tells": ids of facts its words say outright, not of what they only hint at. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
-- "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken words quoted as typed, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
+- "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken or written words quoted as typed, also those of a whisper, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
 - ${APART_RULE}
 - "happens": up to 3 short plain sentences on what changed in sight in this scene and must stay so: a thing broken, moved, found. No talk, no gesture, no meaning, nothing of <shows-now>, which the scene tells anyway. Often [].
 - "pressing": what runs down or falls due, where it stands now, under 12 words, only at a real step past <pressing>; "over" once it is dealt with.
-- "shared": when the player's words say what they and a person already have between them (a sign, a promise): [{"who", "what"}], one sentence on "the stranger".
+- "shared": when the player's words, a question too, say what they and a person already have between them (a letter and what it said, a sign, a promise, a past): [{"who", "what"}], one sentence on "the stranger" with the particulars.
 - "realises": ids of facts the player's words say outright and a found clue bears out.
 - "items": {"gained", "lost"} by this act. "lost" in the words of "Carries". "hours": 0 for talk, 1 to 12 for work, a wait, a way.
 - "moves": who leaves or comes along: [{"who", "to": place id or null, "follows"}]. "harmed": [{"who", "state"}].
@@ -68,6 +69,13 @@ ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinki
 
 /** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
 const SO_FAR = 5000
+
+/** The one the player's words turn to: who is named first of those here. */
+const askedFirst = (w: World, text: string): Id | null => {
+  const at = (name: string): number => Math.min(...name.toLowerCase().split(/\s+/).map(n => text.toLowerCase().indexOf(n)).filter(i => i >= 0), text.length)
+  const named = present(w).filter(p => saysName(w, text, p.id)).sort((a, b) => at(a.name) - at(b.name))
+  return named[0]?.id ?? null
+}
 
 /** Who of those here has it. Nothing when all have. */
 const whose = (w: World, has: (mind: Id) => boolean): string => {
@@ -86,9 +94,17 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length),
     ...[...views.values()].flatMap(v => v.memories),
   ])
-  const memory = w.entries.filter(e => back.has(e))
+  // What only others were told is not in sight when somebody else is asked: a writer who has it can not guess without it.
+  const asked = askedFirst(w, text)
+  const closed = (e: Entry): boolean => asked !== null && inConfidence(w, e) && !e.heard.includes(asked)
+  const all = w.entries.filter(e => back.has(e))
+  const memory = all.filter(e => !closed(e))
+  const quiet = [...new Set(all.filter(closed).flatMap(e => e.heard))].filter(id => id !== HERO && here.some(p => p.id === id))
   const facts = new Map(relevantFacts(w, text, new Set(memory.map(e => e.turn))).map(f => [f.id, f]))
   for (const v of views.values()) for (const f of v.facts) facts.set(f.id, f)
+  if (asked !== null) for (const f of facts.values()) {
+    if (here.some(p => confidedFact(w, p.id, f) !== "") && !factsOf(w, asked).some(x => x.id === f.id)) facts.delete(f.id)
+  }
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
   const line = (e: Entry): string => {
@@ -124,7 +140,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...block("pressing", pressed(w, goneOn(w))),
     // Nobody has been told of these yet: the scene is where they show.
     ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
-    ...block("memory", memory.map(line)),
+    ...block("memory", [...memory.map(line), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here, and ${asked} knows nothing of it.`])]),
     ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
@@ -136,9 +152,16 @@ export function soloPrompt(w: World, text: string, more = ""): string {
 export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[]): Job<Solo> =>
   ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, check })
 
+/** The share of the player's rarer words that the note of a private act has at least. */
+const KEPT = 0.4
+
 /** The plan of an answer. Who speaks, and what they give, is read off the lines: only a journey names them apart. */
-export function planOf(answer: Solo, idOf: (raw: string) => Id): Plan {
-  const { blocks, ...plan } = answer
+export function planOf(answer: Solo, idOf: (raw: string) => Id, text: string): Plan {
+  const { blocks, ...rest } = answer
+  // What was said in private must be in what its hearers keep, or it is gone for good.
+  const words = sharedWords(text, [text], [])
+  const lost = rest.seenBy !== null && rest.travel === null && words.length > 0 && sharedWords(text, [rest.seen], []).length < words.length * KEPT
+  const plan = lost ? { ...rest, seen: `${rest.seen} "${text}"` } : rest
   if (plan.travel !== null || blocks.length === 0) return plan
   const speakers = new Map<Id, Plan["speakers"][number]>()
   for (const b of blocks) {
