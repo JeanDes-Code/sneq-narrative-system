@@ -84,6 +84,14 @@ export function cannedSeats({ turn, here, memory, apart }) {
       spoken++
       return fill(s, { says: waiting.splice(i, 1)[0].text, does: null })
     },
+    // The written lines of those who were asked together, in the order they are written.
+    cast: (s, call) => {
+      const asked = [...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => m[1])
+      const mine = waiting.filter(l => asked.includes(l.who))
+      for (const l of mine) waiting.splice(waiting.indexOf(l), 1)
+      spoken += mine.length
+      return fill(s, { lines: each(mine.map(l => ({ who: l.who, says: l.text }))) })
+    },
     narrator: s => fill(s, { blocks: each([{ prose: canned.prose, line: null }, ...Array.from({ length: spoken }, (_, i) => ({ prose: null, line: i + 1 }))]) }),
     warden: s => blank(s),
   }

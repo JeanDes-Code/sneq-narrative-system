@@ -16,7 +16,7 @@ export const Line = z.object({
 })
 export type Line = z.infer<typeof Line>
 
-const WAYS: Record<Intent, string> = {
+export const WAYS: Record<Intent, string> = {
   answers: "Answer what was asked, as far as you know.",
   gives: "Tell them what <hand-over> holds, now, in your own way.",
   dodges: "Do not answer. Slip away from it, the way you do.",

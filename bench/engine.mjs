@@ -21,8 +21,9 @@ function busy(calls) {
  * `memory`: who fills the other seats of a written turn: "real" (the provider), "none" (blank answers) or "kept" (the
  * chronicler answers from `kept`, a map from a turn of the script to what it answered before).
  * `linesLast`: the table is that of a host that shows the lines after the prose.
+ * `cast`: it has a seat for those who speak together.
  */
-export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), aparts = new Map(), linesLast = false }) {
+export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), aparts = new Map(), linesLast = false, cast = false }) {
   const { Table, replay, heardBy } = lib
   // A state is never changed once made: its world is folded once.
   const worlds = new WeakMap()
@@ -65,8 +66,9 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       const told = []
       let beat = 0
       let seats = provider
+      const asked = logged(call => seats(call), calls, () => beat)
       const table = Table.open(state, {
-        seats: logged(call => seats(call), calls, () => beat),
+        seats: cast ? { default: asked, cast: asked } : asked,
         random: seeded(`${state.seed.name}\n${text}`),
         timeoutMs: TIMEOUT,
         linesLast,

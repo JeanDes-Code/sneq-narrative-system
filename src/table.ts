@@ -3,21 +3,22 @@
  * saved whole or not at all, so a failed call leaves the story as it was and the player can try again.
  */
 
-import { actorJob, type Cue } from "./agents/actor.js"
+import { actorJob, type Cue, type Line } from "./agents/actor.js"
 import { architectJob, toSeed } from "./agents/architect.js"
+import { castJob, MOST_LINES } from "./agents/cast.js"
 import { chroniclerJob } from "./agents/chronicler.js"
-import { directorJob } from "./agents/director.js"
+import { directorJob, MOST_SPEAKERS } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
-import { learned, spotsHere, unseen, vet, withIds } from "./plan.js"
+import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
 import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, inTheirWords, keptBack, saysName, seal, sharedWords } from "./view.js"
+import { called, carries, factsOf, heardBy, inTheirWords, keptBack, saysName, seal, sharedWords } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -97,6 +98,8 @@ export class Table {
   readonly #rules: Rules
   readonly #random: () => number
   readonly #ask: AskOptions
+  /** A seat is named for those who speak together: a lone default provider does not count. */
+  readonly #cast: boolean
 
   readonly #seed: Seed | null
 
@@ -106,6 +109,7 @@ export class Table {
     this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
     this.#rules = options.rules ?? twoDice
     this.#random = options.random ?? Math.random
+    this.#cast = typeof options.seats !== "function" && options.seats["cast"] !== undefined
     this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT, onCall: options.onCall }
   }
 
@@ -269,8 +273,9 @@ export class Table {
   async #play(d: Draft, text: string): Promise<Beat> {
     const w = d.world
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
-    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])]), this.#ask)
-    const { plan } = vet(w, raw, this.#rules)
+    const most = this.#cast ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
+    const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])], most), this.#ask)
+    const { plan } = vet(w, raw, this.#rules, most)
     const hostLines = plan.host === undefined ? [] : (this.#rules.host?.lines?.(plan.host) ?? [])
     // The event for the host waits for the warden, to carry what was stopped.
     const tellHost = (bad: readonly string[]): void => {
@@ -447,56 +452,105 @@ export class Table {
 
   /** `outside`: what somebody who can not hear gets instead of `now`. */
   async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null, outside: readonly string[] = now.slice(1)): Promise<Acted> {
-    const out: Scene["lines"] = []
-    const shows: string[] = []
-    const unsure: Unsure[] = []
-    const troubles: SeatError[] = []
+    const acted: Acted = { lines: [], shows: [], unsure: [], troubles: [] }
     const w = d.world
     const heard = near === null ? present(w).map(p => p.id) : near
+    // Those who hear the same thing have their lines written in one call. Should it fail, each gets their own.
+    let together = this.#cast ? cues.filter(c => heard.includes(c.who)) : []
+    const done = new Set<Cue>()
     for (const cue of cues) {
+      if (done.has(cue)) continue
       const p = w.people[cue.who]!
       // One after the other: the second has heard the first. Somebody out of earshot sees only that something goes on.
       const aware = heard.includes(p.id)
-      const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
+      const before = acted.lines.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
+      if (together.length > 1 && together.includes(cue)) {
+        const all = together
+        together = []
+        if (await this.#together(d, acted, all, [...now, ...before], heard)) { for (const c of all) done.add(c); continue }
+      }
       // Without an actor the others still speak, and what was to be given is still shown.
-      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside, this.options.linesLast === true), cue.gives)
+      const answer = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside, this.options.linesLast === true), cue.gives)
         .catch((e: unknown) => {
           if (!(e instanceof SeatError)) throw e
-          troubles.push(e)
+          acted.troubles.push(e)
           return null
         })
-      const says = line?.says?.trim() || null
-      const does = line?.does?.trim() || null
+      const line = answer === null ? null : trimmed(answer)
       const ears = [...new Set([p.id, ...heard])]
-      if (says !== null) {
-        d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line?.lying ? { lie: true as const } : {}) } })
-        for (const x of present(w)) if (saysName(w, says, x.id)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
-      }
-      // Listing a fact is not telling it: the words must carry it, or else the chronicler reads them.
-      const mine = new Set(factsOf(w, p.id).map(f => f.id))
-      const back = keptBack(w, p, cue.gives)
-      for (const f of new Set([...(line?.tells ?? []), ...cue.gives])) {
-        const given = cue.gives.includes(f)
-        if (!given && (!mine.has(f) || back.includes(f))) continue
-        const listed = line !== null && !line.lying && line.tells.includes(f)
-        const meant = says !== null && listed
-        // What somebody hands over in what they do is handed over, like what they say.
-        if ((meant && carries(says, w.facts[f]!)) || (does !== null && (given || listed) && carries(does, w.facts[f]!))) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
-        else if (meant) unsure.push({ fact: f, by: p.id, ears })
-        // What the director had them give reaches the player all the same, and nobody else.
-        else if (given && !knows(w, HERO, f) && truth(w, f) !== "false") {
-          this.#learn(d, HERO, f, "found", p.id)
-          shows.push(w.facts[f]!.text)
-        }
-      }
-      if (line === null) continue
-      if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
-      out.push({ by: p.id, says, does })
+      if (line !== null) this.#speak(d, acted, p.id, line, ears)
+      this.#handOver(d, acted, cue, line === null ? [] : [line], ears)
     }
     // The player reads "does" as it is written, or the narrator tells it: it can not say more than the hero has by now.
     const hidden = hiddenFacts(w)
-    for (const l of out) if (l.does !== null && hidden.some(f => carries(l.does!, f))) l.does = null
-    return { lines: out, shows, unsure, troubles }
+    for (const l of acted.lines) if (l.does !== null && hidden.some(f => carries(l.does!, f))) l.does = null
+    return acted
+  }
+
+  /** The lines of those who all hear one another, from one call. False: it gave none, and each is asked alone. */
+  async #together(d: Draft, acted: Acted, cues: readonly Cue[], now: readonly string[], heard: readonly Id[]): Promise<boolean> {
+    const w = d.world
+    const { job, sealed, held } = castJob(w, cues, now, this.options.linesLast === true)
+    for (const piece of sealed) seal(w, piece.mind, piece.text, piece.allowed)
+    let answer
+    try { answer = await ask(job, this.#ask) } catch (e) {
+      if (!(e instanceof SeatError)) throw e
+      acted.troubles.push(e)
+      return false
+    }
+    const said = new Map<Id, Line[]>()
+    for (const raw of answer.lines.slice(0, MOST_LINES)) {
+      const cue = cues.find(c => c.who === idOf(w, raw.who))
+      const line = trimmed(raw)
+      if (cue === undefined || (line.says === null && line.does === null)) continue
+      // One prompt held everybody's part: a line may not give what only another one has, unless it was said by now.
+      const p = w.people[cue.who]!
+      const back = keptBack(w, p, cue.gives)
+      const has = new Set([...factsOf(w, p.id).map(f => f.id).filter(id => !back.includes(id)), ...cue.gives])
+      const out = [...now, ...heardBy(w, p.id).map(e => e.text)]
+      const words = [line.says, line.does].filter(t => t !== null)
+      if (held.some(f => !has.has(f.id) && words.some(t => carries(t, f)) && !out.some(t => carries(t, f)))) continue
+      this.#speak(d, acted, p.id, line, heard)
+      said.set(p.id, [...(said.get(p.id) ?? []), line])
+    }
+    for (const cue of cues) this.#handOver(d, acted, cue, said.get(cue.who) ?? [], heard)
+    return true
+  }
+
+  /** One line, as it is heard. */
+  #speak(d: Draft, acted: Acted, by: Id, line: Line, ears: readonly Id[]): void {
+    const w = d.world
+    const { says, does } = line
+    if (says !== null) {
+      d.put({ k: "entry", entry: { ...this.#entry(w, "said", by, says, ears), ...(line.lying ? { lie: true as const } : {}) } })
+      for (const x of present(w)) if (saysName(w, says, x.id)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
+    }
+    acted.lines.push({ by, says, does })
+  }
+
+  /** What one of them gave away or had to give, over all their lines, and how they stand after it. */
+  #handOver(d: Draft, acted: Acted, cue: Cue, lines: readonly Line[], ears: readonly Id[]): void {
+    const w = d.world
+    const p = w.people[cue.who]!
+    // Listing a fact is not telling it: the words must carry it, or else the chronicler reads them.
+    const mine = new Set(factsOf(w, p.id).map(f => f.id))
+    const back = keptBack(w, p, cue.gives)
+    for (const f of new Set([...lines.flatMap(l => l.tells), ...cue.gives])) {
+      const given = cue.gives.includes(f)
+      if (!given && (!mine.has(f) || back.includes(f))) continue
+      const listed = lines.filter(l => !l.lying && l.tells.includes(f))
+      const meant = listed.filter(l => l.says !== null)
+      // What somebody hands over in what they do is handed over, like what they say.
+      if (meant.some(l => carries(l.says!, w.facts[f]!)) || lines.some(l => l.does !== null && (given || listed.includes(l)) && carries(l.does, w.facts[f]!))) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+      else if (meant.length > 0) acted.unsure.push({ fact: f, by: p.id, ears: [...ears] })
+      // What the director had them give reaches the player all the same, and nobody else.
+      else if (given && !knows(w, HERO, f) && truth(w, f) !== "false") {
+        this.#learn(d, HERO, f, "found", p.id)
+        acted.shows.push(w.facts[f]!.text)
+      }
+    }
+    const stance = lines.findLast(l => l.stance !== null)?.stance
+    if (stance !== undefined && stance !== null && stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, stance) })
   }
 
   /** Takes a run of the actors as the one that happened. */
@@ -679,6 +733,8 @@ function acts(name: string, does: string): string {
 
 /** The narrator's job when it starts before the actors have answered: it is told who will speak, and no more. */
 const besideJob = (w: World, scene: Scene, cues: readonly Cue[]): Job<Telling> => narratorJob(w, { ...scene, speaking: cues.map(c => c.who) })
+
+const trimmed = (l: Line): Line => ({ says: l.says?.trim() || null, does: l.does?.trim() || null, lying: l.lying, tells: l.tells, stance: l.stance })
 
 const oneStep = (from: Stance, to: Stance): Stance => STANCES[STANCES.indexOf(from) + Math.sign(STANCES.indexOf(to) - STANCES.indexOf(from))]!
 

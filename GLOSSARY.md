@@ -47,6 +47,9 @@ The **Seat** that sees everything and returns the **Plan**.
 **Actor**:
 The **Seat** that speaks for one character, with what that character has and nothing else.
 
+**Cast**:
+The **Seat**, taken only when named, that speaks for all who speak and hear the same, each with what they have.
+
 **Warden**:
 The **Seat** that reads the free lines on their way to the player and names each **Leak**.
 

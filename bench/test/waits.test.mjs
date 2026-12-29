@@ -74,4 +74,14 @@ describe("--lines-last", () => {
     await engine.play(await engine.start(smoke), smoke.turns[0])
     expect(asked.find(c => c.role === "narrator" && c.user.includes("<about-to-speak>"))).toBeDefined()
   })
+  it("has the table ask those who speak together in one call, with --cast", async () => {
+    const seats = fake()
+    const asked = []
+    const engine = sneqEngine({ lib, provider: call => (asked.push(call), seats(call)), cast: true })
+    const turn = { say: "Maud, Corl: what news?" }
+    const played = await engine.play(await engine.start(smoke), turn)
+    expect(asked.map(c => c.role)).toContain("cast")
+    expect(played.shown.lines.map(l => l.who)).toEqual(["maud", "corl"])
+    expect(played.calls.find(c => c.role === "cast").apiMs).toBe(10)
+  })
 })

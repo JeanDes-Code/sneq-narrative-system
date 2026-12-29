@@ -7,7 +7,7 @@ Notable changes per release. Entries up to 0.6.2 describe the earlier design, an
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
 - The library runs the turn. Before, it was a set of tools for one narrator model to call.
-- Seven seats: director, actor, warden, narrator, chronicler, faction, architect. Each character and each faction is an agent with its own knowledge.
+- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and an eighth, `cast`, that is taken only when named. Each character and each faction is an agent with its own knowledge.
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
 - Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider and the skills are gone.
 - `Table.over` plays one move on a world the host keeps in its own save.
@@ -28,6 +28,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own, and never to deny it.
 - A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.
 - Somebody with nothing to hide answers, puts right what the player got wrong, and stays with a lie told before. What the player says of their own stands, and the narrator does not say their act back.
+- A `cast` seat writes the lines of all who speak and hear the same in one call, so that they answer one another. With it up to four speak, not two. A line that gives what only another speaker has is dropped.
 - The director judges who hears each act by the act itself: what is said aloud is for everyone present, also right after a whisper.
 - With `linesLast`, the narrator works beside the actors, not after them: it is told who is about to speak, and code writes what they do before their line.
 - The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.

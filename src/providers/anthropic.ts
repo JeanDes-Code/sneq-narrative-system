@@ -15,6 +15,7 @@ export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
   director: { model: SONNET, effort: "medium" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
+  cast: { model: SONNET, effort: "low" },
   narrator: { model: SONNET, effort: "low" },
   warden: { model: HAIKU, effort: "low" },
   chronicler: { model: HAIKU, effort: "low" },

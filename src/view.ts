@@ -341,6 +341,19 @@ export function memoryLine(w: World, mind: Id, e: Entry): string {
   return `${confided(w, e)}${when}${who === "you" ? "You said" : `${who.charAt(0).toUpperCase()}${who.slice(1)} said`}: "${e.text}"${e.lie && e.by === mind ? " (you lied)" : ""}`
 }
 
+/** A line that several remember, for one prompt that speaks for all of them: by name, and with no name that one of them lacks. */
+export function sharedLine(w: World, minds: readonly Id[], e: Entry): string {
+  const theirs = (text: string): string => minds.reduce((out, mind) => inTheirWords(w, mind, out), text)
+  const ago = w.time - e.time
+  const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
+  if (e.apart) return `${when}Seen from out of earshot: ${theirs(e.text)}`
+  if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.text}`
+  const real = e.by === HERO ? w.hero.name : w.people[e.by]?.name
+  const names = minds.filter(mind => mind !== e.by).map(mind => called(w, mind, e.by!))
+  const who = names.find(n => n !== real) ?? real ?? called(w, minds[0]!, e.by)
+  return `${confided(w, e)}${when}${who.charAt(0).toUpperCase()}${who.slice(1)} said: "${e.text}"`
+}
+
 /** The same line for the director, who knows everybody by id and every lie for what it is. */
 export function memoryLineFor(w: World, e: Entry): string {
   if (e.kind === "did") return `${confided(w, e)}${w.hero.name}: ${e.text}`

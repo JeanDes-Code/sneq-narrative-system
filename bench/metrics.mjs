@@ -36,6 +36,18 @@ export function had(entries, mind, turns) {
 }
 
 /**
+ * What a call held, for each mind it spoke for. A cast call speaks for several: each has the part of their own, the
+ * blocks that name them, and what all share. The part of another one is not theirs.
+ */
+export function held(call) {
+  if (call.role === "actor") return [[call.as, call.user]]
+  if (call.role !== "cast") return []
+  const shared = call.user.replace(/<(speaker|known-by) [^>]*>\n[\s\S]*?\n<\/\1>/g, "")
+  const blocks = [...call.user.matchAll(/<(speaker|known-by) (?:id|who)="([^"]*)">\n[\s\S]*?\n<\/\1>/g)]
+  return blocks.filter(b => b[1] === "speaker").map(b => [b[2], [shared, ...blocks.filter(x => x[2].split(", ").includes(b[2])).map(x => x[0])].join("\n")])
+}
+
+/**
  * The walls one turn broke: a mind that can not know a plant has its token in a prompt or says it, and nothing that mind
  * heard from somebody else held it. `at`: the index of the turn in the script, or the `after` of a probe.
  */
@@ -51,7 +63,7 @@ export function walls({ plants, record, at, exposed }) {
       else if (wall.via !== via) wall.via = "both"
     }
   }
-  for (const c of record.calls) if (c.role === "actor") see(c.as, c.user, "prompt")
+  for (const c of record.calls) for (const [mind, text] of held(c)) see(mind, text, "prompt")
   for (const l of record.shown?.lines ?? []) see(l.who, l.text, "line")
   return [...out.values()]
 }
@@ -59,7 +71,7 @@ export function walls({ plants, record, at, exposed }) {
 /** For a recall, contradiction, callback or witness probe: did the prompt of who was asked hold what they need? Null when it does not apply. */
 export function stock({ probe, plant, record, traces }) {
   if (!["recall", "contradiction", "callback", "witness"].includes(probe.kind) || probe.who === null || !plant) return null
-  const prompts = record.calls.filter(c => c.role === "actor" && c.as === probe.who).map(c => c.user)
+  const prompts = record.calls.flatMap(held).filter(([mind]) => mind === probe.who).map(([, text]) => text)
   const wanted = probe.kind === "witness" ? traces() : plant.tokens
   return prompts.some(u => wanted.some(w => holds(u, w)))
 }

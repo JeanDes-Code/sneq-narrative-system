@@ -13,6 +13,7 @@ export const SEATS = {
   director: { model: SONNET, effort: "medium" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
+  cast: { model: SONNET, effort: "low" },
   narrator: { model: SONNET, effort: "low" },
   warden: { model: HAIKU, effort: "low" },
   chronicler: { model: HAIKU, effort: "low" },
@@ -147,6 +148,7 @@ export function fake(replies = {}) {
       }
     },
     actor: () => ({ says: "Ask me again when the tide turns.", does: null, lying: false, tells: [], stance: null }),
+    cast: c => ({ lines: [...c.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Ask me again when the tide turns.", does: null, lying: false, tells: [], stance: null })) }),
     warden: () => ({ leaks: [] }),
     narrator: c => ({
       blocks: [{ prose: "The fog moves.", line: null }, ...[...block(c.user, "lines").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2].includes("(says nothing")).map(m => ({ prose: null, line: Number(m[1]) }))],

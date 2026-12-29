@@ -14,6 +14,7 @@ Here the code runs the turn, and each agent gets a prompt built only from what i
 | --- | --- | --- |
 | **director** | decides what happens, as a plan of ids | everything, but never speaks to the player |
 | **actor**, one per character | says one line, in character | what that character knows and was there for |
+| **cast**, if seated | writes the lines of all who speak and hear the same, in one call, so they answer one another | for each speaker what an actor gets, in a part of its own |
 | **warden** | reads the director's free lines for leaks | the secrets and those lines |
 | **narrator** | writes what the player reads | what the hero sees and knows |
 | **chronicler** | keeps the details the prose showed, so they stay true | what the player read |
@@ -89,6 +90,8 @@ table.changes   // the events: what was said and who heard it, stances, facts le
 ```ts
 const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbox("./corl") }
 ```
+
+**People in company.** By default each speaker is a call of its own, and two speak at most. Name a `cast` seat and one call writes the lines of those who hear the same, up to four of them: `{ default: anthropic(), cast: anthropic() }`. One prompt then holds what each of them knows, so the wall between two of them is the prompt's rules and a check of words, not two prompts.
 
 `mailbox` writes each call to a file and waits for an answer file, so another agent, a script or a person can take a seat.
 

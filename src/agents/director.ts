@@ -47,7 +47,10 @@ export type Plan = z.infer<typeof Plan> & { host?: unknown }
 /** The rule for `apart`, apart from the rest so that the bench can ask for that field alone. */
 export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they can see of it: one short sentence about "the stranger", with who and where, no word that was said, no reason, no guess at the subject.`
 
-export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan. Leave out each empty field you may (null, [], 0, false), and "heard" when "story".
+/** How many may speak: more with a seat that writes their lines together. */
+export const MOST_SPEAKERS = { apart: 2, together: 4 }
+
+export const directorSystem = (rules: Rules, most = MOST_SPEAKERS.apart): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan. Leave out each empty field you may (null, [], 0, false), and "heard" when "story".
 
 THE PLAYER
 - The player decides what the hero says, thinks and does. Never add to it, spend their things, or make them leave. What they try happens, or fails for a reason in the world.
@@ -66,7 +69,7 @@ WHAT HAPPENS
 - "hours": how much time the act takes. 0 for talk and small acts, 1 to 12 for work, a wait, a rest or a way.
 
 PEOPLE
-- "speakers": who answers or reacts out loud or in plain sight, 2 at most, in order. Often one. Nobody when nobody would.
+${most === MOST_SPEAKERS.apart ? `- "speakers": who answers or reacts out loud or in plain sight, ${most} at most, in order. Often one. Nobody when nobody would.` : `- "speakers": who answers or reacts out loud or in plain sight, ${most} at most: the one spoken to first, then those who hear it and would not keep quiet. In company that is most of the time 2 or 3; a whisper or a word alone has one. Nobody when nobody would.`}
 - "does" is what they do about it. "gives" is the facts, by id, that they hand over now. A person gives only what they know.
 - What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise"} they dodge, refuse or lie.
 - "dodges", "refuses" and "lies" are only for what that very person keeps back, or for a reason the story shows. Somebody with nothing to hide about a question answers it.
@@ -154,5 +157,5 @@ export function directorPrompt(w: World, text: string, more = ""): string {
   ])
 }
 
-export const directorJob = (w: World, text: string, rules: Rules, check: (p: Plan) => string[]): Job<Plan> =>
-  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), empty: EMPTY, check })
+export const directorJob = (w: World, text: string, rules: Rules, check: (p: Plan) => string[], most?: number): Job<Plan> =>
+  ({ role: "director", as: null, system: directorSystem(rules, most), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), empty: EMPTY, check })

@@ -7,7 +7,7 @@ import * as lib from "../../src/index.ts"
 import { campaignProblems } from "../check.mjs"
 import { probeFile, readJson, turnFile, writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
-import { percentile, repetition, signTest, waitChain, walls } from "../metrics.mjs"
+import { held, percentile, repetition, signTest, stock, waitChain, walls } from "../metrics.mjs"
 import { makePairs, tally } from "../pairs.mjs"
 import { api, fake } from "../providers.mjs"
 import { measure, report } from "../report.mjs"
@@ -143,5 +143,26 @@ describe("the API", () => {
     expect(first.usage.apiMs).toBeGreaterThan(150)
     expect(second.usage).toMatchObject({ model: "m", usd: 0 })
     expect(second.usage.apiMs).toBeLessThan(100)
+  })
+})
+
+describe("a cast call", () => {
+  const user = `all: shared\n\n<known-by who="maud, corl">\nboth\n</known-by>\n\n<speaker id="maud">\nquillwort\n</speaker>\n\n<speaker id="corl">\nnothing\n</speaker>\n\n<speaker id="hob">\nrain\n</speaker>`
+  const call = { role: "cast", as: null, user }
+
+  it("is read for each speaker: their part, what names them and what all share", () => {
+    const by = Object.fromEntries(held(call))
+    expect(Object.keys(by)).toEqual(["maud", "corl", "hob"])
+    for (const mind of Object.keys(by)) expect(by[mind]).toContain("all: shared")
+    expect(by.corl).toContain("both")
+    expect(by.hob).not.toContain("both")
+    expect(by.corl).not.toContain("quillwort")
+  })
+  it("counts for the walls and the stock", () => {
+    const plants = [{ id: "word", turn: 1, tokens: ["quillwort"], holders: ["hob"] }]
+    const record = { calls: [call], shown: { lines: [] } }
+    expect(walls({ plants, record, at: 2, exposed: () => false }).map(w => w.mind)).toEqual(["maud"])
+    expect(stock({ probe: { kind: "recall", who: "maud" }, plant: plants[0], record })).toBe(true)
+    expect(stock({ probe: { kind: "recall", who: "corl" }, plant: plants[0], record })).toBe(false)
   })
 })

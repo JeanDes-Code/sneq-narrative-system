@@ -24,6 +24,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   const idle: Record<Role, (call: Call) => unknown> = {
     director: () => plan(),
     actor: () => line(),
+    cast: call => ({ lines: [...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], ...line() })) }),
     warden: () => ({ leaks: [] }),
     narrator: call => {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
@@ -38,11 +39,13 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
     const next = replies[call.role]?.shift() ?? idle[call.role]
     return { value: typeof next === "function" ? (next as (c: Call) => unknown)(call) : next }
   }
-  return { provider, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
+  /** The same seats with one named for those who speak together. */
+  const together = { default: provider, cast: provider }
+  return { provider, together, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
 }
 
-export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay()) {
+export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay(), cast = false) {
   const seats = script(replies)
   const troubles: unknown[] = []
-  return { seats, troubles, table: Table.create(seed, { seats: seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
+  return { seats, troubles, table: Table.create(seed, { seats: cast ? seats.together : seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
 }
