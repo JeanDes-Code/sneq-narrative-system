@@ -35,8 +35,12 @@ export interface CallRecord { role: Role; as: string | null; ms: number; attempt
 export const DEFAULT_TIMEOUT = 90_000
 
 export class SeatError extends Error {
-  constructor(readonly role: Role, message: string, options?: { cause: unknown }) {
-    super(`${role}: ${message}`, options)
+  /** Whose seat it was, for an actor or a faction. */
+  readonly as: string | null
+  constructor(readonly role: Role, message: string, options?: { cause?: unknown; as?: string | null }) {
+    const as = options?.as ?? null
+    super(`${as === null ? role : `${role}:${as}`}: ${message}`, options)
+    this.as = as
     this.name = "SeatError"
   }
 }
@@ -77,7 +81,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     } catch (e) {
       // A first answer that only had problems is still an answer.
       if (kept !== null) return kept.value
-      throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e })
+      throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e, as: job.as })
     } finally { clearTimeout(timer) }
     const parsed = job.schema.safeParse(answer.value)
     const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
@@ -89,5 +93,5 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     user = `${job.user}\n\n<check>\nYour last answer was not taken. Write the whole answer again without these faults:\n${problems.map(p => `- ${p}`).join("\n")}\n</check>`
   }
   if (kept !== null) return kept.value
-  throw new SeatError(job.role, "two answers did not follow the schema")
+  throw new SeatError(job.role, "two answers did not follow the schema", { as: job.as })
 }

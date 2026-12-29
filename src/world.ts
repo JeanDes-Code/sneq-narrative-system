@@ -290,7 +290,7 @@ export function applyTo(w: World, e: Event): void {
     case "host": return
     case "beat":
       w.beats.push(e.beat)
-      if (e.beat.blocks.length > 0) w.due = w.due.filter(d => d.place !== w.here)
+      if (e.beat.answer === null) w.due = w.due.filter(d => d.place !== w.here)
       return
   }
 }

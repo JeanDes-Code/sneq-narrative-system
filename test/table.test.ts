@@ -239,7 +239,7 @@ describe("a save", () => {
     expect(knows(again.world, HERO, "turn1.1")).toBe(true)
   })
   it("does not move when a call fails", async () => {
-    const { table: t } = table({ director: [plan({ clues: ["quay.c-scrape"], hours: 5 })], narrator: [() => { throw new Error("offline") }] })
+    const { table: t } = table({ director: [plan({ hours: 5 })], narrator: [() => { throw new Error("offline") }] })
     const before = t.world
     await expect(t.say("I look.")).rejects.toThrow("narrator: offline")
     expect(t.world).toEqual(before)
@@ -613,6 +613,26 @@ describe("one seat that fails", () => {
     const { table: t } = table({ director: [plan({ check: check({ on: "quay.crates", wins: [], cost: "", boon: "" }) })], narrator: [{ blocks: [{ prose: "He waits.", line: null }] }, boom] })
     await t.say("I lean on the lid.")
     expect((await t.roll()).blocks).toEqual([{ kind: "prose", text: "He gives up what he hides." }])
+  })
+  it.each([["a clue", { seen: "x", clues: ["quay.c-scrape"] }], ["something pending", { check: check() }]])("keeps the turn without the narrator when there is %s", async (_, p) => {
+    const { table: t, troubles } = table({ director: [plan(p)], narrator: [boom] })
+    const beat = await t.say("I look.")
+    expect(beat.blocks).toEqual([])
+    expect(beat.clues.length + (beat.pending === null ? 0 : 1)).toBe(1)
+    expect(troubles).toHaveLength(1)
+    expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+  })
+  it("drops a sign that such a turn showed", async () => {
+    const world = found(quay())
+    world.due.push({ place: "quay", text: "His boots are new.", quiet: true })
+    const t = Table.over(world, { seats: script({ narrator: [boom] }).provider })
+    expect((await t.say("I look.")).clues).toEqual(["His boots are new."])
+    expect(t.world.due).toEqual([])
+  })
+  it("says whose seat failed", async () => {
+    const { table: t, troubles } = table({ director: [plan({ seen: "The stranger waits.", speakers: [{ who: "maud", does: "reacts", gives: [] }] })], actor: [boom] })
+    await t.say("I wait.")
+    expect(troubles[0]).toMatchObject({ role: "actor", as: "maud", message: "actor:maud: offline" })
   })
   it("fails the turn when there is nothing to show", async () => {
     const { table: t } = table({ director: [plan()], narrator: [boom] })

@@ -206,12 +206,13 @@ export class Table {
       const beat = await play(d)
       this.#commit(d)
       this.options.onBeat?.(structuredClone(beat))
+      if (beat.answer !== null) return structuredClone(beat)
       if (beat.blocks.length > 0) {
         const tidied = await this.#after(after => this.#chronicle(after, beat, player, only(), d.unsure))
         // With nobody to say what the lines gave, what the speaker meant to tell counts as told.
         if (!tidied) await this.#after(async after => this.#tellUnsure(after, d.unsure))
-        await this.#after(after => this.#factions(after))
       }
+      await this.#after(after => this.#factions(after))
       return structuredClone(beat)
     })
   }
@@ -457,7 +458,8 @@ export class Table {
     })
     // A line that somebody said is heard, even when the narrator forgot it.
     scene.lines.forEach((_, i) => { if (!used.has(i + 1)) blocks.push(...line(i)) })
-    if (blocks.length === 0) throw failed ?? new SeatError("narrator", "nothing was told")
+    // A clue or an open moment is something to show, too.
+    if (blocks.length === 0 && scene.clues.length === 0 && w.pending === null) throw failed ?? new SeatError("narrator", "nothing was told")
     if (failed !== undefined) this.#without(failed)
     const beat: Beat = { turn: w.turn, blocks, answer: null, clues: scene.clues, roll, pending: shownPending(w.pending) }
     d.put({ k: "beat", beat })
