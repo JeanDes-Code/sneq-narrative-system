@@ -25,6 +25,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
     director: () => plan(),
     actor: () => line(),
     cast: call => ({ blocks: [{ prose: "The fog moves." }, ...[...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Hm." }))] }),
+    recall: () => ({ recall: null }),
     warden: () => ({ leaks: [] }),
     narrator: call => {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
@@ -37,7 +38,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   const provider: Provider = async call => {
     calls.push(call)
     const next = replies[call.role]?.shift() ?? idle[call.role]
-    return { value: typeof next === "function" ? (next as (c: Call) => unknown)(call) : next }
+    return { value: await (typeof next === "function" ? (next as (c: Call) => unknown)(call) : next) }
   }
   /** The same seats with one named for those who speak together. */
   const together = { default: provider, cast: provider }

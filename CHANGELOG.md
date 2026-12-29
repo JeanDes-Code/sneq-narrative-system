@@ -7,7 +7,7 @@ Notable changes per release. Entries up to 0.6.2 describe the earlier design, an
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
 - The library runs the turn. Before, it was a set of tools for one narrator model to call.
-- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and an eighth, `cast`, that is taken only when named. Each character and each faction is an agent with its own knowledge.
+- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and two more, `cast` and `recall`, that are taken only when named. Each character and each faction is an agent with its own knowledge.
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
 - Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider and the skills are gone.
 - `Table.over` plays one move on a world the host keeps in its own save.
@@ -39,6 +39,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
 - `TableOptions.onBlock` hands over each block of the scene as soon as it has passed the warden and the walls. The API seat streams for it (`Call.onText`), and the bench reports the wait until the first words.
 - A Claude API seat takes `thinking: "between_tools"`, which Claude Sonnet 5.5 alone accepts: it answers without thinking first. When it declines, the request is asked again on Claude Sonnet 5.6 and the answer starts over. The `claude` command has no such setting.
+- A `recall` seat, taken with a `cast` seat: beside the director, it says for each person who can hear the player what those words bring back to them, from what that person has and nothing else. The scene gets it in their part. It is not stored, and a turn never fails for it.
 - A scene written in one call keeps more walls: a line does not repeat what only others remember, prose does not run ahead of the line that gives, somebody made dead says nothing, and a scene with no usable line is told the other way. A fact said by words counts as told, listed or not. The player's words are kept in the save as typed (`Entry.typed`).
 
 ## 0.6.2 (2026-09-08)

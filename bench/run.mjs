@@ -2,7 +2,7 @@
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
 //                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--answers <file>] [--aparts <file>]
 //                      [--probes <file>]
-//                      [--hide-probes] [--repeat N] [--lines-last] [--cast]
+//                      [--hide-probes] [--repeat N] [--lines-last] [--cast [--recall]]
 import { createHash } from "node:crypto"
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -48,6 +48,7 @@ export function otherRun(out, next) {
     ...(earlier.memory !== next.memory ? [`--memory ${earlier.memory}`] : []),
     ...((earlier.linesLast ?? false) !== (next.linesLast ?? false) ? ["--lines-last being given or not"] : []),
     ...((earlier.cast ?? false) !== (next.cast ?? false) ? ["--cast being given or not"] : []),
+    ...((earlier.recall ?? false) !== (next.recall ?? false) ? ["--recall being given or not"] : []),
     ...((earlier.answers?.hash ?? null) !== (next.answers?.hash ?? null) ? ["other --answers"] : []),
     ...((earlier.aparts?.hash ?? null) !== (next.aparts?.hash ?? null) ? ["other --aparts"] : []),
     ...(earlier.probesOnly !== next.probesOnly || (earlier.sourceHash ?? null) !== (next.sourceHash ?? null) ? ["another --probes-only source"] : []),
@@ -168,11 +169,11 @@ export async function seatsOf({ lib, provider, jobs, out, maxUsd }) {
     : claude({ jobs, cwd: join(resolve(out), ".cwd") })
 }
 
-export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept, aparts, linesLast, cast }) {
+export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept, aparts, linesLast, cast, recall }) {
   const library = await loadLib(lib)
   const seats = await seatsOf({ lib, provider, jobs, out, maxUsd })
   const halted = () => { if (seats.money?.stopped) throw new Error(`stopped at --max-usd ${maxUsd}: ${seats.money.spent.toFixed(4)} USD spent`) }
-  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept, aparts, linesLast, cast }), halted }
+  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept, aparts, linesLast, cast, recall }), halted }
 }
 
 async function main() {
@@ -181,7 +182,7 @@ async function main() {
     runs: { type: "string", default: "2" }, jobs: { type: "string", default: "8" }, "probes-only": { type: "string" },
     provider: { type: "string", default: "claude" }, api: { type: "boolean", default: false }, "max-usd": { type: "string" },
     memory: { type: "string", default: "none" }, probes: { type: "string" }, "hide-probes": { type: "boolean", default: false },
-    repeat: { type: "string", default: "1" }, "lines-last": { type: "boolean", default: false }, cast: { type: "boolean", default: false }, answers: { type: "string" }, aparts: { type: "string" },
+    repeat: { type: "string", default: "1" }, "lines-last": { type: "boolean", default: false }, cast: { type: "boolean", default: false }, recall: { type: "boolean", default: false }, answers: { type: "string" }, aparts: { type: "string" },
   })
   const provider = values.api ? "api" : values.provider
   if (!values.out || !values.campaign) throw new Error("usage: node bench/run.mjs --lib <dir> --campaign <file>... --out <dir>")
@@ -198,7 +199,8 @@ async function main() {
   if (!Array.isArray(extra)) throw new Error("--probes takes a file that holds an array of probes")
   const hidden = values["hide-probes"] ? extra.map(p => p.id) : []
   const linesLast = values["lines-last"]
-  const { cast } = values
+  const { cast, recall } = values
+  if (recall && !cast) throw new Error("--recall goes with --cast")
   const from = values["probes-only"] === undefined ? null : resolve(values["probes-only"])
   const out = resolve(values.out)
   if (from === out) throw new Error("--out must be another folder than --probes-only")
@@ -217,11 +219,11 @@ async function main() {
     file: resolve(values.answers), provider: answered.provider, turns: Object.keys(answered.answers).length,
     hash: createHash("sha256").update(readFileSync(values.answers)).digest("hex"),
   }
-  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf, aparts: apartsOf, linesLast, cast })
+  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf, aparts: apartsOf, linesLast, cast, recall })
 
   const source = from === null ? null : readJson(join(from, "meta.json"))
   const meta = {
-    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(linesLast ? { linesLast } : {}), ...(cast ? { cast } : {}), ...(answers === null ? {} : { answers }), ...(aparts === null ? {} : { aparts }), repeat, hidden, probesOnly: from,
+    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(linesLast ? { linesLast } : {}), ...(cast ? { cast } : {}), ...(recall ? { recall } : {}), ...(answers === null ? {} : { answers }), ...(aparts === null ? {} : { aparts }), repeat, hidden, probesOnly: from,
     // The memory mode and the build the trunk was played with.
     trunkMemory: source === null ? memory : source.trunkMemory ?? source.memory,
     ...(source === null ? {} : { sourceHash: buildOf(source), ...(source.libHash ? {} : { sourceHashFromFolder: source.lib }) }),

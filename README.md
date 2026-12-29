@@ -15,6 +15,7 @@ Here the code runs the turn, and each agent gets a prompt built only from what i
 | **director** | decides what happens, as a plan of ids | everything, but never speaks to the player |
 | **actor**, one per character | says one line, in character | what that character knows and was there for |
 | **cast**, if seated | writes the whole scene, prose and lines, in one call, so people answer one another in the place they stand in | what the hero sees, and for each speaker what an actor gets, in a part of its own |
+| **recall**, if seated, one for each who can hear | says what the player's words bring back to that person | what that person knows and was there for |
 | **warden** | reads the director's free lines for leaks | the secrets and those lines |
 | **narrator** | writes what the player reads | what the hero sees and knows |
 | **chronicler** | keeps the details the prose showed, so they stay true | what the player read |
@@ -92,6 +93,8 @@ const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbo
 ```
 
 **People in company.** By default each speaker is a call of its own, two speak at most, and the narrator writes around their lines. Name a `cast` seat and one call writes the prose and the lines together, up to four speakers: `{ default: anthropic(), cast: anthropic() }`. The narrator is then called only when nobody speaks, or when that call fails. One prompt holds what each speaker knows, so the wall between two of them is the prompt's rules and a check of words, not two prompts.
+
+**What the words bring back.** With a `cast` seat, name a `recall` seat too: `{ default, cast, recall }`. While the director thinks, it is asked, once for each person who can hear the player (six at most), what the player's words bring back to them: who owes what, what was settled since. Each of those calls holds what that one person has and nothing else. The scene gets the answer in that person's part; it is not stored in the world. A recall that fails, or comes more than 2 seconds after the director, is left out.
 
 `mailbox` writes each call to a file and waits for an answer file, so another agent, a script or a person can take a seat.
 

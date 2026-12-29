@@ -84,4 +84,13 @@ describe("--lines-last", () => {
     expect(played.shown.lines.map(l => l.who)).toEqual(["maud", "corl"])
     expect(played.calls.find(c => c.role === "cast").apiMs).toBe(10)
   })
+  it("has the table ask what comes back to each, with --recall", async () => {
+    const seats = fake()
+    const asked = []
+    const engine = sneqEngine({ lib, provider: call => (asked.push(call), seats(call)), cast: true, recall: true })
+    // Nobody has anything to remember at the first turn.
+    const first = await engine.play(await engine.start(smoke), { say: "Maud, Corl: what news?" })
+    await engine.play(first.state, { say: "Maud, Corl: and now?" })
+    expect(asked.filter(c => c.role === "recall").map(c => c.as).sort()).toEqual(["corl", "maud"])
+  })
 })

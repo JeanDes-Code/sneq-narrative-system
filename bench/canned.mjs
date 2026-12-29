@@ -93,6 +93,7 @@ export function cannedSeats({ turn, here, memory, apart }) {
       return fit(s, { blocks: [{ prose: canned.prose, who: null, says: null }, ...mine.map(l => ({ prose: null, who: l.who, says: l.text }))] })
     },
     narrator: s => fill(s, { blocks: each([{ prose: canned.prose, line: null }, ...Array.from({ length: spoken }, (_, i) => ({ prose: null, line: i + 1 }))]) }),
+    recall: s => blank(s),
     warden: s => blank(s),
   }
   return async call => {
