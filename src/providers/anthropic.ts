@@ -17,7 +17,8 @@ export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
   director: { model: SONNET, effort: "medium" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
-  cast: { model: SONNET, effort: "low" },
+  // It writes without thinking first: what takes thought, the recall seat has done beside the director.
+  cast: { model: SONNET_55, effort: "low", thinking: "between_tools" },
   narrator: { model: SONNET, effort: "low" },
   recall: { model: HAIKU, effort: "medium" },
   warden: { model: HAIKU, effort: "low" },

@@ -40,6 +40,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - `TableOptions.onBlock` hands over each block of the scene as soon as it has passed the warden and the walls. The API seat streams for it (`Call.onText`), and the bench reports the wait until the first words.
 - A Claude API seat takes `thinking: "between_tools"`, which Claude Sonnet 5.5 alone accepts: it answers without thinking first. When it declines, the request is asked again on Claude Sonnet 5.6 and the answer starts over. The `claude` command has no such setting.
 - A `recall` seat, taken with a `cast` seat: beside the director, it says for each person who can hear the player what those words bring back to them, from what that person has and nothing else. The scene gets it in their part. It is not stored, and a turn never fails for it.
+- The `cast` seat of the Claude API is Claude Sonnet 5.5 with `between_tools`, so the scene starts sooner. It was Claude Sonnet 5.6.
 - A scene written in one call keeps more walls: a line does not repeat what only others remember, prose does not run ahead of the line that gives, somebody made dead says nothing, and a scene with no usable line is told the other way. A fact said by words counts as told, listed or not. The player's words are kept in the save as typed (`Entry.typed`).
 
 ## 0.6.2 (2026-09-08)

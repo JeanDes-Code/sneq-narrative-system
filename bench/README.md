@@ -60,7 +60,7 @@ node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [
 - `--probes <file>` adds the probes of a file (an array of `Probe`) to the one campaign given. With `--hide-probes`, reports and logs give their ids, never their text, the grader's reason or the token of a wall. The files under `<out>` still hold the text.
 - `--repeat N` plays and grades each probe N times.
 - `--lines-last` plays as a host that shows the lines after the prose (`linesLast`): the narrator then runs beside the actors. It is kept in `meta.json`.
-- `--cast` seats one call for those who speak together (`cast`, the model and effort of the actor). It is kept in `meta.json`.
+- `--cast` seats one call for those who speak together (`cast`; on the API, Claude Sonnet 5.5 without thinking first). It is kept in `meta.json`.
 - `--recall`, with `--cast`, seats one too that says what the player's words bring back to each of them (`recall`). It is kept in `meta.json`.
 - `--memory none|real` and `--answers <file>` are for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
