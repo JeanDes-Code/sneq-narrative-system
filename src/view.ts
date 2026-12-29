@@ -264,17 +264,43 @@ export function called(w: World, mind: Id, who: Id): string {
   return shares || w.names[mind]?.includes(who) ? p.name : p.called
 }
 
+const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+const whole = (words: string): RegExp => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "gu")
+const wordsOf = (name: string): string[] => name.split(/[^\p{L}\p{M}'’-]+/u).filter(x => x !== "")
+
+/**
+ * The words of somebody's name that say who is meant when they stand alone, such as a first name: a capital, three letters
+ * or more, in nobody else's name, and no part of what this person is called by those who do not know the name.
+ */
+function ownWords(w: World, who: Id): string[] {
+  const name = who === HERO ? w.hero.name : w.people[who]!.name
+  const rest = [...(who === HERO ? [] : [w.hero.name, w.people[who]!.called]), ...Object.keys(w.people).filter(id => id !== who).map(id => w.people[id]!.name)]
+  const taken = new Set(rest.flatMap(wordsOf).map(x => x.toLowerCase()))
+  return wordsOf(name).filter(x => /^\p{Lu}/u.test(x) && [...x].length >= 3 && !taken.has(x.toLowerCase()))
+}
+
+/** Whether a text gives somebody's name: all of it, or a word of it that can only mean them. */
+export function saysName(w: World, text: string, who: Id): boolean {
+  if (holds(text, who === HERO ? w.hero.name : w.people[who]!.name)) return true
+  return ownWords(w, who).some(x => whole(escaped(x)).test(text))
+}
+
 /** A line of the director or of the record, with the names that `mind` has not heard put as what they would call them. */
 export function inTheirWords(w: World, mind: Id, text: string): string {
-  const ids = [HERO, ...Object.keys(w.people)].filter(id => id !== mind && !(id === HERO && mind === HERO))
-  return ids.reduce((out, id) => {
+  const instead = new Map<string, string>()
+  for (const id of [HERO, ...Object.keys(w.people)]) {
+    if (id === mind) continue
     const real = id === HERO ? w.hero.name : w.people[id]!.name
     const theirs = called(w, mind, id)
-    if (real === "" || theirs === real) return out
-    const name = new RegExp(`(?<!\\p{L})${real.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "gu")
-    return out.replace(name, (_, at: number, whole: string) =>
-      (/(?:^|[.!?…]["”»]?\s+)$/.test(whole.slice(0, at)) ? theirs.charAt(0).toUpperCase() + theirs.slice(1) : theirs))
-  }, text)
+    if (real !== "" && theirs !== real) for (const said of [real, ...ownWords(w, id)]) instead.set(said, theirs)
+  }
+  if (instead.size === 0) return text
+  // One pass, the longer first: a full name goes as one, and what is put in is not read again.
+  const names = whole([...instead.keys()].sort((a, b) => b.length - a.length).map(escaped).join("|"))
+  return text.replace(names, (said, at: number, all: string) => {
+    const theirs = instead.get(said)!
+    return /(?:^|[.!?…]["”»]?\s+)$/.test(all.slice(0, at)) ? theirs.charAt(0).toUpperCase() + theirs.slice(1) : theirs
+  })
 }
 
 const CONFIDENCE = "[in confidence, out of the others' hearing] "

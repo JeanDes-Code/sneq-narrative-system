@@ -17,7 +17,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, inTheirWords, keptBack, seal, sharedWords } from "./view.js"
+import { called, carries, factsOf, inTheirWords, keptBack, saysName, seal, sharedWords } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -309,8 +309,8 @@ export class Table {
     const act = (to: Draft, seen: string | null): void => {
       to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near) })
       if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
-      for (const p of present(w)) if (holds(text, p.name)) to.put({ k: "name", mind: HERO, of: p.id })
-      if (seen !== null && holds(seen, w.hero.name)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+      for (const p of present(w)) if (saysName(w, text, p.id)) to.put({ k: "name", mind: HERO, of: p.id })
+      if (seen !== null && saysName(w, seen, HERO)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
     }
 
     const clues = this.#findClues(d, plan.clues)
@@ -412,8 +412,8 @@ export class Table {
       this.#witness(d, signs)
       if (there !== null) {
         d.put({ k: "entry", entry: this.#entry(w, "did", HERO, there, met) })
-        for (const p of present(w)) if (holds(there, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
-        if (holds(there, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
+        for (const p of present(w)) if (saysName(w, there, p.id)) d.put({ k: "name", mind: HERO, of: p.id })
+        if (saysName(w, there, HERO)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
       }
       // The new place is there now, so the narrator need not wait for those met in it.
       if (this.options.linesLast === true) bet = this.#call(w, besideJob(w, sceneOf(left), plan.speakers))
@@ -470,7 +470,7 @@ export class Table {
       const ears = [...new Set([p.id, ...heard])]
       if (says !== null) {
         d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line?.lying ? { lie: true as const } : {}) } })
-        for (const x of present(w)) if (holds(says, x.name)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
+        for (const x of present(w)) if (saysName(w, says, x.id)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
       }
       // Listing a fact is not telling it: the words must carry it, or else the chronicler reads them.
       const mine = new Set(factsOf(w, p.id).map(f => f.id))
