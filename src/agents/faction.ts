@@ -19,8 +19,8 @@ export const FACTION_SYSTEM = `You lead one power in a story: a guild, a gang, a
 
 export function factionJob(w: World, id: Id): Job<Move> {
   const f = w.factions[id]!
-  const view = mindView(w, id)
   const next = f.scheme.steps[f.scheme.at]!
+  const view = mindView(w, id)
   return {
     role: "faction", as: id, system: FACTION_SYSTEM, schema: Move,
     user: join([

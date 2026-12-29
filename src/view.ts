@@ -38,6 +38,9 @@ export const keptBack = (w: World, p: Person, allowed: readonly Id[] = []): Id[]
 const RECENT = 12
 /** Characters of older lines, about 1500 tokens. */
 const OLDER = 6000
+/** Characters of the facts noted in play that a mind gets, about 500 tokens, and how many of the newest are among them. */
+const NOTED = 2500
+const NEWEST = 4
 
 /** Whether spoken words give a fact word for word: one of its tells, or all of it. Other words are not for code to judge. */
 export function carries(said: string, fact: Fact): boolean {
@@ -70,10 +73,11 @@ const AROUND = 0.1
 /** How much the rare words of the best hits count in the second search, and how many hits and words. */
 const AGAIN = { weight: 0.5, hits: 3, words: 8 }
 
-interface Turn { turn: number; entries: Entry[]; terms: string[][]; length: number; near: boolean }
+type Searched = Pick<Entry, "turn" | "text" | "heard">
+interface Turn<T extends Searched = Searched> { turn: number; entries: T[]; terms: string[][]; length: number; near: boolean }
 
 /** How often each turn holds each word asked for, and in how many turns each of those words is. */
-function count(turns: readonly Turn[], asked: ReadonlyMap<string, unknown>) {
+function count<T extends Turn>(turns: readonly T[], asked: ReadonlyMap<string, unknown>) {
   const held = new Map<string, number>()
   const found = turns.map(turn => {
     const counts = new Map<string, number>()
@@ -86,7 +90,7 @@ function count(turns: readonly Turn[], asked: ReadonlyMap<string, unknown>) {
 }
 
 /** BM25, so that a rare word weighs more than a common one. Of two turns that fit as well, somebody here was in one: it wins, else the newest. */
-function rank(turns: readonly Turn[], wanted: ReadonlyMap<string, number>): Turn[] {
+function rank<T extends Turn>(turns: readonly T[], wanted: ReadonlyMap<string, number>): T[] {
   const { found, rarity } = count(turns, wanted)
   const mean = turns.reduce((sum, t) => sum + t.length, 0) / turns.length
   return found.map(({ turn, counts }) => {
@@ -103,14 +107,14 @@ function rank(turns: readonly Turn[], wanted: ReadonlyMap<string, number>): Turn
  * answer are two entries. The rare words of the best turns are then searched too, which reaches what was said about the
  * same thing in other words.
  */
-function search(entries: readonly Entry[], cue: string | readonly string[], near: readonly Id[]): Turn[] {
+function search<E extends Searched>(entries: readonly E[], cue: string | readonly string[], near: readonly Id[]): Turn<E>[] {
   const [first = "", ...around] = typeof cue === "string" ? [cue] : cue
   const wanted = new Map<string, number>()
   for (const t of around.flatMap(terms)) wanted.set(t, AROUND)
   for (const t of terms(first)) wanted.set(t, 1)
   if (wanted.size === 0) return []
 
-  const turns = new Map<number, Turn>()
+  const turns = new Map<number, Turn<E>>()
   for (const e of entries) {
     let turn = turns.get(e.turn)
     if (turn === undefined) turns.set(e.turn, turn = { turn: e.turn, entries: [], terms: [], length: 0, near: false })
@@ -146,13 +150,46 @@ export function recall(entries: readonly Entry[], cue: string | readonly string[
   return [...entries.slice(0, cut).filter(e => back.has(e)), ...entries.slice(cut)]
 }
 
+/** The turn in which the chronicler noted this fact. Null: an author or the architect wrote it. */
+export function notedIn(fact: Fact): number | null {
+  const turn = /^turn(\d+)\./.exec(fact.id)
+  return turn === null ? null : Number(turn[1])
+}
+
+/**
+ * The facts a prompt has room for, in the order given, which is oldest first. Those that are `always` in cost nothing.
+ * The newest of the others are in, then those that the cue brings back, or with no words to search for the next newest.
+ * A fact whose turn is `recalled` already is said once there, so it waits for the others. The mind still has all of
+ * them: only its prompt is shorter.
+ */
+export function pickFacts(facts: readonly Fact[], cue: string | readonly string[], always: (f: Fact) => boolean, recalled: ReadonlySet<number>, room = NOTED, newest = NEWEST): Fact[] {
+  const rest = facts.filter(f => !always(f))
+  const picked = new Set<Fact>()
+  const take = (f: Fact): void => {
+    const length = f.id.length + f.text.length + 5
+    if (picked.has(f) || length > room) return
+    room -= length
+    picked.add(f)
+  }
+  for (let i = rest.length - 1; i >= Math.max(0, rest.length - newest); i--) take(rest[i]!)
+  const asked = typeof cue === "string" ? cue : cue.join("")
+  const best = asked === "" ? [...rest].reverse()
+    : search(rest.map((f, i) => ({ turn: i, text: f.text, heard: [] })), cue, []).map(t => rest[t.turn]!)
+  const twice = (f: Fact): boolean => recalled.has(notedIn(f) ?? -1)
+  for (const f of best) if (!twice(f)) take(f)
+  for (const f of best) if (twice(f)) take(f)
+  return facts.filter(f => picked.has(f) || always(f))
+}
+
+/** What a prompt for this mind is built from. `factsOf` has all that it knows: here are those there is room for. */
 export function mindView(w: World, mind: Id, cue: string | readonly string[] = "", allowed: readonly Id[] = []): MindView {
   const person = w.people[mind]
   const back = person === undefined ? [] : keptBack(w, person, allowed)
+  const memories = recall(heardBy(w, mind), cue, RECENT, OLDER, [], e => memoryLine(w, mind, e).length)
   return {
-    facts: factsOf(w, mind).filter(f => !back.includes(f.id)),
+    facts: pickFacts(factsOf(w, mind).filter(f => !back.includes(f.id)), cue, f => notedIn(f) === null || allowed.includes(f.id), new Set(memories.map(e => e.turn))),
     covers: back.map(f => person!.covers[f]!),
-    memories: recall(heardBy(w, mind), cue, RECENT, OLDER, [], e => memoryLine(w, mind, e).length),
+    memories,
     rumours: w.rumours.filter(r => r.arrives <= w.time && (mind === HERO ? r.place === w.here : person !== undefined && person.place === r.place)).map(r => r.text),
   }
 }

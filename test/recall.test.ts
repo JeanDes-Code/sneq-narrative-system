@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { actorPrompt } from "../src/agents/actor.js"
 import { directorPrompt } from "../src/agents/director.js"
-import { recall } from "../src/view.js"
+import { mindView, recall, seal } from "../src/view.js"
 import { apply, found, HERO, type Entry, type Event } from "../src/world.js"
 import { quay } from "./helpers.js"
 
@@ -60,5 +60,42 @@ describe("a whisper and the search", () => {
     expect(theirs("corl")).not.toContain("third barrel")
     expect(theirs("corl")).toContain("not my business")
     expect(directorPrompt(w, ask)).toContain("third barrel")
+  })
+})
+
+describe("the facts a prompt has room for", () => {
+  const noted = (turn: number, text: string): Event => ({ k: "fact", how: "saw", knownBy: [HERO, "maud"], fact: { id: `turn${turn}.1`, text, tells: [], about: [] } })
+  const past = [noted(1, "The stranger left a brass sextant under the third stair."),
+    ...Array.from({ length: 300 }, (_, i) => noted(i + 2, `The pail by the door was moved to the left once more, for the ${i} time.`))]
+  const w = apply(found(quay()), past)
+  w.turn = 400
+  const ask = "Where did I leave my sextant?"
+  const written = Object.keys(w.knows["maud"]!).filter(id => !id.startsWith("turn"))
+
+  it("keeps what was written, the newest, and what the words bring back, and stops there", () => {
+    const ids = mindView(w, "maud", ask).facts.map(f => f.id)
+    expect(written.length).toBeGreaterThan(0)
+    expect(ids).toEqual(expect.arrayContaining([...written, "turn1.1", "turn301.1"]))
+    expect(ids.length).toBeLessThan(60)
+    expect(actorPrompt(w, { who: "maud", does: "answers", gives: [] }, [ask])).toContain("brass sextant")
+  })
+  it("leaves the mind knowing all of them", () => {
+    expect(mindView(w, "maud", ask).facts.map(f => f.id)).not.toContain("turn100.1")
+    expect(() => seal(w, "maud", w.facts["turn100.1"]!.text)).not.toThrow()
+  })
+  it("gives the director the ones asked about too, and lists a person's ids only for those", () => {
+    const prompt = directorPrompt(w, ask)
+    expect(prompt).toContain("brass sextant")
+    expect(prompt).not.toContain("turn100.1")
+    for (const id of written) expect(prompt).toContain(id)
+  })
+  it("does not pay for a fact whose turn is recalled while another one fits", () => {
+    const said: Event = { k: "entry", entry: { turn: 5, time: 0, place: "quay", kind: "said", by: "maud", text: "My sextant? Ask me no sextants.", heard: [HERO, "maud"] } }
+    const long = (turn: number): Event => noted(turn, `A sextant lies here, ${"and it stays where it is, ".repeat(36)}turn ${turn}.`)
+    const chatter = Array.from({ length: 20 }, (_, i): Event => ({ k: "entry", entry: { turn: 50 + i, time: 0, place: "quay", kind: "said", by: "maud", text: "Rain.", heard: [HERO, "maud"] } }))
+    const two = apply(found(quay()), [said, ...chatter, long(6), long(7), long(5), ...[8, 9, 10, 11].map(t => noted(t, "Nothing."))])
+    const ids = mindView(two, "maud", "sextant").facts.map(f => f.id)
+    expect(ids).toContain("turn7.1")
+    expect(ids).not.toContain("turn5.1")
   })
 })
