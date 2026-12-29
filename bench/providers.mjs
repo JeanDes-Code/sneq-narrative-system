@@ -112,9 +112,11 @@ export async function api({ lib, maxUsd, jobs, provider }) {
     }
     money.held += worst
     try {
+      const from = performance.now()
       const answer = await inner(c)
       money.spent += answer.usage?.usd ?? worst
-      return answer
+      // The wait for a free place in the bench is not the API's.
+      return { ...answer, usage: { ...answer.usage, apiMs: performance.now() - from } }
     } catch (e) {
       // A call that failed may have been billed.
       money.spent += worst

@@ -132,4 +132,16 @@ describe("the API", () => {
     await expect(seat(call)).rejects.toThrow("--max-usd")
     expect(asked).toBe(1)
   })
+  it("times a call without its wait for a free place", async () => {
+    let asked = 0
+    const seat = await api({ maxUsd: 1, jobs: 1, provider: async () => {
+      if (asked++ === 0) await new Promise(done => setTimeout(done, 200))
+      return { value: {}, usage: { model: "m", usd: 0 } }
+    } })
+    const call = { role: "actor", system: "s", user: "u", schema: {} }
+    const [first, second] = await Promise.all([seat(call), seat(call)])
+    expect(first.usage.apiMs).toBeGreaterThan(150)
+    expect(second.usage).toMatchObject({ model: "m", usd: 0 })
+    expect(second.usage.apiMs).toBeLessThan(100)
+  })
 })
