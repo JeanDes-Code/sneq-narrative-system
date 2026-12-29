@@ -280,10 +280,17 @@ export class Table {
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
     const cues: Cue[] = plan.travel === null ? plan.speakers : []
+    // With only the act to read, a warden that fails stops all of it instead of the turn: there are safe lines for that.
+    const onlyActs = free.slice(0, free.length - echoes.length).every(l => l.trim() === "")
+    const warden = this.#leaks(w, free, text, echoes).catch((e: unknown) => {
+      if (!onlyActs) throw e
+      this.#without(e)
+      return echoes
+    })
     const early = new Draft(structuredClone(w))
     act(early, told)
     const before = early.events.length
-    const [bad, spoken] = await Promise.all([this.#leaks(w, free, text, echoes), this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
+    const [bad, spoken] = await Promise.all([warden, this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
     const seen = told === null || bad.includes(told) ? null : told

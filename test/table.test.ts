@@ -630,6 +630,17 @@ describe("one seat that fails", () => {
     expect(beat.clues).toEqual([lamp.text])
     expect(troubles).toHaveLength(1)
   })
+  it("goes on without the warden when it only had the act to read, and shows none of it", async () => {
+    const { table: t, troubles } = table({
+      director: [plan({ seen: "The stranger leaves.", travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." }, speakers: [{ who: "ysolde", does: "answers", gives: [] }] })],
+      warden: [boom],
+    })
+    await t.say("I go and ask for a bed.")
+    const said = t.world.entries.filter(e => e.heard.length > 1 || e.heard[0] !== HERO).map(e => e.text)
+    expect(JSON.stringify(said)).not.toMatch(/leaves|bed/)
+    expect(troubles).toHaveLength(1)
+    expect(t.world.here).toBe("inn")
+  })
   it.each(["warden", "director"] as const)("fails the turn without the %s", async role => {
     const { table: t } = table({ director: [plan({ happens: ["A gull lands."] })], [role]: [boom] })
     await expect(t.say("I wait.")).rejects.toThrow(`${role}: offline`)
