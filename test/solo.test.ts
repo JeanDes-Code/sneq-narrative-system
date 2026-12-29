@@ -49,6 +49,16 @@ describe("a turn that one call decides and writes", () => {
     expect(back.world).toEqual(t.world)
   })
 
+  it("keeps the words of a note from those who only saw it go by, when the record holds them", async () => {
+    const note = turn([prose("Maud's fist closes on the scrap, and it goes in the stove.")], { seen: "The stranger pushes a scrap of paper into the dockhand's glove.", shared: [{ who: "maud", what: 'The stranger slipped her a note reading "PLUM BRANDY BEHIND THE LOOSE BRICK".' }] })
+    for (const [text, corl] of [["The scrap of paper that told Maud of the plum brandy was burned.", false], ["The scrap of paper was burned.", true]] as const) {
+      const { table: t } = alone({ solo: [note], chronicler: [{ facts: [{ text, about: [] }], claims: [], told: [], gained: [], lost: [] }] })
+      await t.say("I push a scrap of paper into her glove. It says: PLUM BRANDY BEHIND THE LOOSE BRICK.")
+      const kept = Object.values(t.world.facts).find(f => f.text === text)!
+      expect(["maud", "corl"].map(m => knows(t.world, m, kept.id))).toEqual([true, corl])
+    }
+  })
+
   it("tells what somebody may give, and teaches it", async () => {
     const { table: t } = alone({ solo: [turn([prose("Fog."), said("maud", "Arno went to the green lamp at dawn.", { tells: ["quay.lamp"] })])] })
     await t.say("Where is Arno?")

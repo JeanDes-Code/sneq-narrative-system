@@ -936,6 +936,11 @@ export class Table {
     const here = turn.filter(e => e.place === w.here)
     const travelled = here.length < turn.length
     const there = new Set([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).filter(p => !p.follows).map(p => p.id)])
+    // What passed between the hero and somebody and stands as from before, a note's words for one: it tells nothing about who
+    // was there, but a fact in its words is not for who only saw the paper go by.
+    const now = w.entries.filter(e => e.turn === w.turn)
+    const notTheirs = (id: Id, text: string): boolean => this.#solo && now.some(e => e.before && !e.heard.includes(id)
+      && sharedWords(text, [e.text], [...inSight(w), ...now.filter(x => x.heard.includes(id)).map(x => x.text)]).length > 0)
     const witnesses = (about: readonly Id[]): Id[] => present(w)
       .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
       .filter(p => !travelled || p.follows || (about.some(a => there.has(a)) && about.every(a => a === HERO || there.has(a))))
@@ -943,7 +948,7 @@ export class Table {
     d.put(...fresh.map((f, i): Event => {
       const about = f.about.filter(a => ids.has(a))
       // With clues or an untold fact in the beat, what it shows may be theirs alone: only the hero is known to have it.
-      let others = beat.clues.length > 0 || untold ? [] : witnesses(about)
+      let others = beat.clues.length > 0 || untold ? [] : witnesses(about).filter(id => !notTheirs(id, f.text))
       if (this.#quotes(w, f.text, others)) others = []
       return { k: "fact", how: "saw", knownBy: [HERO, ...others], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }
     }))
