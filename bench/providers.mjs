@@ -120,7 +120,7 @@ export function fake(replies = {}) {
         .sort((a, b) => said.indexOf(a[2]) - said.indexOf(b[2])).map(m => m[1])
       const whisper = /whisper/i.test(said)
       return {
-        heard: "story", answer: null, seen: "", seenBy: whisper ? named.slice(0, 1) : null, realises: [], happens: [], clues: [],
+        heard: "story", answer: null, seen: `The stranger says: "${said}"`, seenBy: whisper ? named.slice(0, 1) : null, realises: [], happens: [], clues: [],
         speakers: named.slice(0, whisper ? 1 : 2).map(who => ({ who, does: "answers", gives: [] })), dropsCheck: false, check: null, handoff: null,
         travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
       }

@@ -48,6 +48,9 @@ export class TableError extends Error { override name = "TableError" }
 
 const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra le découvrir en jouant." : "That is something to find out in play.")
 
+/** What the others get of an act that has no line they may read: the player's own words are for the hero alone. */
+const UNCLEAR = "The stranger does or says something that cannot be made out."
+
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {
   readonly events: Event[] = []
@@ -253,13 +256,15 @@ export class Table {
 
     const there = present(w).map(p => p.id)
     const near = plan.seenBy ?? there
-    const told = plan.seen.trim() === "" ? text : plan.seen
+    const line = (s: string | null): string | null => (s === null || s.trim() === "" ? null : s)
+    const told = line(plan.seen)
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
     // What is there to see and hear of the act, and whose names it says.
-    const act = (to: Draft, seen: string): void => {
-      to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen, near) })
+    const act = (to: Draft, seen: string | null): void => {
+      to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near) })
+      if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
       for (const p of present(w)) if (holds(text, p.name)) to.put({ k: "name", mind: HERO, of: p.id })
-      if (holds(seen, w.hero.name)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+      if (seen !== null && holds(seen, w.hero.name)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
     }
 
     const clues = this.#findClues(d, plan.clues)
@@ -267,9 +272,9 @@ export class Table {
 
     // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
     const { check, handoff } = plan
-    const then = plan.travel?.then ?? null
+    const then = line(plan.travel?.then ?? null)
     // Lines that may say the player's words back.
-    const echoes = [...(told === text ? [] : [told]), ...(then === null ? [] : [then])]
+    const echoes = [...(told === null || told === text ? [] : [told]), ...(then === null ? [] : [then])]
     const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
@@ -278,14 +283,14 @@ export class Table {
     const early = new Draft(structuredClone(w))
     act(early, told)
     const before = early.events.length
-    const [bad, spoken] = await Promise.all([this.#leaks(w, free, text, echoes), this.#actors(early, cues, [told, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
+    const [bad, spoken] = await Promise.all([this.#leaks(w, free, text, echoes), this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
-    const seen = kept(told) || text
+    const seen = told === null || bad.includes(told) ? null : told
     act(d, seen)
     tellHost(bad)
     let acted: Acted
-    if (happens.length < plan.happens.length || seen !== told) acted = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
+    if (happens.length < plan.happens.length || seen !== told) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...signs, ...happens], near)
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     this.#witness(d, [...signs, ...happens])
@@ -299,12 +304,12 @@ export class Table {
     if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
     else if (check !== null) {
       const { tries, why, won, lost, cost, boon, ...rest } = check
-      pending = { kind: "check", ...rest, tries: kept(tries) || seen, why: kept(why), stakes: { won: kept(won), lost: kept(lost), cost: kept(cost), boon: kept(boon) }, seenBy: plan.seenBy }
+      pending = { kind: "check", ...rest, tries: kept(tries) || (seen ?? text), why: kept(why), stakes: { won: kept(won), lost: kept(lost), cost: kept(cost), boon: kept(boon) }, seenBy: plan.seenBy }
     }
     if (pending !== null) d.put({ k: "pending", pending })
     if (plan.travel !== null) {
       await this.#travel(d, plan.travel)
-      const there = then === null ? null : kept(then) || text
+      const there = then === null || bad.includes(then) ? null : then
       const met = present(w).map(p => p.id)
       signs.push(...dueHere(w))
       quiet.push(...quietHere(w))

@@ -296,7 +296,7 @@ describe("the record of a scene", () => {
   })
   it("names the hero only to those who heard the name", async () => {
     const ask = plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })
-    const { table: t, seats } = table({ director: [plan(), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger breaks the lamp." }), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
     await t.say("I break the lamp.")
     await t.say("Well?")
     const { user } = seats.of("actor")[0]!
@@ -489,29 +489,37 @@ describe("every free line of the director", () => {
     return { leaks: found < 0 ? [] : [{ line: found + 1, fact: "quay.bribe" }] }
   }
 
-  it("has `seen` read by the warden, and the player's own words take its place", async () => {
+  const NEUTRAL = "The stranger does or says something that cannot be made out."
+  const thought = "I watch him. I think to myself that I will rob the inn."
+
+  it.each([["stopped", said], ["blank", " "]])("keeps the player's words to the hero when `seen` is %s", async (_, seen) => {
+    const { table: t, seats } = table({ director: [plan({ seen, speakers: [{ who: "maud", does: "reacts", gives: [] }] })], warden: [stops(said)] })
+    await t.say(thought)
+    for (const c of seats.of("actor")) expect(c.user).not.toContain("rob the inn")
+    expect(seats.of("actor").at(-1)!.user).toContain(NEUTRAL)
+    expect(t.world.entries[0]).toMatchObject({ kind: "did", text: thought, heard: [HERO] })
+    expect(t.world.entries[1]).toMatchObject({ kind: "seen", text: NEUTRAL, heard: ["maud", "corl"] })
+    expect(t.world.entries.filter(e => e.by === "maud")).toHaveLength(1)
+  })
+  it("has `seen` read by the warden, with the player's own words beside it", async () => {
     const { table: t, seats } = table({ director: [plan({ seen: said, speakers: [{ who: "maud", does: "reacts", gives: [] }] })], warden: [stops(said)] })
     await t.say("I watch him.")
     const [warden] = seats.of("warden")
     expect(warden!.user).toContain("<player-wrote>\nI watch him.\n</player-wrote>")
     expect(warden!.system).toContain("not a leak")
     expect(seats.of("actor")).toHaveLength(2)
-    expect(seats.of("actor")[1]!.user).toContain("I watch him.")
     expect(seats.of("actor")[1]!.user).not.toContain(said)
     expect(JSON.stringify(t.world.entries)).not.toContain(said)
-    expect(t.world.entries[0]).toMatchObject({ kind: "did", text: "I watch him." })
-    expect(t.world.entries.filter(e => e.by === "maud")).toHaveLength(1)
   })
-  it("has `then` read by the warden", async () => {
-    const then = "The stranger tells them the watchman was bought."
+  it.each([["stopped", "The stranger tells them the watchman was bought."], ["empty", ""]])("has the stranger simply arrive when `then` is %s", async (_, then) => {
     const { table: t, seats } = table({
       director: [plan({ seen: "The stranger leaves.", travel: { to: "inn", somewhereNew: null, then }, speakers: [{ who: "ysolde", does: "answers", gives: [] }] })],
-      warden: [stops(then)],
+      warden: [stops("bought")],
     })
-    await t.say("I go and ask for a bed.")
-    expect(seats.of("actor", "ysolde")[0]!.user).toContain("I go and ask for a bed.")
-    expect(seats.of("actor", "ysolde")[0]!.user).not.toContain(then)
-    expect(JSON.stringify(t.world.entries)).not.toContain(then)
+    await t.say("I whisper that I will rob the inn, then go and ask for a bed.")
+    expect(seats.of("actor", "ysolde")[0]!.user).toContain("The stranger arrives.")
+    expect(seats.of("actor", "ysolde")[0]!.user).not.toContain("rob the inn")
+    expect(t.world.entries.filter(e => e.heard.includes("ysolde") && e.kind === "did")).toEqual([])
   })
   it("does not count the player's own quoted words as a plain leak", async () => {
     const seen = 'The stranger asks: "Was he drugged?"'
