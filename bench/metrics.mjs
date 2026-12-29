@@ -93,11 +93,12 @@ export function percentile(xs, p) {
 /** Two-sided sign test, ties left out: how likely a split this uneven is when neither side is better. */
 export function signTest(wins, losses) {
   const n = wins + losses
-  let term = 0.5 ** n
+  // In logs: 0.5 ** n is 0 past n = 1074.
+  let logTerm = -n * Math.LN2
   let tail = 0
   for (let k = 0; k <= Math.min(wins, losses); k++) {
-    tail += term
-    term *= (n - k) / (k + 1)
+    tail += Math.exp(logTerm)
+    logTerm += Math.log((n - k) / (k + 1))
   }
   return Math.min(1, 2 * tail)
 }

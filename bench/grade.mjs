@@ -56,7 +56,8 @@ export async function gradeRun({ out, ask }) {
     const plays = campaign.probes.flatMap(probe => Array.from({ length: meta.repeat ?? 1 }, (_, n) => ({ probe, n })))
     return runDirs(out, id, meta.runs).flatMap(dir => plays.map(async ({ probe, n }) => {
       const record = readIf(probeFile(dir, probe.id, n))
-      if (record === null || record.shown === null) return
+      // A void probe is not graded, and a turn that showed nothing is wrong without asking.
+      if (record === null || record.shown === null || record.voided) return
       try {
         const { user, of } = question(campaign, probe, dir, record)
         if (readIf(gradeFile(dir, probe.id, n))?.of === of) return

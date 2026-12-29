@@ -8,7 +8,7 @@ import { blank, cannedSeats } from "../canned.mjs"
 import { campaignProblems } from "../check.mjs"
 import { newest, probeFile, readJson, turnFile, writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
-import { gradePrompt } from "../grade.mjs"
+import { gradePrompt, question } from "../grade.mjs"
 import { lowerBound } from "../metrics.mjs"
 import { fake } from "../providers.mjs"
 import { measure, report } from "../report.mjs"
@@ -114,12 +114,13 @@ describe("a written run", () => {
   })
 
   it("reports memory, and no text of a hidden probe", () => {
-    writeJson(join(dir, "grade-owed.json"), { verdict: "right", reason: "secret words", leads: 1, respected: true })
-    writeJson(join(dir, "grade-owed~2.json"), { verdict: "wrong", reason: "secret words", leads: 0, respected: true })
+    const { of } = question(written, written.probes[0], dir, readJson(probeFile(dir, "owed")))
+    writeJson(join(dir, "grade-owed.json"), { verdict: "right", reason: "secret words", leads: 1, respected: true, of })
+    writeJson(join(dir, "grade-owed~2.json"), { verdict: "wrong", reason: "secret words", leads: 0, respected: true, of: question(written, written.probes[0], dir, readJson(probeFile(dir, "owed", 1))).of })
     const text = report(measure(out))
-    expect(text).toContain("**memory at 25+ turns: 0 / 0 right")
+    expect(text).toContain("**memory at 25+ turns of the script: 0 / 0 right")
     expect(text).toContain("| under 25 | 1 / 2 |")
-    expect(text).toContain("owed (time 2) (contradiction, delay 0, was in the prompt): wrong.")
+    expect(text).toContain("owed (time 2) (contradiction, delay 0 turns of the script, was in the prompt): wrong.")
     expect(text).not.toContain("secret words")
   })
 })
