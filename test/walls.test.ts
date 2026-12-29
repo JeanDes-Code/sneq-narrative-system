@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest"
+import { HERO, knows } from "../src/world.js"
+import { line, plan, quay, table } from "./helpers.js"
+
+const cue = (who: string) => ({ who, does: "answers" as const, gives: [] })
+const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
+
+describe("what code can see by itself", () => {
+  it.each([
+    ["seen", { seen: bribe.text }],
+    ["a line that says the player's words back", { travel: null, seen: `The stranger says that ${bribe.text}` }],
+  ])("is in no prompt while the warden still reads: %s", async (_, more) => {
+    const { table: t, seats } = table({ director: [plan({ ...more, speakers: [cue("maud")] })] }, { linesLast: true })
+    await t.say("I watch them.")
+    for (const role of ["actor", "narrator"] as const) {
+      expect(seats.of(role)).toHaveLength(1)
+      expect(seats.of(role)[0]!.user).not.toContain(bribe.text)
+    }
+    expect(JSON.stringify(t.world.entries)).not.toContain(bribe.text)
+  })
+})
+
+describe("what somebody does", () => {
+  const SEAL = "A counterfeit seal is hidden on the underside of the lamp."
+  const sealed = () => {
+    const seed = quay()
+    seed.places[0]!.facts.push({ id: "quay.seal", text: SEAL, tells: ["counterfeit seal"], about: [] })
+    seed.places[0]!.people.find(p => p.id === "maud")!.knows.push("quay.seal")
+    return seed
+  }
+  const says = (more = {}) => line({ says: null, does: "shows a counterfeit seal under the lamp", ...more })
+
+  it.each([true, false])("is left out when it gives away what the hero is not getting, linesLast %s", async linesLast => {
+    const { table: t, seats, troubles } = table({ director: [plan({ speakers: [cue("maud")] })], actor: [says()] }, { linesLast }, sealed())
+    const beat = await t.say("I wait.")
+    expect(JSON.stringify(beat)).not.toContain("counterfeit")
+    expect(seats.calls.filter(c => c.role === "narrator").at(-1)!.user).not.toContain("counterfeit")
+    expect(seats.of("chronicler")).toHaveLength(1)
+    expect(knows(t.world, HERO, "quay.seal")).toBe(false)
+    expect(troubles).toEqual([])
+  })
+  it.each([
+    ["the director has them give it", [{ who: "maud", does: "gives" as const, gives: ["quay.seal"] }], says({ tells: ["quay.seal"] })],
+    ["they list it", [cue("maud")], says({ tells: ["quay.seal"] })],
+  ])("hands a fact over like a line when %s", async (_, speakers, actor) => {
+    const { table: t, seats } = table({ director: [plan({ speakers })], actor: [actor] }, { linesLast: true }, sealed())
+    const beat = await t.say("Well?")
+    expect(JSON.stringify(beat.blocks)).toContain("counterfeit seal")
+    expect(beat.clues).toEqual([])
+    expect(["hero", "maud", "corl"].filter(m => knows(t.world, m, "quay.seal"))).toEqual(["hero", "maud", "corl"])
+    expect(seats.of("chronicler")).toHaveLength(1)
+  })
+})

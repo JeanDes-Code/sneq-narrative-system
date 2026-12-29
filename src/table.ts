@@ -50,6 +50,12 @@ interface Acted { lines: Scene["lines"]; shows: string[]; unsure: Unsure[]; /** 
 /** The narrator's call while it runs. It never rejects: the answer is looked at when the turn needs it. */
 interface Bet { job: Job<Telling>; answer: Promise<{ told: Telling | null; failed: unknown }> }
 
+/** The lines that code can tell are leaks by itself. In a line that says the player's words back, a tell the player wrote is none. */
+function plainStops(hidden: readonly Fact[], lines: readonly string[], player: string | null, echoes: readonly string[]): string[] {
+  const unsaid = player === null ? hidden : hidden.map(f => ({ ...f, text: holds(player, f.text) ? "" : f.text, tells: f.tells.filter(t => !holds(player, t)) }))
+  return lines.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
+}
+
 export class TableError extends Error { override name = "TableError" }
 
 const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra le découvrir en jouant." : "That is something to find out in play.")
@@ -343,14 +349,18 @@ export class Table {
       stopsAt: pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why,
     })
     const warden = this.#leaks(w, free, text, echoes)
+    // What code can see by itself needs no wait: no prompt of this turn gets it.
+    const sure = plainStops(hiddenFacts(w), free, text, echoes)
     const early = new Draft(structuredClone(w))
-    const first = safe ?? fallback
-    act(early, told)
-    // With the lines last, the narrator starts now too, on the same bet as the actors: that the warden stops nothing.
+    const seenFirst = told === null || sure.includes(told) ? null : told
+    const happensFirst = plan.happens.filter(h => !sure.includes(h))
+    const first = safe === null || sure.includes(safe) ? fallback : safe
+    act(early, seenFirst)
+    // With the lines last, the narrator starts now too, on the same bet as the actors: that the warden stops nothing more.
     let bet: Bet | null = null
     if (this.options.linesLast === true && plan.travel === null) {
       const stage = new Draft(structuredClone(early.world))
-      const scene = sceneOf(settle(stage, []))
+      const scene = sceneOf(settle(stage, sure))
       bet = this.#call(stage.world, besideJob(stage.world, scene, cues))
     }
     const before = early.events.length
@@ -358,7 +368,7 @@ export class Table {
     // Somebody out of earshot gets what there is to see from where they stand. `answers`: what was said back so far.
     const outside = (aside: string | null, happens: readonly string[]) => (answers: readonly string[]): string[] =>
       (aside === null ? [...signs, ...happens] : [tellsOf(aside, answers) ? fallback! : aside, ...signs])
-    const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...hushed, ...signs, ...plan.happens], near, outside(first, plan.happens)).then(v => ({ v }), (error: unknown) => ({ error }))
+    const speaking = this.#actors(early, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, outside(first, happensFirst)).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
     const read = await warden.finally(() => Promise.all([speaking, bet?.answer]))
     // Unread lines count as stopped.
@@ -379,7 +389,7 @@ export class Table {
     tellHost(bad)
     let acted: Acted
     const unheard = cues.some(c => !near.includes(c.who))
-    if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens)).finally(() => bet?.answer)
+    if (happens.length < happensFirst.length || seen !== seenFirst || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens)).finally(() => bet?.answer)
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     // The line is kept when the answers are in: one of them may be what it says.
@@ -425,9 +435,7 @@ export class Table {
     const hidden = hiddenFacts(w)
     const real = lines.filter(l => l.trim() !== "")
     if (real.length === 0 || hidden.length === 0) return []
-    // In a line that says the player's words back, a tell the player wrote is no leak.
-    const unsaid = player === null ? hidden : hidden.map(f => ({ ...f, text: holds(player, f.text) ? "" : f.text, tells: f.tells.filter(t => !holds(player, t)) }))
-    const plain = real.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
+    const plain = plainStops(hidden, real, player, echoes)
     const answer = await ask(wardenJob(w, real, hidden, player), this.#ask).catch((e: unknown) => { this.#without(e); return null })
     return answer === null ? null : [...plain, ...answer.leaks.flatMap(l => real[l.line - 1] ?? [])]
   }
@@ -454,6 +462,7 @@ export class Table {
           return null
         })
       const says = line?.says?.trim() || null
+      const does = line?.does?.trim() || null
       const ears = [...new Set([p.id, ...heard])]
       if (says !== null) {
         d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line?.lying ? { lie: true as const } : {}) } })
@@ -465,8 +474,10 @@ export class Table {
       for (const f of new Set([...(line?.tells ?? []), ...cue.gives])) {
         const given = cue.gives.includes(f)
         if (!given && (!mine.has(f) || back.includes(f))) continue
-        const meant = says !== null && !line!.lying && line!.tells.includes(f)
-        if (meant && carries(says, w.facts[f]!)) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+        const listed = line !== null && !line.lying && line.tells.includes(f)
+        const meant = says !== null && listed
+        // What somebody hands over in what they do is handed over, like what they say.
+        if ((meant && carries(says, w.facts[f]!)) || (does !== null && (given || listed) && carries(does, w.facts[f]!))) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
         else if (meant) unsure.push({ fact: f, by: p.id, ears })
         // What the director had them give reaches the player all the same, and nobody else.
         else if (given && !knows(w, HERO, f) && truth(w, f) !== "false") {
@@ -476,8 +487,11 @@ export class Table {
       }
       if (line === null) continue
       if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
-      out.push({ by: p.id, says, does: line.does?.trim() || null })
+      out.push({ by: p.id, says, does })
     }
+    // The player reads "does" as it is written, or the narrator tells it: it can not say more than the hero has by now.
+    const hidden = hiddenFacts(w)
+    for (const l of out) if (l.does !== null && hidden.some(f => carries(l.does!, f))) l.does = null
     return { lines: out, shows, unsure, troubles }
   }
 
