@@ -464,13 +464,20 @@ export class Table {
     const known = Object.values(w.facts)
     const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text))
       && !unsaid.some(u => [w.facts[u]!.text, ...w.facts[u]!.tells].some(t => holds(f.text, t))))
-    // Who was there for all of it: a whisper or an unseen act stays with those who got it.
-    const shown = w.entries.filter(e => e.turn === w.turn && e.place === w.here)
-    const witnesses = present(w).map(p => p.id).filter(id => shown.every(e => e.heard.includes(id)) && (only === null || only.includes(id)))
-    d.put(...fresh.map((f, i): Event => ({
-      k: "fact", how: "saw", knownBy: [HERO, ...witnesses],
-      fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about: f.about.filter(a => ids.has(a)) },
-    })))
+    // Who was there for all of it: a whisper or an unseen act stays with those who got it. On a journey, somebody who came
+    // along had to get both ends, and somebody met on arrival only gets what is about something there.
+    const turn = w.entries.filter(e => e.turn === w.turn)
+    const here = turn.filter(e => e.place === w.here)
+    const travelled = here.length < turn.length
+    const there = new Set([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).map(p => p.id)])
+    const witnesses = (about: readonly Id[]): Id[] => present(w)
+      .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
+      .filter(p => !travelled || p.follows || about.some(a => there.has(a)))
+      .map(p => p.id)
+    d.put(...fresh.map((f, i): Event => {
+      const about = f.about.filter(a => ids.has(a))
+      return { k: "fact", how: "saw", knownBy: [HERO, ...witnesses(about)], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }
+    }))
     const met = present(w).map(p => p.id)
     d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))
     const lost = c.lost.filter(i => w.hero.items.includes(i))

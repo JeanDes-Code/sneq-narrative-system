@@ -389,14 +389,26 @@ describe("what the chronicler keeps", () => {
       expect(["hero", "maud", "corl"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "maud"])
     }
   })
-  it("of a journey is not narrowed by what was whispered before leaving", async () => {
-    const { table: t } = table({
-      director: [plan({ seen: "The stranger mutters and leaves.", seenBy: [], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
-      chronicler: [seen],
+  const leave = plan({ seen: "The stranger mutters and leaves.", seenBy: [], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })
+  const about = (...ids: string[]) => ({ facts: [{ text: "A lid is broken.", about: ids }], claims: [], gained: [], lost: [] })
+
+  it.each([["the place", "inn", true], ["a landmark", "inn.bar", true], ["somebody there", "ysolde", true], ["the hero", "hero", false], ["what was left behind", "quay.crates", false], ["nothing", "", false]])(
+    "of a journey reaches the people met only when it is about %s", async (_, id, got) => {
+      const { table: t } = table({ director: [leave], chronicler: [about(id)] })
+      await t.say("I go.")
+      expect(knows(t.world, "ysolde", "turn1.1")).toBe(got)
+      expect(knows(t.world, "corl", "turn1.1")).toBe(false)
     })
-    await t.say("I go.")
-    expect(knows(t.world, "ysolde", "turn1.1")).toBe(true)
-    expect(knows(t.world, "corl", "turn1.1")).toBe(false)
+  it("of a journey reaches a follower only when they heard all of it, at both places", async () => {
+    const follows = plan({ moves: [{ who: "corl", to: null, follows: true }] })
+    for (const [seenBy, got] of [[null, true], [["maud"], false]] as const) {
+      const { table: t } = table({
+        director: [follows, plan({ seen: "The stranger leaves.", seenBy: seenBy === null ? null : [...seenBy], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
+        chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, about("inn")],
+      })
+      await t.say("Come."); await t.say("I go.")
+      expect(knows(t.world, "corl", "turn2.1")).toBe(got)
+    }
   })
 })
 
