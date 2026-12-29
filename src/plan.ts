@@ -4,7 +4,7 @@ import { MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { plainLeaks, hiddenFacts } from "./agents/warden.js"
 import type { Rules } from "./rules.js"
 import { factsOf, keptBack } from "./view.js"
-import { HERO, clueLives, holds, knows, present, questionOf, truth, type Clue, type Id, type World } from "./world.js"
+import { HERO, away, clueLives, holds, knows, present, questionOf, truth, type Clue, type Id, type World } from "./world.js"
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -146,10 +146,12 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
   }
   if (travel !== null && travel.to === null && !travel.somewhereNew?.trim()) { no('a journey needs "to" or "somewhereNew"'); travel = null }
 
+  // Somebody who walked out can walk in: they are moved, speak and see in the same turn.
+  const arriving = new Set(away(w).map(p => p.id).filter(id => read.moves.some(m => m.who === id && (m.follows || m.to === w.here))))
   if (read.speakers.length > most) problems.push(`${most} speakers at most`)
   // After a journey it is the people of the other end who speak, and those who came along.
   const to = travel?.to ?? null
-  const speaks = (who: Id): boolean => (travel === null ? here.has(who) : w.people[who]?.follows === true || (to !== null && present(w, to).some(p => p.id === who)))
+  const speaks = (who: Id): boolean => (travel === null ? here.has(who) || arriving.has(who) : w.people[who]?.follows === true || (to !== null && present(w, to).some(p => p.id === who)))
   const speakers = read.speakers.slice(0, most).filter(s => speaks(s.who) || no(`"${s.who}" is not there to speak`)).map(s => {
     const gives = s.gives.filter(f => {
       if (w.facts[f] === undefined || !canGive(w, s.who, f)) return no(`${s.who} does not know "${f}"`)
@@ -158,7 +160,7 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
     })
     return { ...s, gives, does: s.does === "gives" && gives.length === 0 ? ("dodges" as const) : gives.length > 0 ? ("gives" as const) : s.does }
   })
-  const about = (who: Id): boolean => here.has(who) || no(`"${who}" is not here`)
+  const about = (who: Id): boolean => here.has(who) || arriving.has(who) || no(`"${who}" is not here`)
   // What the player says they already have between them: it goes to that person, and can give them nothing they may not have.
   const shared = read.shared.slice(0, 2).filter(s => {
     if (!about(s.who) || clean([s.what], "shared").length === 0) return false

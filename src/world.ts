@@ -50,6 +50,8 @@ export interface Person {
   /** The secrets they keep: fact id to what others see them do about it. The cover never gives the secret away. */
   covers: Record<Id, string>
   follows: boolean
+  /** When they last walked out of where the hero was, until they are with the hero again. */
+  left?: { turn: number; time: number }
 }
 
 /** One step of a scheme. `does` becomes true when the step is taken. `sign`: what anyone at `place` can notice. */
@@ -192,6 +194,10 @@ export interface Seed {
 }
 
 /** The living people the hero can see. */
+/** Those who walked out and whom the story can still bring back. */
+export const away = (w: World): Person[] =>
+  Object.values(w.people).filter(p => p.left !== undefined && p.place !== w.here && p.state !== "gone" && p.state !== "dead")
+
 export const present = (w: World, place: Id = w.here): Person[] =>
   Object.values(w.people).filter(p => p.place === place && p.state !== "gone" && p.state !== "dead")
 export const minds = (w: World): Id[] => [HERO, ...Object.keys(w.people), ...Object.keys(w.factions)]
@@ -278,8 +284,15 @@ export function applyTo(w: World, e: Event): void {
       w.here = e.to
       w.places[e.to]!.visited = true
       for (const p of Object.values(w.people)) if (p.follows && p.state !== "dead" && p.state !== "gone") p.place = e.to
+      for (const p of Object.values(w.people)) if (p.place === e.to) delete p.left
       return
-    case "move": Object.assign(w.people[e.who]!, { place: e.to, follows: e.follows }); return
+    case "move": {
+      const p = w.people[e.who]!
+      if (e.to === w.here) delete p.left
+      else if (p.place === w.here) p.left = { turn: w.turn, time: w.time }
+      Object.assign(p, { place: e.to, follows: e.follows })
+      return
+    }
     case "stance": w.people[e.who]!.stance = e.to; return
     case "state": w.people[e.who]!.state = e.to; if (e.to === "dead") w.people[e.who]!.follows = false; return
     case "items": w.hero.items = [...w.hero.items.filter(i => !e.lost.includes(i)), ...e.gained.filter(i => !w.hero.items.includes(i))]; return

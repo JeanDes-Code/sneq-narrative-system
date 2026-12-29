@@ -6,6 +6,7 @@ Notable changes per release. Entries up to 0.6.2 describe the earlier design, an
 
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
+- Somebody who walked out can come back. The director is told how long ago they left and on what, and a move brings them in: they speak and hear in that turn, and know nothing that was said while they were away.
 - The library runs the turn. Before, it was a set of tools for one narrator model to call.
 - Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and an eighth, `cast`, that is taken only when named. Each character and each faction is an agent with its own knowledge.
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.

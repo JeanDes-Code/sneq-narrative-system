@@ -4,7 +4,7 @@ import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
 import { heardBy, memoryLineFor, notedIn, pickFacts, recall } from "../view.js"
-import { HERO, clueLives, holds, knows, present, truth, type Fact, type Id, type World } from "../world.js"
+import { HERO, away, clueLives, holds, knows, present, truth, type Fact, type Id, type World } from "../world.js"
 import { block, DATA, hour, join, list } from "./shared.js"
 
 export const INTENTS = ["answers", "gives", "dodges", "refuses", "lies", "asks", "threatens", "pleads", "offers", "reacts"] as const
@@ -144,6 +144,22 @@ export function relevantFacts(w: World, cue: string, recalled: ReadonlySet<numbe
   return pickFacts(facts, cue, f => needed.has(f.id) || (notedIn(f) === null && bears(f)), recalled, TRUE, NEWEST)
 }
 
+const COME_BACK = 'These walked out on the hero, and one gone nowhere known is still near. To bring one back: "moves" with "to" this place; they may speak that turn. Only when the story gives them a reason, never against what they left on: who fled for good, was sent away or was told to wait stays out. When the player calls or looks for one, this turn answers it: they come, somebody goes and looks, or why they do not come is seen.'
+/** Characters of what somebody left on. */
+const ON = 220
+
+/** Who walked out, when and on what. Nothing, and no rule, while nobody is away. */
+function gone(w: World): string[] {
+  const lines = away(w).slice(-5).map(p => {
+    const { turn, time } = p.left!
+    const on = w.entries.filter(e => e.turn === turn && (e.by === HERO || e.by === p.id || holds(e.text, p.name))).map(e => e.typed ?? e.text).join(" | ")
+    const turns = w.turn - turn
+    const hours = w.time - time
+    return `${p.id}: ${turns} turn${turns === 1 ? "" : "s"} ago${hours > 0 ? ` (${hours} h)` : ""}, for ${p.place ?? "nowhere known"}, on: ${on.length > ON ? on.slice(0, ON) + "…" : on}`
+  })
+  return lines.length === 0 ? [] : block("left", [COME_BACK, ...lines])
+}
+
 export function directorPrompt(w: World, text: string, more = ""): string {
   const place = w.places[w.here]!
   const here = present(w)
@@ -169,6 +185,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("clues", Object.values(w.clues).filter(c => spots.includes(c.at) && clueLives(w, c)).map(c => `${c.id}, on ${c.at}, ${c.free ? "free" : "check"}: ${c.text} Fits: ${c.fits.join(", ")}.`)),
     ...list("known-places", Object.values(w.places).filter(p => p.id !== w.here && p.visited).map(p => `${p.id}: ${p.name}`)),
     ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
+    ...gone(w),
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
     // Asked only when it is due: a rule to weigh on every turn made every plan longer to think about.

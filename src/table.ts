@@ -317,7 +317,8 @@ export class Table {
     }
 
     const there = present(w).map(p => p.id)
-    const near = plan.seenBy ?? there
+    // Who walks in this turn has it too, unless it was private.
+    const near = plan.seenBy ?? [...there, ...plan.moves.filter(m => (m.follows || m.to === w.here) && !there.includes(m.who)).map(m => m.who)]
     // Who watched somebody else be taken aside.
     const by = near.length === 0 ? [] : there.filter(id => !near.includes(id))
     // Nobody at the other end of a journey was there for a private leaving, whatever a fact of the turn is about.
