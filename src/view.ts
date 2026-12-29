@@ -304,9 +304,9 @@ export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
   // What was seen from too far to hear is told to whoever saw it as their own. A faction only has it from them.
-  if (e.apart && w.factions[mind] === undefined) return `${when}You saw this yourself, from out of earshot: ${e.text}`
+  if (e.apart && w.factions[mind] === undefined) return `${when}You saw this yourself, from out of earshot: ${inTheirWords(w, mind, e.text)}`
   // An act is written with "the stranger" in it.
-  if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.text}`
+  if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.apart ? inTheirWords(w, mind, e.text) : e.text}`
   const who = called(w, mind, e.by)
   return `${confided(w, e)}${when}${who === "you" ? "You said" : `${who.charAt(0).toUpperCase()}${who.slice(1)} said`}: "${e.text}"${e.lie && e.by === mind ? " (you lied)" : ""}`
 }

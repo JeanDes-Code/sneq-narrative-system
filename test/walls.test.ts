@@ -72,3 +72,15 @@ describe("somebody out of earshot who speaks up", () => {
     expect(t.world.entries.find(e => e.apart)!.text).toContain("goes apart with")
   })
 })
+
+describe("a memory of a word apart", () => {
+  it("uses the names that its reader has", async () => {
+    const { table: t, seats } = table({ director: [plan({ seenBy: ["maud"], apart: "Sabine draws the dockhand aside." }), plan({ speakers: [cue("corl")] })] })
+    await t.say("I whisper, \"Beware.\"")
+    await t.say("Well?")
+    const user = seats.of("actor", "corl")[0]!.user
+    expect(user).toContain("out of earshot: The stranger draws the dockhand aside.")
+    expect(user).not.toContain("Sabine")
+    expect(t.world.names["corl"]).not.toContain(HERO)
+  })
+})
