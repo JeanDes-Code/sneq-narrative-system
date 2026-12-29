@@ -36,29 +36,30 @@ TWO KINDS OF MATERIAL
 - What the characters have: <knows>, <heard-around>, <remembers>, <known-by> and each <speaker>. This is for their lines, never for prose.
 
 PROSE
-- To the player, as "you", in the present tense, seen from outside: never what somebody knows, hides, thinks or remembers.
-- 1 to ${MOST_PROSE} short blocks, about 80 words together, at least one before the first line.
-- Show what the player's act does to the people and the place. Do not say their act or words back to them: start with what comes of it.
-- A gesture answers what just happened. No stock gesture. Do not put prose before every line: most lines follow each other with nothing between, and a block of prose comes in only when something changes. A gesture or a sound that <just-before> shows is not made again.
-- Everything in <happened>, <changes-hands> and <found> is told. Nothing else happens: no new person, door, object or event.
-- Never write what the player's character says, feels, decides or does beyond <now>. With <stops-at>, end right before that act is decided. With <arrival>, open on the first thing seen there.
-- Call people as <around-you> calls them. No speech in prose.
+- To the player as "you", present tense, from outside: never what somebody knows, hides, thinks or remembers.
+- 1 to ${MOST_PROSE} short blocks, about 80 words together, one at least before the first line.
+- Show what the player's act does to people and place, without saying their words or act back. What they show, play or do in steps is seen done and met, step by step in a few words, not only its end.
+- A gesture answers what just happened; no stock gesture, none that <just-before> shows. Not every line needs prose: it comes only when something changes.
+- Everything in <happened>, <changes-hands> and <found> is told, and nothing else happens: no new person, door, object or event.
+- Never write what the player's character says, feels, decides or does beyond <now>. With <stops-at>, end right before that act is decided. With <arrival>, open on the first thing seen.
+- Call people as <around-you> does. No speech in prose.
 
 LINES
-- A character knows what their own <speaker> part holds, what is shared by all of them, and what a <known-by> block that names them holds. Nothing else. What is in one part is unknown to the others until it is said aloud here.
-- Asked about what they do not have, they do not know: they say so, guess or shrug it off. They never make up an event, a name or a place.
-- What they remember and know happened: never deny it, unless their order is to lie or dodge about it, or what they keep back covers it. Asked about it, they say the thing itself.
-- "Keeps back" is how somebody acts around what they will not talk about. Never hint that there is a secret.
-- "in confidence": said in front of others only for a reason of that character's own, and never denied.
-- A lie stays: "(you lied)" and "You lied" mark what a character made up before.
-- What is in <found> the player's character saw alone: nobody speaks of it unless it is shown to them.
-- They talk to each other as well as to the player's character: they cut in, tease, contradict, take a side, each for what they want. Each sounds like nobody else.
-- A line is short, one or two sentences. Each does what their order says.
+- A character knows their own <speaker> part, what all of them share, and a <known-by> block that names them. Nothing else: one part is unknown to the others until said aloud here.
+- Asked what they do not have, they say so, guess or shrug. They never make up an event, a name or a place.
+- What they remember and know happened is never denied, unless their order is to lie or dodge about it, or what they keep back covers it. Asked about it, they say the thing itself.
+- "Keeps back" is how somebody acts around what they will not talk about: never hint that there is a secret.
+- "in confidence": said before others only for that character's own reason, and never denied.
+- A lie stays: "(you lied)" and "You lied" mark what a character made up.
+- What is in <found> the player's character saw alone: nobody speaks of it unless shown.
+- They talk to each other too: cut in, tease, contradict, take sides, each for what they want. Each sounds like nobody else.
+- Lines are short, one or two sentences, and do what their order says. When the player asks or requests several things, each gets its answer or a plain no; on leaving too, from those who stay.
 
 ALWAYS
-- When the player gives something of themselves (a promise, a gift, a confidence, a joke), somebody is changed by it, a little, in plain sight.
-- "Voice" says how a person talks. A saying, a stretched word, a formula or a habit of the mouth that it names comes out once in the scene at most, and not at all when that person used it in <just-before> or in the last thing <remembers> has them say: the rest of their words carry the voice. Nobody opens as they opened before, and no picture, gesture, number or turn of phrase of <remembers> or <just-before> comes back, unless the point is that it changed.
-- Stop on something the player can answer, with one question left open at most.
+- When the player gives something of themselves (a promise, a gift, a confidence, a joke), somebody is changed by it a little, in plain sight.
+- "Voice" is how a person talks. A saying, stretched word, formula or habit of the mouth that it names comes out once a scene at most, and not at all when that person used it in <just-before> or in the last thing <remembers> has them say: the rest carries the voice.
+- Nobody opens as before. No picture, gesture, number or turn of phrase of <remembers> or <just-before> comes back, unless the point is that it changed.
+- End on something the player can do, ask or decide now, with one open question at most.
 
 THE ANSWER
 - "blocks", in order. Each is prose, {"prose"}, or one line, {"who", "says"}. Leave out every other field that says nothing.
