@@ -29,15 +29,26 @@ describe("a confidence of one and a scene of several", () => {
     expect(scene).not.toContain("circus")
     expect(actors).toHaveLength(0)
   })
-  it.each([["speaks first", ["maud", "corl"]], ["comes second", ["corl", "maud"]]])(
-    "stays with the one who has it when the player names that one, who %s, and the other is asked alone", async (_, speakers) => {
-      const { scene, actors, table: t } = await after("Maud, what did I tell you?", speakers)
-      expect(ids(scene)).toEqual(["maud"])
-      expect(scene).toContain("circus")
-      expect(actors.map(a => a.as)).toEqual(["corl"])
-      expect(actors[0]!.user).not.toContain("circus")
-      expect(t.world.beats.at(-1)!.blocks.filter(b => b.kind === "line")).toHaveLength(2)
-    })
+  it.each([
+    ["names that one, who speaks second", "Maud, what did I tell you?", ["corl", "maud"]],
+    ["asks without a name whether they remember", "Do you remember what I told you by the boiler?", ["maud", "corl"]],
+    ["asks in French without a name", "Tu te souviens de ce que je t'ai dit ?", ["maud", "corl"]],
+    ["asks something with no word of it", "Well, what do you make of me now?", ["maud", "corl"]],
+    ["answers with a word of it", "Sweeping up after a circus, mostly.", ["maud", "corl"]],
+  ])("is kept by the one who has it, written alone, when the player %s", async (_, say, speakers) => {
+    const { scene, actors, table: t } = await after(say, speakers)
+    expect(ids(scene)).toEqual(["corl"])
+    expect(scene).not.toContain("circus")
+    expect(actors.map(a => a.as)).toEqual(["maud"])
+    expect(actors[0]!.user).toContain("circus")
+    expect(t.world.beats.at(-1)!.blocks.filter(b => b.kind === "line")).toHaveLength(2)
+  })
+  it("splits nothing when the named one has it and the words are about something else", async () => {
+    const { scene, actors } = await after("Maud, what a night, eh?", ["maud", "corl"])
+    expect(ids(scene)).toEqual(["maud", "corl"])
+    expect(scene).not.toContain("circus")
+    expect(actors).toHaveLength(0)
+  })
   it("changes nothing when all who speak have it", async () => {
     const t = table({ director: [plan({ seen: SEEN, speakers: [cue("maud"), cue("corl")] }), both("maud", "corl")] }, {}, quay(), true)
     await t.table.say("I ran away from a circus.")

@@ -3,7 +3,7 @@
  * nothing else, so what a mind does not know is not in its prompt. `seal` checks that on each call.
  */
 
-import { HERO, holds, knows, type Entry, type Fact, type Id, type Person, type World } from "./world.js"
+import { HERO, holds, knows, type Entry, type Fact, type Id, type Person, type World, present } from "./world.js"
 
 export interface MindView {
   facts: Fact[]
@@ -93,6 +93,12 @@ function terms(text: string): string[] {
 const EVERYDAY = ("one two three first last down up out into over under after before back off away again then now here there still just only " +
   "put get got go going gone come came take took stand sit " +
   "un deux trois premier dernier bas haut dehors apres avant loin encore puis ici la juste seulement mis mettre va aller vient venir prend prendre")
+
+/** The words that whoever stands by knows from looking: who is there, the place and what stands in it. */
+export function inSight(w: World): string[] {
+  const place = w.places[w.here]!
+  return [w.hero.name, "stranger", "étranger", "inconnu", ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
+}
 
 /** The rarer words that `line` has in common with what was said, those of `allowed` aside. As the search cuts them. */
 export function sharedWords(line: string, said: readonly string[], allowed: readonly string[]): string[] {

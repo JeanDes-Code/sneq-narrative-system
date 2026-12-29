@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, heardBy, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine } from "../view.js"
+import { called, confidedFact, factsOf, heardBy, inConfidence, inSight, inTheirWords, memoryLine, mindView, saysName, sharedLine, sharedWords } from "../view.js"
 import { HERO, present, STANCES, type Entry, type Fact, type Id, type World } from "../world.js"
 import { WAYS, type Cue } from "./actor.js"
 import type { Scene } from "./narrator.js"
@@ -108,17 +108,26 @@ function justBefore(w: World, speakers: readonly Id[]): string[] {
   return last.blocks.filter(b => b.kind === "prose").map(b => b.text)
 }
 
+/** Words that send somebody back to what passed between the two, whatever it was. English and French. */
+const BACK = /\b(remember|recall|told|tell you|tell me|did i|i said|did you hear|secret|between us|the sign)\b|souviens|rappel|je (vous |te |t['’] ?)?(l['’] ?)?ai (dit|confié|glissé|raconté|soufflé|avoué)|j['’]ai (dit|raconté)|je t['’]ai|secret|entre nous/i
+
 /**
  * Those of these who can be written in one prompt. The lines of all come from one hand, so it never holds a confidence
- * that one of them lacks. Somebody whom the player names keeps theirs: who lacks it is not in the scene then, and is
- * asked alone. Nobody else's is in the prompt at all.
+ * that one of them lacks. When the one addressed has such a confidence and the player sends them back to what passed,
+ * uses a word of it, or asks something without naming anybody, that one is not in the scene and is asked alone, with all they have: addressed is who the player names, else who speaks first.
  */
 function oneScene(w: World, cues: readonly Cue[], player: string | null): readonly Cue[] {
-  const asked = player === null ? undefined : cues.find(c => saysName(w, player, c.who))?.who
-  if (asked === undefined) return cues
-  const lines = heardBy(w, asked).filter(e => (e.turn < w.turn || e.before) && inConfidence(w, e))
-  const facts = factsOf(w, asked).filter(f => confidedFact(w, asked, f) !== "")
-  return cues.filter(c => lines.every(e => e.heard.includes(c.who)) && facts.every(f => w.knows[c.who]?.[f.id] !== undefined))
+  if (player === null || cues.length < 2) return cues
+  const named = cues.filter(c => saysName(w, player, c.who))
+  const holder = (named.length > 0 ? named : cues.slice(0, 1)).find(c => {
+    const lacked = (has: (other: Id) => boolean): boolean => cues.some(o => !has(o.who))
+    const texts = [
+      ...heardBy(w, c.who).filter(e => (e.turn < w.turn || e.before) && inConfidence(w, e) && lacked(o => e.heard.includes(o))).map(e => e.text),
+      ...factsOf(w, c.who).filter(f => confidedFact(w, c.who, f) !== "" && lacked(o => w.knows[o]?.[f.id] !== undefined)).map(f => f.text),
+    ]
+    return texts.length > 0 && ((named.length === 0 && player.includes("?")) || BACK.test(player) || sharedWords(player, texts, inSight(w)).length > 0)
+  })
+  return holder === undefined ? cues : cues.filter(c => c !== holder)
 }
 
 /** `now`: what the speakers see and hear of this moment. `scene`: what the prose has to tell. */
