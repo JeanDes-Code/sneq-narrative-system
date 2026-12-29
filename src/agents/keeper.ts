@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, factsOf, inConfidence, sharedWords } from "../view.js"
+import { called, factsOf, inConfidence, plainWords, sharedWords } from "../view.js"
 import { HERO, present, type Entry, type Id, type World } from "../world.js"
 import { block, join, list } from "./shared.js"
 
@@ -15,6 +15,13 @@ const MOST_ALOUD = 12
 const QUOTES = /["“«]\s*([^"”»]+?)\s*["”»]/gu
 /** A word or a sentence cut short, with more after it. */
 const BROKEN_OFF = /(\.\.\.|…)[\s»"]*(?=\p{L})/u
+
+/** What takes a word back: a break, or an excuse for it. */
+const TAKEN_BACK = /\.\.\.|…|--|[—–]|[.?!,;]\s*(?:I mean|sorry|enfin|je veux dire|pardon)(?!\p{L})/iu
+/** How many words may stand between the word and that. */
+const SOON = 3
+/** The start of a word, cut short. */
+const CUT = /(?<!\p{L})(\p{L}{3,})(?:-|—|–|\.\.\.|…)/gu
 
 /** With the ids to choose from: a small model at times gives the words of a thing for its id. */
 const slips = (ids: readonly string[]) => z.object({ leaks: z.array(z.object({ fact: z.enum(ids), gives: z.enum(["all", "piece", "faint"]) })) })
@@ -74,7 +81,21 @@ export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears:
   })
 }
 
-/** Whether the line has a name out of a confidence that its speaker, or somebody who hears it, never met, or takes up a whisper of this turn. Code is sure of that. */
+/**
+ * Whether the line starts one of the words of a confidence and cuts it short, or says one and takes it back: "Circus...
+ * circular". `met`: what its hearers know. Code is sure of that, where a small model lets it pass.
+ */
+function takesBack(line: string, confidence: string, met: readonly string[]): boolean {
+  const rare = sharedWords(confidence, [confidence], met).filter(t => t.length >= 5)
+  if (rare.length === 0) return false
+  const starts = [...line.matchAll(CUT)].flatMap(m => plainWords(m[1]!))
+  // What is a whole word for those who hear it was not cut.
+  if (starts.some(x => !met.some(t => plainWords(t).includes(x)) && rare.some(t => t.length > x.length && t.startsWith(x)))) return true
+  const words = [...line.matchAll(/\p{L}[\p{L}'’]*/gu)]
+  return words.some((m, i) => sharedWords(m[0], rare, []).length > 0 && TAKEN_BACK.test(line.slice(m.index + m[0].length, words[i + SOON + 1]?.index)))
+}
+
+/** Whether the line has a name out of a confidence that its speaker, or somebody who hears it, never met, takes back a word of it, or takes up a whisper of this turn. Code is sure of that. */
 export function namesIt(w: World, risk: readonly Confidence[], line: Spoken, ears: readonly Id[], open: readonly string[]): boolean {
   const place = w.places[w.here]!
   const sight = [...faces(w), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look]), ...open]
@@ -84,6 +105,7 @@ export function namesIt(w: World, risk: readonly Confidence[], line: Spoken, ear
     const lacking = c.by.includes(line.who) ? ears.filter(id => !c.by.includes(id)) : [line.who]
     // A word of what was whispered this very turn is no chance either.
     if (c.turn === w.turn && !c.by.includes(line.who) && sharedWords(line.text, [c.text], [...sight, ...known(w, line.who)]).some(t => t.length >= 5)) return true
+    if (c.by.includes(line.who) && lacking.some(id => takesBack(line.text, c.text, [...sight, ...known(w, id)]))) return true
     return names.length > 0 && lacking.some(id => sharedWords(line.text, names, [...sight, ...known(w, id)]).length > 0)
   })
 }

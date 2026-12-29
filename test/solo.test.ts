@@ -303,6 +303,18 @@ describe("a line of the scene that can not stand", () => {
     expect(keepers(seats).some(c => /<line>[^<]*Penmarch/.test(c.user))).toBe(false)
   })
 
+  it("needs no model when its holder says a word of it, or the start of one, and takes it back", async () => {
+    const play = async (line: string, player = "Evening.") => {
+      const set = alone({ solo: [turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I ran away from a circus, I swept after the elephants."' }), turn([prose("Fog."), said("corl", "Tide is late."), said("maud", line)])] })
+      await set.table.say("I whisper to Maud: I ran away from a circus, I swept after the elephants.")
+      return { shown: texts(await set.table.say(player)).includes(line), read: keepers(set.seats).some(c => c.user.includes(line)) }
+    }
+    for (const line of ["Circus. — Circular. A circular sort of kick.", "Is that a circus kick? I mean a stoker's kick.", "Not near an ele... an elderly man."]) expect(await play(line)).toEqual({ shown: false, read: false })
+    // Those who hear it have the word from the player.
+    expect((await play("Circus... never seen one.", "Corl, is there a circus in town?")).shown).toBe(true)
+    // It is no word of it, or nothing is taken back: then the keeper reads.
+    for (const line of ["Me, please. I'll fetch the cups... well, where the cups are.", "A circus came once, before the war, and the whole town went."]) expect(await play(line)).toEqual({ shown: true, read: true })
+  })
   it("takes with it a later line that says its words again", async () => {
     const { beat } = await second("Evening.", [prose("Fog."), said("corl", "Boats go down, with a ferryman drunk."), said("maud", "Tide is late."), said("corl", "The ferryman, then?")])
     expect(texts(beat)).toEqual(["Fog.", "Tide is late."])

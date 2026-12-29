@@ -17,7 +17,7 @@ const factionsOf = (w: World, person: Id) => Object.values(w.factions).filter(f 
 
 /** So many words in a row are not there by chance: no line of the recorded scenes shared more than 6 with a memory it had not heard. */
 const RUN = 7
-const plainWords = (s: string): string[] => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+export const plainWords = (s: string): string[] => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
 
 /** Whether `text` has a run of words out of `theirs` that nothing in `own` has too. */
 export function repeats(text: string, theirs: readonly string[], own: readonly string[]): boolean {
