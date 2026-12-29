@@ -25,7 +25,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
     director: () => plan(),
     actor: () => line(),
     cast: call => ({ blocks: [{ prose: "The fog moves." }, ...[...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Hm." }))] }),
-    warden: () => ({ leaks: [] }),
+    warden: () => ({ leaks: [], apartGivesAway: false }),
     narrator: call => {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
       return { blocks: [{ prose: "The fog moves.", line: null }, ...spoken.map(m => ({ prose: null, line: Number(m[1]) }))] }

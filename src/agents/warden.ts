@@ -8,6 +8,12 @@ import { block, DATA, join, list } from "./shared.js"
 
 export const Leaks = z.object({ leaks: z.array(z.object({ line: z.number(), fact: z.string() })) })
 
+/** On a private turn: whether the line for those who only watched holds more than eyes could tell. */
+export const Watched = Leaks.extend({ apartGivesAway: z.boolean() })
+export interface Aside { line: string; act: readonly string[] }
+
+const WATCHED = `"apartGivesAway": <watched-line> is all that somebody gets who watched <private-act> from too far to hear. true when it holds anything that eyes could not tell them: a word said or written, which sign or gesture was made or what it means, what a thing is when it could not be recognised, a thought, a reason, or a guess at the subject. Who, where and plain movements are fine.`
+
 export const WARDEN_SYSTEM = `You guard the secrets of a story. You get lines that a player is about to read, and facts the player has not learned.
 - Report a line when a player who reads it would learn one of the facts, or most of it: said in other words, given as a cause, or shown so plainly that no other reading is left.
 - Do not report a line that only makes the player curious, shows something odd without its reason, or says that somebody hides something.
@@ -24,13 +30,14 @@ export const hiddenFacts = (w: World, allowed: readonly Id[] = []): Fact[] =>
 export const plainLeaks = (lines: readonly string[], hidden: readonly Fact[]): number[] =>
   lines.flatMap((l, i) => (hidden.some(f => holds(l, f.text) || f.tells.some(t => holds(l, t))) ? [i] : []))
 
-export const wardenJob = (w: World, lines: readonly string[], hidden: readonly Fact[], player: string | null = null): Job<z.infer<typeof Leaks>> => ({
-  role: "warden", as: null, system: WARDEN_SYSTEM, schema: Leaks,
+export const wardenJob = (w: World, lines: readonly string[], hidden: readonly Fact[], player: string | null = null, aside: Aside | null = null): Job<z.infer<typeof Leaks> & { apartGivesAway?: boolean }> => ({
+  role: "warden", as: null, system: WARDEN_SYSTEM, schema: aside === null ? Leaks : Watched,
   user: join([
     ...list("secrets", hidden.map(f => `${f.id}: ${f.text}`)),
     ...list("already-known", factsOf(w, HERO).slice(-30).map(f => f.text)),
     ...(player === null ? [] : [`<player-wrote>\n${player}\n</player-wrote>`]),
     ...block("lines", lines.map((l, i) => `${i + 1}. ${l}`)),
+    ...(aside === null ? [] : [`<private-act>\n${aside.act.join("\n")}\n</private-act>`, `<watched-line>\n${aside.line}\n</watched-line>`, WATCHED]),
   ]),
   check: r => r.leaks.filter(l => !Number.isInteger(l.line) || l.line < 1 || l.line > lines.length).map(l => `there is no line ${l.line}`),
 })

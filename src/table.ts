@@ -10,7 +10,7 @@ import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob, MOST_SPEAKERS } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
-import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
+import { hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
@@ -333,9 +333,10 @@ export class Table {
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
     // What they saw of it goes to them as the director put it, or as code can: it is never left out.
     const offered = by.length === 0 ? null : line(plan.apart)
-    const whispered = [...text.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!)
+    // The words themselves: what `seen` quotes, and what the player quoted. The rest is the act, which others may have watched.
+    const whispered = [told ?? "", text].flatMap(s => [...s.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!))
     // A line that shares a word with the whisper or with the answer to it may carry it, in words the warden has no reason to stop.
-    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...(whispered.length === 0 ? [text] : whispered), ...answers], inSight(w)).length > 0
+    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...whispered, ...answers], inSight(w)).length > 0
     const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
     const fallback = by.length === 0 ? null : wentApart(w, near, by)
     // What is there to see and hear of the act, and whose names it says.
@@ -394,7 +395,7 @@ export class Table {
       player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines: [], items, arrives: plan.travel !== null,
       stopsAt: pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why,
     })
-    const warden = this.#leaks(w, free, text, echoes)
+    const warden = this.#leaks(w, free, text, echoes, safe === null ? null : { line: safe, act: [text, ...(told === null || told === text ? [] : [told])] })
     // What code can see by itself needs no wait: no prompt of this turn gets it.
     const sure = plainStops(hiddenFacts(w), free, text, echoes)
     const early = new Draft(structuredClone(w))
@@ -502,14 +503,19 @@ export class Table {
     d.put({ k: "place", seed }, { k: "travel", to: seed.place.id })
   }
 
-  /** The lines among these that tell the hero something they have not learned. Null: the warden failed to read them. */
-  async #leaks(w: World, lines: readonly string[], player: string | null = null, echoes: readonly string[] = []): Promise<string[] | null> {
+  /**
+   * The lines among these that tell the hero something they have not learned. Null: the warden failed to read them.
+   * The line of `aside` is stopped too unless the warden says that it holds only what could be watched.
+   */
+  async #leaks(w: World, lines: readonly string[], player: string | null = null, echoes: readonly string[] = [], aside: Aside | null = null): Promise<string[] | null> {
     const hidden = hiddenFacts(w)
     const real = lines.filter(l => l.trim() !== "")
-    if (real.length === 0 || hidden.length === 0) return []
+    if (real.length === 0 || (hidden.length === 0 && aside === null)) return []
     const plain = plainStops(hidden, real, player, echoes)
-    const answer = await ask(wardenJob(w, real, hidden, player), this.#ask).catch((e: unknown) => { this.#without(e); return null })
-    return answer === null ? null : [...plain, ...answer.leaks.flatMap(l => real[l.line - 1] ?? [])]
+    const answer = await ask(wardenJob(w, real, hidden, player, aside), this.#ask).catch((e: unknown) => { this.#without(e); return null })
+    if (answer === null) return null
+    const watched = aside === null || answer.apartGivesAway === false ? [] : [aside.line]
+    return [...plain, ...watched, ...answer.leaks.flatMap(l => real[l.line - 1] ?? [])]
   }
 
   /** Those whose scene the cast writes: with its seat, the speakers who hear. None: each gets a call of their own. */
@@ -910,10 +916,12 @@ export function replay(seed: Seed, events: readonly Event[]): World {
 const dueHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet !== true).map(x => x.text)
 const quietHere = (w: World): string[] => w.due.filter(x => x.place === w.here && x.quiet === true).map(x => x.text)
 
-/** The plain line for an act apart: who and where, and nothing of what passed. A name that one of them has not heard is left out. */
+/** The plain line for an act apart, true whether or not anybody moved. A name that one of them has not heard is left out. */
 function wentApart(w: World, near: readonly Id[], by: readonly Id[]): string {
   const them = near.map(id => (by.every(b => called(w, b, id) === w.people[id]!.name) ? w.people[id]!.name : w.people[id]!.called))
-  return `At ${w.places[w.here]!.name}, the stranger goes apart with ${them.join(" and ")}, out of earshot of the others.`
+  const place = w.places[w.here]!.name
+  if (/^fr/i.test(w.language)) return `Ici (${place}), il se passe entre l'inconnu et ${them.join(" et ")} quelque chose que les autres ne peuvent ni entendre ni comprendre.`
+  return `At ${place}, something passes between the stranger and ${them.join(" and ")} that the others cannot hear or make out.`
 }
 
 /** "The tall watchman spits over the rail.", out of what an actor does. */

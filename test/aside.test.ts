@@ -17,7 +17,7 @@ const whisper = (apart: string | null, more: Parameters<typeof plan>[0] = {}) =>
   plan({ seen: `The stranger whispers to Maud: "Meet me under the pier."`, seenBy: ["maud"], apart, speakers: [{ who: "maud", does: "answers", gives: [] }], ...more })
 const ask = plan({ seen: "The stranger asks.", speakers: [{ who: "corl", does: "answers", gives: [] }, { who: "tam", does: "answers", gives: [] }] })
 const aside = (entries: Entry[]) => entries.filter(e => e.apart)
-const PLAIN = /apart with .*Maud|apart with .*dockhand/i
+const PLAIN = /something passes between the stranger and .*(Maud|dockhand)/i
 
 describe("a word apart", () => {
   it("leaves those who stood by with who and where, and not one word of it", async () => {
@@ -60,11 +60,39 @@ describe("a word apart", () => {
   it("is written by code when the warden stops the line, and the actors start over", async () => {
     const { table: t, seats } = table({
       director: [whisper("The stranger asks the dockhand about the boy.", { speakers: [{ who: "corl", does: "reacts", gives: [] }] })],
-      warden: [(call: { user: string }) => ({ leaks: [{ line: Number(/(\d+)\. The stranger asks the dockhand/.exec(call.user)![1]), fact: "quay.lamp" }] })],
+      warden: [(call: { user: string }) => ({ apartGivesAway: false, leaks: [{ line: Number(/(\d+)\. The stranger asks the dockhand/.exec(call.user)![1]), fact: "quay.lamp" }] })],
     })
     await t.say(WHISPER)
     expect(aside(t.world.entries)[0]!.text).toMatch(PLAIN)
     expect(seats.of("actor", "corl").at(-1)!.user).not.toContain("about the boy")
+  })
+  const VISIBLE = "The stranger folds a scrap of paper and pushes it into the dockhand's glove."
+  const NOTE = plan({ seen: `The stranger writes "grey heron" on a scrap of paper and pushes it into Maud's glove.`, seenBy: ["maud"], apart: VISIBLE, speakers: [{ who: "maud", does: "answers", gives: [] }] })
+  it("keeps the visible act, though the words typed hold the same words: only what is quoted is compared", async () => {
+    const { table: t, seats } = table({ director: [NOTE] })
+    await t.say("I write grey heron on a scrap of paper, fold it and push it into her glove.")
+    expect(aside(t.world.entries)[0]!.text).toBe(VISIBLE)
+    const user = seats.of("warden")[0]!.user
+    expect(user).toContain(`<watched-line>\n${VISIBLE}\n</watched-line>`)
+    expect(user).toMatch(/<private-act>[\s\S]*I write grey heron[\s\S]*writes "grey heron"[\s\S]*<\/private-act>/)
+  })
+  it.each([
+    ["says it gives something away", { leaks: [], apartGivesAway: true }],
+    ["does not say", { leaks: [] }],
+  ])("is written by code when the warden %s", async (_, answer) => {
+    const { table: t } = table({ director: [NOTE], warden: [answer, answer] })
+    await t.say("I write grey heron on a scrap of paper, fold it and push it into her glove.")
+    expect(aside(t.world.entries)[0]!.text).toMatch(PLAIN)
+  })
+  it("never carries what `seen` quotes", async () => {
+    const { table: t } = table({ director: [plan({ ...NOTE, apart: "The stranger hands the dockhand a paper about a heron." })] })
+    await t.say("I write grey heron on a scrap of paper and give it to her.")
+    expect(aside(t.world.entries)[0]!.text).toMatch(PLAIN)
+  })
+  it("is plain in the language of a French story", async () => {
+    const { table: t } = table({ director: [plan({ seenBy: ["maud"], apart: null })] }, {}, { ...quay(), language: "French" })
+    await t.say("Je lui glisse un mot.")
+    expect(aside(t.world.entries)[0]!.text).toMatch(/il se passe entre l'inconnu et .* quelque chose/)
   })
   it("is not written when nobody stood by, when all heard, or when nobody was in on it", async () => {
     for (const seenBy of [null, ["maud", "corl"], []]) {

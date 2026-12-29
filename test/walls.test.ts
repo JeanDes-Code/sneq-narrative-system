@@ -70,8 +70,8 @@ describe("somebody out of earshot who speaks up", () => {
     })
     await t.say('I whisper, "What do I need?"')
     expect(seats.of("actor", "corl")[0]!.user).not.toContain("amethyst")
-    expect(seats.of("actor", "corl")[0]!.user).toContain("goes apart with")
-    expect(t.world.entries.find(e => e.apart)!.text).toContain("goes apart with")
+    expect(seats.of("actor", "corl")[0]!.user).toContain("something passes between")
+    expect(t.world.entries.find(e => e.apart)!.text).toContain("something passes between")
   })
 })
 
