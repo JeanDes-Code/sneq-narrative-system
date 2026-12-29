@@ -1,6 +1,6 @@
 // Written turns, the memory numbers and hidden probes. No model.
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -152,18 +152,19 @@ describe("answers of the chronicler, kept", () => {
     const turns = written.turns.map((_, i) => readJson(turnFile(dir, i)))
     expect(turns.flatMap(t => t.added.events).filter(e => e.k === "keys")).toHaveLength(3)
     expect(turns.map(t => t.trouble)).toEqual([[], [], []])
-    const { rows } = await stocked({ lib: new URL("../..", import.meta.url).pathname, run: dir, campaign: written, noKeys: true })
-    expect(rows).toHaveLength(1)
   })
-  it("are taken by run.mjs, which counts those it had to cut", () => {
+  // Both scripts load a built library. CI builds before it tests.
+  const root = fileURLToPath(new URL("../..", import.meta.url))
+  it.skipIf(!existsSync(join(root, "dist", "index.js")))("are taken by run.mjs, which counts those it had to cut, and by stock.mjs", async () => {
     const file = join(out, "answers.json")
     const campaign = join(out, "written.json")
     writeJson(campaign, written)
     writeJson(file, { campaign: "written", provider: "fake", answers: Object.fromEntries(written.turns.map((_, i) => [i, { value: answer("gloves") }])) })
-    const root = fileURLToPath(new URL("../..", import.meta.url))
     const again = join(out, "cli")
     execFileSync("node", [join(root, "bench", "run.mjs"), "--lib", root, "--campaign", campaign, "--out", again, "--answers", file, "--provider", "fake", "--runs", "1"], { stdio: "pipe" })
     expect(readJson(join(again, "meta.json"))).toMatchObject({ memory: "kept", trunkMemory: "kept", answers: { turns: 3, cut: 3 } })
+    const { rows } = await stocked({ lib: root, run: join(again, "written", "run1"), campaign: written, noKeys: true, noFacts: true })
+    expect(rows).toHaveLength(1)
   })
   it("are given again without what fails their check", async () => {
     const seat = keptSeats(answer("k"))
