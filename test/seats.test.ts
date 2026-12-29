@@ -100,6 +100,20 @@ process.stdin.resume().on("end", () => console.log("a notice\\n{not json either\
     const high = (await claudeCli({ command: fake, efforts: { warden: "high" } })(call())).value as string[]
     expect(high[high.indexOf("--effort") + 1]).toBe("high")
   })
+  it("Claude through the claude command, with the answer as it is written", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sneq-"))
+    const fake = join(dir, "claude")
+    writeFileSync(fake, `#!/usr/bin/env node
+const say = o => console.log(JSON.stringify(o)), start = { type: "stream_event", event: { type: "content_block_start", content_block: { type: "tool_use" } } }
+const add = partial_json => say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json } } })
+process.stdin.resume().on("end", () => { console.log("a notice"); say(start); add('{"no'); say(start); add('{"a"'); add(":1}"); say({ type: "result", structured_output: { a: 1, args: process.argv.slice(2) }, duration_api_ms: 12 }) })`)
+    chmodSync(fake, 0o755)
+    const seen: string[] = []
+    const got = await claudeCli({ command: fake })({ ...call(), onText: t => seen.push(t) })
+    expect(seen).toEqual(["", '{"no', "", '{"a"', '{"a":1}'])
+    expect(got.value).toMatchObject({ a: 1, args: expect.arrayContaining(["stream-json", "--include-partial-messages", "--verbose"]) })
+    expect(got.usage!.apiMs).toBe(12)
+  })
   it("anybody who can write a file", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sneq-"))
     const waiting = mailbox(dir, { everyMs: 5 })({ ...call(), role: "actor", as: "corl" })
