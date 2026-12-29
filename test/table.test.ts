@@ -722,9 +722,9 @@ describe("one seat that fails", () => {
       expect(troubles).toHaveLength(count)
     }
   })
-  it.each(["warden", "director"] as const)("fails the turn without the %s", async role => {
-    const { table: t } = table({ director: [plan({ happens: ["A gull lands."] })], [role]: [boom] })
-    await expect(t.say("I wait.")).rejects.toThrow(`${role}: offline`)
+  it("fails the turn without the director", async () => {
+    const { table: t } = table({ director: [boom] })
+    await expect(t.say("I wait.")).rejects.toThrow("director: offline")
     expect(t.save.events).toEqual([])
   })
 })
@@ -767,5 +767,48 @@ describe("a turn that is thrown away", () => {
     const t = Table.create(quay(), { seats: slow, onCall: c => { billed.push(c.role); if (c.role === "warden") throw new Error("the host failed") } })
     await expect(t.say("I wait.")).rejects.toThrow("the host failed")
     expect(billed).toContain("actor")
+  })
+})
+
+describe("a warden that fails", () => {
+  const boom = () => { throw new Error("offline") }
+  const gull = "The watchman pats the silver he got for looking away."
+  const turn = plan({
+    seen: "The stranger sees him count his silver.", happens: [gull], items: { gained: ["a boat hook"], lost: [] },
+    speakers: [{ who: "maud", does: "reacts", gives: [] }],
+  })
+
+  it("shows none of what it had to read, keeps the turn and tells the host", async () => {
+    const billed: string[] = []
+    const { table: t, seats, troubles } = table({ director: [turn], warden: [boom] }, { onCall: c => billed.push(c.role) })
+    const beat = await t.say("I wait.", "r1")
+    expect(troubles).toMatchObject([{ role: "warden", message: "warden: offline" }])
+    expect(seats.of("actor")).toHaveLength(2)
+    for (const c of [seats.of("actor")[1]!, ...seats.of("narrator"), ...seats.of("chronicler")]) expect(c.user).not.toMatch(/silver he got|count his silver/)
+    expect(JSON.stringify([beat, t.world.entries])).not.toContain("silver")
+    expect(t.world.hero.items).not.toContain("a boat hook")
+    expect(t.world.turn).toBe(1)
+    // The failed call has no usage to report, and both runs of the actor have.
+    expect(billed.filter(r => r === "actor")).toHaveLength(2)
+    expect(billed).not.toContain("warden")
+    const calls = seats.calls.length
+    expect(await t.say("I wait.", "r1")).toEqual(beat)
+    expect(seats.calls).toHaveLength(calls)
+    expect(await t.undo()).toBe(true)
+    expect(t.save.events).toEqual([])
+  })
+  it("is waited for only so long", async () => {
+    const seats = script({ director: [turn] })
+    const late: Provider = call => (call.role === "warden" ? new Promise<never>(() => undefined) : seats.provider(call))
+    const troubles: unknown[] = []
+    const t = Table.create(quay(), { seats: late, timeoutMs: { default: 60_000, warden: 20 }, onTrouble: e => troubles.push(e) })
+    const beat = await t.say("I wait.")
+    expect(JSON.stringify(beat)).not.toContain("silver")
+    expect(troubles).toMatchObject([{ message: "warden: no answer in 20 ms" }])
+  })
+  it("stops the answer to a question for the Game Master", async () => {
+    const { table: t, troubles } = table({ director: [plan({ heard: "question-to-gm", answer: "The silver was his price." })], warden: [boom] })
+    expect((await t.say("GM, why?")).answer).toBe("That is something to find out in play.")
+    expect(troubles).toHaveLength(1)
   })
 })

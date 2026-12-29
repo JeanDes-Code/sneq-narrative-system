@@ -245,7 +245,8 @@ export class Table {
     }
 
     if (plan.heard === "question-to-gm") {
-      const bad = await this.#leaks(w, [...(plan.answer === null ? [] : [plan.answer]), ...hostLines], text)
+      const said = [...(plan.answer === null ? [] : [plan.answer]), ...hostLines]
+      const bad = (await this.#leaks(w, said, text)) ?? said
       tellHost(bad)
       const answer = plan.answer !== null && !bad.includes(plan.answer) ? plan.answer : UNSAID(w.language)
       const beat: Beat = { turn: w.turn, blocks: [], answer, clues: [], roll: null, pending: shownPending(w.pending) }
@@ -279,19 +280,15 @@ export class Table {
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
     const cues: Cue[] = plan.travel === null ? plan.speakers : []
-    // With only the act to read, a warden that fails stops all of it instead of the turn: there are safe lines for that.
-    const onlyActs = free.slice(0, free.length - echoes.length).every(l => l.trim() === "")
-    const warden = this.#leaks(w, free, text, echoes).catch((e: unknown) => {
-      if (!onlyActs) throw e
-      this.#without(e)
-      return echoes
-    })
+    const warden = this.#leaks(w, free, text, echoes)
     const early = new Draft(structuredClone(w))
     act(early, told)
     const before = early.events.length
     const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
-    const bad = await warden.finally(() => speaking)
+    const read = await warden.finally(() => speaking)
+    // Unread lines count as stopped.
+    const bad = read ?? free
     const spoken = await speaking
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
@@ -346,16 +343,16 @@ export class Table {
     d.put({ k: "place", seed }, { k: "travel", to: seed.place.id })
   }
 
-  /** The lines among these that tell the hero something they have not learned. */
-  async #leaks(w: World, lines: readonly string[], player: string | null = null, echoes: readonly string[] = []): Promise<string[]> {
+  /** The lines among these that tell the hero something they have not learned. Null: the warden failed to read them. */
+  async #leaks(w: World, lines: readonly string[], player: string | null = null, echoes: readonly string[] = []): Promise<string[] | null> {
     const hidden = hiddenFacts(w)
     const real = lines.filter(l => l.trim() !== "")
     if (real.length === 0 || hidden.length === 0) return []
     // In a line that says the player's words back, a tell the player wrote is no leak.
     const unsaid = player === null ? hidden : hidden.map(f => ({ ...f, text: holds(player, f.text) ? "" : f.text, tells: f.tells.filter(t => !holds(player, t)) }))
     const plain = real.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
-    const { leaks } = await ask(wardenJob(w, real, hidden, player), this.#ask)
-    return [...plain, ...leaks.flatMap(l => real[l.line - 1] ?? [])]
+    const answer = await ask(wardenJob(w, real, hidden, player), this.#ask).catch((e: unknown) => { this.#without(e); return null })
+    return answer === null ? null : [...plain, ...answer.leaks.flatMap(l => real[l.line - 1] ?? [])]
   }
 
   async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null): Promise<Acted> {
@@ -533,7 +530,7 @@ export class Table {
         if (m.move === "spread" && m.rumour !== null && m.place !== null && w.places[m.place] !== undefined) {
           const next = scheme.steps[scheme.at]!
           const plain = [next.does, ...next.tells].some(t => holds(m.rumour!, t))
-          if (!plain && (await this.#leaks(w, [m.rumour])).length === 0) d.put({ k: "rumour", rumour: { by: id, text: m.rumour, place: m.place, arrives: w.time + report } })
+          if (!plain && (await this.#leaks(w, [m.rumour]))?.length === 0) d.put({ k: "rumour", rumour: { by: id, text: m.rumour, place: m.place, arrives: w.time + report } })
         }
         d.put({ k: "scheme", faction: id, advanced: m.move === "advance" })
       }

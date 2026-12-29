@@ -30,7 +30,7 @@ player's words
 
 **The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. When it does stop a line, the actors start over without it.
 
-**One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines, with the clues and what is pending. Without an actor, that person is silent. Without the director the turn fails. Without the warden it fails too, unless the only lines it had to read were `seen` and `then`: those are then dropped, and the turn goes on. `onTrouble` gets the error, which names the seat.
+**One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines, with the clues and what is pending. Without an actor, that person is silent. Without the director the turn fails. Without the warden, every line it had to read counts as stopped: none is shown, the actors start over without them, and the turn goes on. `onTrouble` gets the error, which names the seat.
 
 **What changes hands is in the plan.** The director names what the hero gets or gives up by the act itself, and code changes the items. The chronicler catches what the plan missed.
 
