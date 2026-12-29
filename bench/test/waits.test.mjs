@@ -54,7 +54,7 @@ describe("calls that overlap", () => {
     expect(waitChain([call(0, 100), call(100, 140), call(140, 170), call(140, 180)])).toBe(180)
   })
   it("take the longest of the calls that run beside the director, not their sum", () => {
-    // The director and two recalls at once, then the scene.
+    // The director and two other calls at once, then the scene.
     expect(waitChain([call(0, 1000), call(0, 1500), call(0, 800), call(1500, 4500)])).toBe(4500)
   })
   it("count the first words from the request, not from the place in the bench's queue", () => {
