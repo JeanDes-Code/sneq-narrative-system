@@ -484,3 +484,57 @@ describe("every free line of the director", () => {
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
   })
 })
+
+describe("one seat that fails", () => {
+  const boom = () => { throw new Error("offline") }
+  const answers = plan({ happens: ["Corl drops his lamp."], speakers: [{ who: "maud", does: "answers", gives: [] }] })
+
+  it("can be waited for longer by its role", async () => {
+    const provider = () => new Promise<never>(() => undefined)
+    const t = Table.create(quay(), { seats: provider, timeoutMs: { default: 60_000, director: 20 } })
+    await expect(t.say("Well?")).rejects.toThrow("director: no answer in 20 ms")
+  })
+  it("leaves a beat without the narrator", async () => {
+    const { table: t, troubles } = table({ director: [answers], actor: [line({ says: "He never came home." })], narrator: [boom] })
+    const beat = await t.say("Secretly I hope he is well. Well?")
+    expect(beat.blocks).toEqual([{ kind: "prose", text: "The tall watchman drops his lamp." }, { kind: "line", by: "maud", name: "the dockhand", text: "He never came home." }])
+    expect(troubles).toHaveLength(1)
+    expect(t.world.turn).toBe(1)
+  })
+  it("leaves a roll without the narrator, and shows neither the try nor a stopped line", async () => {
+    const { table: t } = table({
+      director: [plan({ check: check({ on: "quay.crates", wins: [], cost: "", boon: "", won: "The silver was his price." }) })], narrator: [{ blocks: [{ prose: "He waits.", line: null }] }, boom],
+      warden: [{ leaks: [{ line: 3, fact: "quay.bribe" }] }],
+    })
+    await t.say("I lean on the lid.")
+    const beat = await t.roll().catch((e: Error) => e)
+    expect(beat).toBeInstanceOf(Error) // nothing passed the warden, so nothing can be shown
+    expect(t.world.pending?.kind).toBe("check")
+  })
+  it("leaves a roll with what did pass", async () => {
+    const { table: t } = table({ director: [plan({ check: check({ on: "quay.crates", wins: [], cost: "", boon: "" }) })], narrator: [{ blocks: [{ prose: "He waits.", line: null }] }, boom] })
+    await t.say("I lean on the lid.")
+    expect((await t.roll()).blocks).toEqual([{ kind: "prose", text: "He gives up what he hides." }])
+  })
+  it("fails the turn when there is nothing to show", async () => {
+    const { table: t } = table({ director: [plan()], narrator: [boom] })
+    await expect(t.say("I wait.")).rejects.toThrow("narrator: offline")
+    expect(t.save.events).toEqual([])
+  })
+  it("leaves the others their lines without one actor, and shows what was to be given", async () => {
+    const lamp = quay().places[0]!.facts.find(f => f.id === "quay.lamp")!
+    const { table: t, troubles } = table({
+      director: [plan({ speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }, { who: "corl", does: "answers", gives: [] }] })],
+      actor: [boom, line({ says: "Go home." })],
+    })
+    const beat = await t.say("Where is the boy?")
+    expect(beat.blocks.filter(b => b.kind === "line")).toEqual([{ kind: "line", by: "corl", name: "the tall watchman", text: "Go home." }])
+    expect(beat.clues).toEqual([lamp.text])
+    expect(troubles).toHaveLength(1)
+  })
+  it.each(["warden", "director"] as const)("fails the turn without the %s", async role => {
+    const { table: t } = table({ director: [plan({ happens: ["A gull lands."] })], [role]: [boom] })
+    await expect(t.say("I wait.")).rejects.toThrow(`${role}: offline`)
+    expect(t.save.events).toEqual([])
+  })
+})

@@ -32,6 +32,8 @@ export interface Job<T> {
 }
 export interface CallRecord { role: Role; as: string | null; ms: number; attempt: 1 | 2; problems: string[]; usage: Usage | null }
 
+export const DEFAULT_TIMEOUT = 90_000
+
 export class SeatError extends Error {
   constructor(readonly role: Role, message: string, options?: { cause: unknown }) {
     super(`${role}: ${message}`, options)
@@ -44,7 +46,10 @@ export function seatFor(seats: Seats, role: Role, as: string | null): Provider {
   return (as === null ? undefined : seats[`${role}:${as}`]) ?? seats[role] ?? seats.default
 }
 
-export interface AskOptions { seats: Seats; timeoutMs: number; onCall?: ((r: CallRecord) => void) | undefined }
+/** How long one call may take: the same for every seat, or by role, with `default` for the others. */
+export type Timeouts = number | (Partial<Record<Role, number>> & { default?: number })
+
+export interface AskOptions { seats: Seats; timeoutMs: Timeouts; onCall?: ((r: CallRecord) => void) | undefined }
 
 /**
  * Asks once, and once more with the problems when there are some. The second answer is taken as it is if its shape is
@@ -52,6 +57,7 @@ export interface AskOptions { seats: Seats; timeoutMs: number; onCall?: ((r: Cal
  */
 export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptions): Promise<T> {
   const provider = seatFor(seats, job.role, job.as)
+  const ms = typeof timeoutMs === "number" ? timeoutMs : (timeoutMs[job.role] ?? timeoutMs.default ?? DEFAULT_TIMEOUT)
   const schema = z.toJSONSchema(job.schema) as Record<string, unknown>
   delete schema["$schema"]
   let user = job.user
@@ -65,7 +71,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
       answer = await Promise.race([
         provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal }),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${timeoutMs} ms`)) }, timeoutMs)
+          timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${ms} ms`)) }, ms)
         }),
       ])
     } catch (e) {

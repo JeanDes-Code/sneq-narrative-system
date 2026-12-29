@@ -8,16 +8,16 @@ import { architectJob, toSeed } from "./agents/architect.js"
 import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
-import { narratorJob, type Scene } from "./agents/narrator.js"
+import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
 import { learned, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
-import { ask, SeatError, type AskOptions, type CallRecord, type Job, type Seats } from "./seat.js"
+import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
 import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, seal } from "./view.js"
+import { called, carries, factsOf, inTheirWords, seal } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -26,13 +26,13 @@ export interface TableOptions {
   rules?: Rules
   /** From 0 up to 1. Dice come from here and nowhere else. */
   random?: () => number
-  timeoutMs?: number
+  timeoutMs?: Timeouts
   /** Prose first and spoken lines after it, for a page that shows them apart. */
   linesLast?: boolean
   /** The beat, as soon as it can be shown. The record is still being tidied when this is called. */
   onBeat?: (beat: Beat) => void
   onCall?: (call: CallRecord) => void
-  /** Something went wrong after the beat was shown. The story goes on without it. */
+  /** A seat failed and the story went on without it: in the beat, or in the record after it. */
   onTrouble?: (error: unknown) => void
 }
 
@@ -71,7 +71,7 @@ export class Table {
     this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
     this.#rules = options.rules ?? twoDice
     this.#random = options.random ?? Math.random
-    this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? 90_000, onCall: options.onCall }
+    this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT, onCall: options.onCall }
   }
 
   static create(seed: Seed, options: TableOptions): Table {
@@ -143,7 +143,7 @@ export class Table {
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
       const { lines, shows } = await this.#actors(d, cues, happened, near)
       clues.push(...shows)
-      return this.#tell(d, { player: null, happened: [`The hero tried this: ${pending.tries}`, ...happened], clues, lines, stopsAt: null, arrives: false }, shown)
+      return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
     }, null, () => unseenBy)
   }
 
@@ -343,16 +343,18 @@ export class Table {
       // One after the other: the second has heard the first. Somebody out of earshot sees only that something goes on.
       const aware = heard.includes(p.id)
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
+      // Without an actor the others still speak, and what was to be given is still shown.
       const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : [...now.slice(1)]), cue.gives)
-      const says = line.says?.trim() || null
+        .catch((e: unknown) => { this.#without(e); return null })
+      const says = line?.says?.trim() || null
       const ears = [...new Set([p.id, ...heard])]
       if (says !== null) {
-        d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line.lying ? { lie: true as const } : {}) } })
+        d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line?.lying ? { lie: true as const } : {}) } })
         for (const x of present(w)) if (holds(says, x.name)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
       }
       // A fact is told when the words carry it, whatever ids came with them.
       const mine = new Set(factsOf(w, p.id).map(f => f.id))
-      for (const f of new Set([...line.tells, ...cue.gives])) {
+      for (const f of new Set([...(line?.tells ?? []), ...cue.gives])) {
         const given = cue.gives.includes(f)
         if (!given && (!mine.has(f) || f in p.covers)) continue
         if (says !== null && carries(says, w.facts[f]!)) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
@@ -362,10 +364,17 @@ export class Table {
           shows.push(w.facts[f]!.text)
         }
       }
+      if (line === null) continue
       if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
       out.push({ by: p.id, says, does: line.does?.trim() || null })
     }
     return { lines: out, shows }
+  }
+
+  /** Goes on after a seat that failed. Anything else is a fault, and fails the turn. */
+  #without(e: unknown): void {
+    if (!(e instanceof SeatError)) throw e
+    this.options.onTrouble?.(e)
   }
 
   #learn(d: Draft, mind: Id, fact: Id, how: "told" | "found", from: Id | null): void {
@@ -393,13 +402,17 @@ export class Table {
 
   async #tell(d: Draft, scene: Scene, roll: string | null = null): Promise<Beat> {
     const w = d.world
-    const told = await this.#as(w, HERO, narratorJob(w, { ...scene, linesLast: this.options.linesLast === true }))
+    let told: Telling | null = null
+    let failed: unknown
+    try { told = await this.#as(w, HERO, narratorJob(w, { ...scene, linesLast: this.options.linesLast === true })) } catch (e) { failed = e }
     const line = (i: number): Beat["blocks"] => {
       const l = scene.lines[i]
       return l === undefined || l.says === null ? [] : [{ kind: "line", by: l.by, name: called(w, HERO, l.by), text: l.says }]
     }
     const used = new Set<number>()
-    const blocks = told.blocks.flatMap((b): Beat["blocks"] => {
+    // Without a narrator, what happened is the prose: those lines passed the warden already.
+    const prose = told?.blocks ?? scene.happened.map(t => ({ prose: inTheirWords(w, HERO, t), line: null }))
+    const blocks = prose.flatMap((b): Beat["blocks"] => {
       const prose = b.prose?.trim() ? [{ kind: "prose" as const, text: b.prose.trim() }] : []
       if (b.line === null || used.has(b.line)) return prose
       used.add(b.line)
@@ -407,7 +420,8 @@ export class Table {
     })
     // A line that somebody said is heard, even when the narrator forgot it.
     scene.lines.forEach((_, i) => { if (!used.has(i + 1)) blocks.push(...line(i)) })
-    if (blocks.length === 0) throw new SeatError("narrator", "nothing was told")
+    if (blocks.length === 0) throw failed ?? new SeatError("narrator", "nothing was told")
+    if (failed !== undefined) this.#without(failed)
     const beat: Beat = { turn: w.turn, blocks, answer: null, clues: scene.clues, roll, pending: shownPending(w.pending) }
     d.put({ k: "beat", beat })
     return beat

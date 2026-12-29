@@ -13,6 +13,8 @@ export interface Scene {
   /** What the player wrote, or null when a roll or a screen led here. */
   player: string | null
   happened: string[]
+  /** What the hero tried, on a roll. It can be the player's own words, so it is never shown as it is. */
+  tried?: string
   clues: string[]
   lines: { by: Id; says: string | null; does: string | null }[]
   /** The hero is about to try something whose result nobody knows yet. */
@@ -50,7 +52,7 @@ export function narratorPrompt(w: World, s: Scene): string {
     ...block("just-before", last),
     ...(s.player === null ? [] : [`<player>\n${s.player}\n</player>`]),
     ...(s.arrives ? ["<arrival>The hero has just come here.</arrival>"] : []),
-    ...list("happened", s.happened.map(t => inTheirWords(w, HERO, t))),
+    ...list("happened", [...(s.tried === undefined ? [] : [`The hero tried this: ${s.tried}`]), ...s.happened].map(t => inTheirWords(w, HERO, t))),
     ...list("found", s.clues),
     ...block("lines", s.lines.map((l, i) => `${i + 1}. ${called(w, HERO, l.by)}${l.does === null ? "" : `, who ${l.does}`}: ${l.says === null ? "(says nothing: no block for this number)" : `"${l.says}"`}`)),
     ...(s.stopsAt === null ? [] : [`<stops-at>${inTheirWords(w, HERO, s.stopsAt)}</stops-at>`]),
