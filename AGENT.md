@@ -22,6 +22,8 @@ With that setting, `.githooks/pre-commit` runs `pnpm typecheck` and `pnpm lint` 
 
 ## Where things are
 
+- [GLOSSARY.md](GLOSSARY.md): the words of the engine. Use them.
+- [docs/adr/](docs/adr/): decisions already made, and why.
 - `src/world.ts`: types, and `applyTo`, the only function that changes a world.
 - `src/view.ts`: what one mind has. `seal` guards it.
 - `src/plan.ts`: what the director may ask for.
