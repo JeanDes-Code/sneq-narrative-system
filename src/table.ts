@@ -9,7 +9,6 @@ import { castJob, MOST_LINES, MOST_PROSE, Script, type CastJob } from "./agents/
 import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob, MOST_SPEAKERS } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
-import { hearers, recallJob } from "./agents/recall.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
@@ -71,16 +70,6 @@ function plainStops(hidden: readonly Fact[], lines: readonly string[], player: s
 /** The director's word for what presses no more. */
 const PRESSED = "over"
 
-/** How long after the director a recall is still waited for. */
-const RECALL_WAIT = 2000
-
-/** The recalls of a turn, asked and not yet used. */
-interface Recalls {
-  /** What came back to each of these, of those that are in time. The rest are cut off, and nothing of theirs is kept. */
-  take(cues: readonly Cue[]): Promise<Map<Id, string>>
-  cancel(): void
-}
-
 export class TableError extends Error { override name = "TableError" }
 
 const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra le découvrir en jouant." : "That is something to find out in play.")
@@ -126,8 +115,6 @@ export class Table {
   readonly #ask: AskOptions
   /** A seat is named for those who speak together: a lone default provider does not count. */
   readonly #cast: boolean
-  /** A seat is named for what the words bring back to each. */
-  readonly #recall: boolean
 
   readonly #seed: Seed | null
 
@@ -138,7 +125,6 @@ export class Table {
     this.#rules = options.rules ?? twoDice
     this.#random = options.random ?? Math.random
     this.#cast = typeof options.seats !== "function" && options.seats["cast"] !== undefined
-    this.#recall = this.#cast && typeof options.seats !== "function" && options.seats["recall"] !== undefined
     this.#ask = { seats: options.seats, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT, onCall: options.onCall }
   }
 
@@ -307,10 +293,7 @@ export class Table {
     const w = d.world
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
     const most = this.#cast ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
-    // Asked before the director is, so that nobody waits for them.
-    const recalls = this.#remember(w, text)
     const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])], most), this.#ask)
-      .catch((e: unknown) => { recalls.cancel(); throw e })
     const { plan: vetted } = vet(w, raw, this.#rules, most)
     // What presses has moved: it is one more thing that happens.
     const moved = vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== w.places[w.here]!.pressing ? vetted.pressing : null
@@ -326,7 +309,6 @@ export class Table {
     }
 
     if (plan.heard === "question-to-gm") {
-      recalls.cancel()
       const said = [...(plan.answer === null ? [] : [plan.answer]), ...hostLines]
       const bad = (await this.#leaks(w, said, text)) ?? said
       tellHost(bad)
@@ -418,12 +400,11 @@ export class Table {
     const hushed = by.length === 0 ? [] : [HUSHED]
     // With a cast seat, the scene of those who hear is one call. `from`: a world that has had the act.
     const together = this.#together(cues, near)
-    const recalled = await recalls.take(together)
     const scriptFor = (from: World, bad: readonly string[], seen: string | null): CastJob | null => {
       if (together.length === 0) return null
       const stage = new Draft(structuredClone(from))
       const scene = sceneOf(settle(stage, bad))
-      return castJob(stage.world, together, [seen ?? UNCLEAR, ...hushed], scene, recalled)
+      return castJob(stage.world, together, [seen ?? UNCLEAR, ...hushed], scene)
     }
     const script = scriptFor(early.world, sure, seenFirst)
     // With the lines last, the narrator starts now too, on the same bet as the actors: that the warden stops nothing more.
@@ -525,37 +506,6 @@ export class Table {
     const plain = plainStops(hidden, real, player, echoes)
     const answer = await ask(wardenJob(w, real, hidden, player), this.#ask).catch((e: unknown) => { this.#without(e); return null })
     return answer === null ? null : [...plain, ...answer.leaks.flatMap(l => real[l.line - 1] ?? [])]
-  }
-
-  #remember(w: World, text: string): Recalls {
-    const asked = new Map((this.#recall ? hearers(w, text) : []).map(p => {
-      const cut = new AbortController()
-      const note = this.#as(w, p.id, { ...recallJob(w, p.id, text), signal: cut.signal })
-        .then(a => a.recall?.trim() || null)
-        // A recall is a help: the scene is written without it.
-        .catch((e: unknown) => { if (!cut.signal.aborted) this.#without(e); return null })
-      return [p.id, { note, cut }]
-    }))
-    const cancel = (): void => { for (const r of asked.values()) r.cut.abort() }
-    return {
-      cancel,
-      take: async cues => {
-        const notes = new Map<Id, string>()
-        const wanted = cues.filter(c => asked.has(c.who))
-        for (const [who, r] of asked) if (!wanted.some(c => c.who === who)) r.cut.abort()
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const late = new Promise<null>(resolve => { timer = setTimeout(resolve, wanted.length === 0 ? 0 : RECALL_WAIT, null) })
-        await Promise.all(wanted.map(async cue => {
-          const note = await Promise.race([asked.get(cue.who)!.note, late])
-          if (note === null) return
-          // It is a model's words: should they hold what this one keeps back, they are left out.
-          try { seal(w, cue.who, note, cue.gives); notes.set(cue.who, note) } catch (e) { this.options.onTrouble?.(e) }
-        }))
-        clearTimeout(timer)
-        cancel()
-        return notes
-      },
-    }
   }
 
   /** Those whose scene the cast writes: with its seat, the speakers who hear. None: each gets a call of their own. */

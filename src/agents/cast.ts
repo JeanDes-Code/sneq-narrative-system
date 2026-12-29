@@ -106,11 +106,8 @@ function justBefore(w: World, speakers: readonly Id[]): string[] {
   return last.blocks.filter(b => b.kind === "prose").map(b => b.text)
 }
 
-/** Said only when a part has such a line. */
-const RECALLED = `"Comes back to you now", in a part, is what the player's words bring back to that speaker, as it stands now. What they say agrees with it, and they name the thing it is about, in their own way, when the player asks about it, has it wrong or touches it. It is never read out. What is kept back stays kept back.`
-
 /** `now`: what the speakers see and hear of this moment. `scene`: what the prose has to tell. */
-export function castJob(w: World, cues: readonly Cue[], now: readonly string[], scene: Scene, recalled: ReadonlyMap<Id, string> = new Map()): CastJob {
+export function castJob(w: World, cues: readonly Cue[], now: readonly string[], scene: Scene): CastJob {
   const speakers = cues.map(c => c.who)
   const views = new Map(cues.map(c => {
     const view = mindView(w, c.who, now, c.gives)
@@ -207,7 +204,6 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
       ...(own.remembers.length === 0 ? [] : ["Only you remember:", ...own.remembers.map(e => memoryLine(w, p.id, e))]),
       ...lied.map(e => `You lied when you said: "${e.text}"`),
       ...(mine.covers.length === 0 ? [] : ["Keeps back:", ...mine.covers.map(c => `- ${c}`)]),
-      ...(recalled.has(p.id) ? [`Comes back to you now: ${recalled.get(p.id)}`] : []),
       ...(mine.handed.length === 0 ? [] : ["To hand over:", ...mine.handed.map(f => `- ${f.id}: ${f.text}`)]),
       `Your order: ${WAYS[cue.does]}`,
     ].join("\n")}\n</speaker>`])
@@ -219,7 +215,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
     sealed,
     held: [...new Map([...cues.flatMap(c => [...view(c.who).facts, ...view(c.who).handed]), ...found].map(f => [f.id, f])).values()],
     job: {
-      role: "cast", as: null, system: CAST_SYSTEM, user: join([...seen, ...moment, ...told, ...shared, ...some, ...parts, ...(recalled.size === 0 ? [] : [RECALLED]), "Write the scene."]), schema: Script,
+      role: "cast", as: null, system: CAST_SYSTEM, user: join([...seen, ...moment, ...told, ...shared, ...some, ...parts, "Write the scene."]), schema: Script,
       check: a => {
         const lines = a.blocks.filter(b => b.who)
         const prose = a.blocks.filter(b => !b.who && b.prose?.trim())

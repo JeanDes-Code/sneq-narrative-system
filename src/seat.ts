@@ -5,7 +5,7 @@
 
 import { z } from "zod"
 
-export const ROLES = ["director", "actor", "cast", "recall", "warden", "narrator", "chronicler", "faction", "architect"] as const
+export const ROLES = ["director", "actor", "cast", "warden", "narrator", "chronicler", "faction", "architect"] as const
 export type Role = (typeof ROLES)[number]
 
 export interface Call {
@@ -29,8 +29,7 @@ export type Provider = (call: Call) => Promise<Answer>
 
 /**
  * Who sits where. `actor:corl` seats somebody for one character only, and wins over `actor`. A `cast` seat is taken up
- * only when it is named: it writes the lines of all who speak in one call. So is a `recall` seat, which tells it what the
- * player's words bring back to each of them.
+ * only when it is named: it writes the lines of all who speak in one call.
  */
 export type Seats = Provider | ({ default: Provider } & { [seat: string]: Provider })
 
@@ -43,8 +42,6 @@ export interface Job<T> {
   onText?: (soFar: string) => void
   /** True once a part of an answer was shown to the player: the call is then not made again. */
   shown?: () => boolean
-  /** Aborted: the answer is wanted no more. The call is cut off and not made again. */
-  signal?: AbortSignal
 }
 export interface CallRecord { role: Role; as: string | null; ms: number; attempt: 1 | 2; problems: string[]; usage: Usage | null }
 
@@ -90,25 +87,18 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let answer: Answer
-    let cut: (() => void) | undefined
     try {
       answer = await Promise.race([
         provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal, ...(job.onText === undefined ? {} : { onText: job.onText }) }),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${ms} ms`)) }, ms)
-          cut = () => { abort.abort(); reject(new Error("cancelled")) }
-          if (job.signal?.aborted) cut()
-          else job.signal?.addEventListener("abort", cut, { once: true })
         }),
       ])
     } catch (e) {
       // A first answer that only had problems is still an answer.
       if (kept !== null) return kept.value
       throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e, as: job.as })
-    } finally {
-      clearTimeout(timer)
-      if (cut !== undefined) job.signal?.removeEventListener("abort", cut)
-    }
+    } finally { clearTimeout(timer) }
     const parsed = job.schema.safeParse(whole(answer.value))
     const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
     onCall?.({ role: job.role, as: job.as, ms: Date.now() - started, attempt, problems, usage: answer.usage ?? null })

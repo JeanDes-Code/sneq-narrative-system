@@ -2,8 +2,8 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, inTheirWords, mindView, type MindView } from "../view.js"
-import { present, STANCES, type Fact, type Id, type World } from "../world.js"
+import { called, confidedFact, factsOf, inTheirWords, mindView } from "../view.js"
+import { present, STANCES, type Id, type World } from "../world.js"
 import type { Intent } from "./director.js"
 import { block, DATA, hour, join, list, memories } from "./shared.js"
 
@@ -47,16 +47,6 @@ export const ACTOR_SYSTEM = `You play one character in a tabletop role-playing s
 
 export interface Cue { who: Id; does: Intent; gives: Id[] }
 
-/** What one person knows, has heard, keeps back and remembers of before this turn, as their own prompts show it. */
-export function had(w: World, mind: Id, view: MindView, facts: readonly Fact[]): string[] {
-  return [
-    ...list("knows", facts.map(f => `${f.id}: ${confidedFact(w, mind, f)}${inTheirWords(w, mind, f.text)}`)),
-    ...list("heard-around", view.rumours),
-    ...list("keeps-back", view.covers),
-    ...block("remembers", memories(w, mind, { ...view, memories: view.memories.filter(e => e.turn < w.turn || e.before) })),
-  ]
-}
-
 /** `shown`: the player reads "does" as it is written, with no narrator to reword it. */
 export function actorPrompt(w: World, cue: Cue, now: readonly string[], shown = false): string {
   const p = w.people[cue.who]!
@@ -71,7 +61,10 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[], shown = 
     `<language>${w.language}</language>`,
     ...block("you", [`${p.name}. ${p.look}`, `Voice: ${p.voice}`, `You want: ${p.wants}`, `You fear: ${p.fears}`, ...(p.state === "hurt" ? ["You are hurt."] : [])]),
     ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.${called(w, p.id, "hero") === w.hero.name ? ' What you remember calls this person "the stranger".' : ""}`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
-    ...had(w, p.id, view, view.facts.filter(f => !cue.gives.includes(f.id))),
+    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${confidedFact(w, p.id, f)}${theirs(f.text)}`)),
+    ...list("heard-around", view.rumours),
+    ...list("keeps-back", view.covers),
+    ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn || e.before) })),
     ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
     ...block("now", now.map(theirs)),
     WAYS[cue.does],
