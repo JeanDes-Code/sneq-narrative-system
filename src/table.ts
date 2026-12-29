@@ -17,7 +17,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, inTheirWords, seal } from "./view.js"
+import { called, carries, factsOf, inTheirWords, keptBack, seal } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -39,8 +39,10 @@ export interface TableOptions {
 /** What a screen of the host's own brings back. The lines are told as they are written. */
 export interface ScreenResult { happened: string[]; harmed?: { who: Id; state: PersonState }[]; items?: { gained: string[]; lost: string[] }; hours?: number }
 
+/** A fact somebody listed and whose words code cannot find in the line: the chronicler says whether it was told. */
+interface Unsure { fact: Id; by: Id; ears: Id[] }
 /** What the actors did, and what the player is shown because their words did not say it. */
-interface Acted { lines: Scene["lines"]; shows: string[] }
+interface Acted { lines: Scene["lines"]; shows: string[]; unsure: Unsure[] }
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -49,6 +51,7 @@ const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra l
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {
   readonly events: Event[] = []
+  readonly unsure: Unsure[] = []
   constructor(readonly world: World) {}
   put(...events: Event[]): void {
     for (const e of events) { applyTo(this.world, e); this.events.push(structuredClone(e)) }
@@ -141,7 +144,9 @@ export class Table {
         happened.push(d.world.facts[f]!.text)
       }
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
-      const { lines, shows } = await this.#actors(d, cues, happened, near)
+      const acted = await this.#actors(d, cues, happened, near)
+      d.unsure.push(...acted.unsure)
+      const { lines, shows } = acted
       clues.push(...shows)
       return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
     }, null, () => unseenBy)
@@ -201,7 +206,9 @@ export class Table {
       this.#commit(d)
       this.options.onBeat?.(structuredClone(beat))
       if (beat.blocks.length > 0) {
-        await this.#after(after => this.#chronicle(after, beat, player, only()))
+        const tidied = await this.#after(after => this.#chronicle(after, beat, player, only(), d.unsure))
+        // With nobody to say what the lines gave, what the speaker meant to tell counts as told.
+        if (!tidied) await this.#after(async after => this.#tellUnsure(after, d.unsure))
         await this.#after(after => this.#factions(after))
       }
       return structuredClone(beat)
@@ -209,10 +216,11 @@ export class Table {
   }
 
   // What follows a beat never takes it back.
-  async #after(work: (d: Draft) => Promise<void>): Promise<void> {
+  async #after(work: (d: Draft) => Promise<void>): Promise<boolean> {
     const d = new Draft(this.world)
-    try { await work(d) } catch (e) { this.options.onTrouble?.(e); return }
+    try { await work(d) } catch (e) { this.options.onTrouble?.(e); return false }
     this.#commit(d)
+    return true
   }
 
   /** Every call for one mind goes through here, so none is made with a prompt that says too much. */
@@ -308,6 +316,7 @@ export class Table {
       }
       acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met)
     }
+    d.unsure.push(...acted.unsure)
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
     return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null })
   }
@@ -338,6 +347,7 @@ export class Table {
   async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null): Promise<Acted> {
     const out: Scene["lines"] = []
     const shows: string[] = []
+    const unsure: Unsure[] = []
     const w = d.world
     const heard = near === null ? present(w).map(p => p.id) : near
     for (const cue of cues) {
@@ -354,12 +364,15 @@ export class Table {
         d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line?.lying ? { lie: true as const } : {}) } })
         for (const x of present(w)) if (holds(says, x.name)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
       }
-      // A fact is told when the words carry it, whatever ids came with them.
+      // Listing a fact is not telling it: the words must carry it, or else the chronicler reads them.
       const mine = new Set(factsOf(w, p.id).map(f => f.id))
+      const back = keptBack(w, p, cue.gives)
       for (const f of new Set([...(line?.tells ?? []), ...cue.gives])) {
         const given = cue.gives.includes(f)
-        if (!given && (!mine.has(f) || f in p.covers)) continue
-        if (says !== null && carries(says, w.facts[f]!)) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+        if (!given && (!mine.has(f) || back.includes(f))) continue
+        const meant = says !== null && !line!.lying && line!.tells.includes(f)
+        if (meant && carries(says, w.facts[f]!)) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+        else if (meant) unsure.push({ fact: f, by: p.id, ears })
         // What the director had them give reaches the player all the same, and nobody else.
         else if (given && !knows(w, HERO, f) && truth(w, f) !== "false") {
           this.#learn(d, HERO, f, "found", p.id)
@@ -370,7 +383,7 @@ export class Table {
       if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
       out.push({ by: p.id, says, does: line.does?.trim() || null })
     }
-    return { lines: out, shows }
+    return { lines: out, shows, unsure }
   }
 
   /** Goes on after a seat that failed. Anything else is a fault, and fails the turn. */
@@ -429,12 +442,23 @@ export class Table {
     return beat
   }
 
-  async #chronicle(d: Draft, beat: Beat, player: string | null, only: readonly Id[] | null): Promise<void> {
+  #tellUnsure(d: Draft, told: readonly Unsure[]): void {
+    for (const u of told) for (const mind of [HERO, ...u.ears]) this.#learn(d, mind, u.fact, "told", u.by)
+  }
+
+  async #chronicle(d: Draft, beat: Beat, player: string | null, only: readonly Id[] | null, unsure: readonly Unsure[]): Promise<void> {
     const w = d.world
-    const c = await this.#as(w, HERO, chroniclerJob(w, beat, player))
+    // Only what somebody who heard it could still learn.
+    const open = unsure.filter(u => truth(w, u.fact) !== "false" && [HERO, ...u.ears].some(mind => !knows(w, mind, u.fact)))
+    const perhaps = open.map(u => ({ id: u.fact, by: u.by, text: w.facts[u.fact]!.text }))
+    const c = await this.#as(w, HERO, chroniclerJob(w, beat, player, perhaps), perhaps.map(p => p.id))
+    this.#tellUnsure(d, open.filter(u => c.told.includes(u.fact)))
+    // What the chronicler was asked about is kept as that fact or not at all.
+    const unsaid = open.map(u => u.fact)
     const ids = new Set([...Object.keys(w.people), ...Object.keys(w.places), HERO, ...w.places[w.here]!.landmarks.map(l => l.id)])
     const known = Object.values(w.facts)
-    const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text)))
+    const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text))
+      && !unsaid.some(u => [w.facts[u]!.text, ...w.facts[u]!.tells].some(t => holds(f.text, t))))
     // Who was there for all of it: a whisper or an unseen act stays with those who got it.
     const shown = w.entries.filter(e => e.turn === w.turn && e.place === w.here)
     const witnesses = present(w).map(p => p.id).filter(id => shown.every(e => e.heard.includes(id)) && (only === null || only.includes(id)))

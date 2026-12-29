@@ -16,6 +16,7 @@ describe("a turn", () => {
     const { table: t, seats } = table({
       director: [plan({ seen: 'The stranger asks: "What is wrong?"', speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })],
       actor: [line({ says: "My nephew went to the green lamp. He never came back.", tells: ["quay.lamp"], stance: "warm" })],
+      chronicler: [{ facts: [], claims: [], told: ["quay.lamp"], gained: [], lost: [] }],
     })
     const beat = await t.say("What is wrong?")
     expect(beat.blocks).toContainEqual({ kind: "line", by: "maud", name: "the dockhand", text: "My nephew went to the green lamp. He never came back." })
@@ -86,6 +87,7 @@ describe("a check", () => {
     const { table: t, seats } = table({
       director: [plan({ seen: "The stranger leans on him.", check: check() })],
       actor: [line({ says: "Ten silver. For one crate. I never looked.", tells: ["quay.bribe"] })],
+      chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, { facts: [], claims: [], told: ["quay.bribe"], gained: [], lost: [] }],
     })
     const asked = await t.say("Talk, or I throw you in.")
     expect(asked.pending).toEqual({ kind: "check", tries: "Lean on the watchman", why: "He is bigger than you.", trait: null, skill: "Intimidate" })
@@ -404,7 +406,7 @@ describe("a fact is told only when the words carry it", () => {
 
   it("reads the words for it", () => {
     expect(carries("She went to the green lamp at dawn.", lamp)).toBe(true) // a tell
-    expect(carries("Arno, my nephew, went to the green lamp and never came back.", lamp)).toBe(true) // half of it
+    expect(carries("Arno, my nephew, went to the green lamp and never came back.", lamp)).toBe(false) // shared words are not the fact
     expect(carries("Fine night for a lamp.", lamp)).toBe(false)
     expect(carries("", lamp)).toBe(false)
   })
@@ -414,20 +416,69 @@ describe("a fact is told only when the words carry it", () => {
     expect(knows(t.world, HERO, "quay.lamp")).toBe(false)
     expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
   })
-  it.each([["says something else", "Fine night."], ["says nothing", null]])("shows the player what was to be given when the speaker %s", async (_, says) => {
-    const said = line({ says, does: "shrugs", tells: ["quay.lamp"] })
-    const { table: t, seats } = table({ director: [gives], actor: [said, said] })
+  it.each([["lies", "Fine night.", true, ["quay.lamp"]], ["does not list it", "Arno went to the green lamp at dawn.", false, []], ["says nothing", null, false, ["quay.lamp"]]])("shows the player what was to be given when the speaker %s", async (_, says, lying, tells) => {
+    const said = line({ says, does: "shrugs", lying, tells })
+    const { table: t } = table({ director: [gives], actor: [said, said] })
     const beat = await t.say("Where is the boy?")
     expect(beat.clues).toEqual([lamp.text])
     expect(knows(t.world, HERO, "quay.lamp")).toBe(true)
     expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
     expect(t.world.names["hero"]).toContain("maud")
-    expect(seats.of("actor")).toHaveLength(1)
   })
   it("adds no clue when the words say it", async () => {
     const { table: t } = table({ director: [gives], actor: [line({ says: "Arno went to the green lamp at dawn.", tells: ["quay.lamp"] })] })
     expect((await t.say("Where is the boy?")).clues).toEqual([])
     expect(knows(t.world, "corl", "quay.lamp")).toBe(true)
+  })
+})
+
+describe("a fact told in other words", () => {
+  const ask = () => plan({ speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })
+  const heard = (told: string[], facts: { text: string; about: string[] }[] = []) => ({ facts, claims: [], told, gained: [], lost: [] })
+  const holders = (w: Table["world"]) => [HERO, "maud", "corl"].filter(m => knows(w, m, "quay.lamp"))
+
+  it.each([
+    ["English", "My boy took a job lighting that lantern this morning. Nobody has seen him since."],
+    ["French", "Le petit est parti gagner une pièce à la lanterne, ce matin. Pas rentré."],
+  ])("is learned when the chronicler finds it in the lines, in %s", async (_, says) => {
+    const { table: t, seats } = table({ director: [ask()], actor: [line({ says, tells: ["quay.lamp"] })], chronicler: [heard(["quay.lamp"])] })
+    const beat = await t.say("Where is the boy?")
+    expect(beat.clues).toEqual([])
+    expect(seats.of("chronicler")[0]!.user).toContain("<perhaps-told>\n- quay.lamp (the dockhand): Arno, Maud's nephew")
+    expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
+    expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+  })
+  it("is not learned from a denial with the same words", async () => {
+    const says = "Arno never went to the green lamp. He never came back for a coin."
+    const { table: t } = table({ director: [ask()], actor: [line({ says, tells: ["quay.lamp"] })], chronicler: [heard([])] })
+    expect((await t.say("Where is the boy?")).clues).toEqual([])
+    expect(holders(t.world)).toEqual(["maud"])
+  })
+  it("stays with those of a whisper", async () => {
+    const { table: t } = table({
+      director: [plan({ seenBy: ["maud"], speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })],
+      actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })], chronicler: [heard(["quay.lamp"])],
+    })
+    await t.say("I whisper: where is the boy?")
+    expect(holders(t.world)).toEqual([HERO, "maud"])
+  })
+  it("counts as told when the chronicler fails", async () => {
+    const { table: t, troubles } = table({
+      director: [ask()], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })], chronicler: [() => { throw new Error("offline") }],
+    })
+    await t.say("Where is the boy?")
+    expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
+    expect(troubles).toHaveLength(1)
+  })
+  it("is not kept again as a new fact, told or not", async () => {
+    for (const told of [["quay.lamp"], []]) {
+      const { table: t } = table({
+        director: [ask()], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })],
+        chronicler: [heard(told, [{ text: `The dockhand said it: ${quay().places[0]!.facts.find(f => f.id === "quay.lamp")!.text}`, about: [] }])],
+      })
+      await t.say("Where is the boy?")
+      expect(t.world.facts["turn1.1"]).toBeUndefined()
+    }
   })
 })
 
