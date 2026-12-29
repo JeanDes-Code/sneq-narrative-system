@@ -397,7 +397,7 @@ describe("what the chronicler keeps", () => {
       expect(["hero", "maud", "corl"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "maud"])
     }
   })
-  const leave = plan({ seen: "The stranger mutters and leaves.", seenBy: [], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })
+  const leave = plan({ seen: "The stranger mutters and leaves.", travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })
   const about = (...ids: string[]) => ({ facts: [{ text: "A lid is broken.", about: ids }], claims: [], told: [], gained: [], lost: [] })
 
   it.each([["the place", "inn", true], ["a landmark", "inn.bar", true], ["somebody there", "ysolde", true], ["the hero", "hero", false], ["what was left behind", "quay.crates", false], ["nothing", "", false]])(

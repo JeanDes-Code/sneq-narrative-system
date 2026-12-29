@@ -84,3 +84,25 @@ describe("a memory of a word apart", () => {
     expect(t.world.names["corl"]).not.toContain(HERO)
   })
 })
+
+describe("leaving", () => {
+  const CELLAR = "The inn cellar floods on the next high tide."
+  it.each([["a whisper to one of them", ["maud"]], ["an act that nobody saw", []]])("keeps a new fact from those at the other end after %s", async (_, seenBy) => {
+    const { table: t } = table({
+      director: [plan({ moves: [{ who: "corl", to: null, follows: true }] }), plan({ seen: "The stranger mutters and goes.", seenBy, travel: { to: "inn", somewhereNew: null, then: null } })],
+      chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, { facts: [{ text: CELLAR, about: ["inn"] }], claims: [], told: [], gained: [], lost: [] }],
+    })
+    await t.say("Come along.")
+    await t.say("I go to the inn.")
+    expect(["hero", "corl", "ysolde"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero"])
+  })
+  it("gives it to whoever heard the whisper and came along", async () => {
+    const { table: t } = table({
+      director: [plan({ moves: [{ who: "corl", to: null, follows: true }] }), plan({ seen: "The stranger mutters to him and goes.", seenBy: ["corl"], travel: { to: "inn", somewhereNew: null, then: null } })],
+      chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, { facts: [{ text: CELLAR, about: ["inn"] }], claims: [], told: [], gained: [], lost: [] }],
+    })
+    await t.say("Come along.")
+    await t.say("I go to the inn.")
+    expect(["hero", "corl", "maud", "ysolde"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "corl"])
+  })
+})

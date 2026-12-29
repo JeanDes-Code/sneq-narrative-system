@@ -82,7 +82,7 @@ const HUSHED = "The others present do not hear this."
 class Draft {
   readonly events: Event[] = []
   readonly unsure: Unsure[] = []
-  /** Who could see this turn, when it was played unseen. */
+  /** Who could see this turn, when it was played unseen: a new fact of the record goes to nobody else. */
   seenBy: Id[] | null = null
   constructor(readonly world: World) {}
   put(...events: Event[]): void {
@@ -290,6 +290,8 @@ export class Table {
     const near = plan.seenBy ?? there
     // Who watched somebody else be taken aside.
     const by = near.length === 0 ? [] : there.filter(id => !near.includes(id))
+    // Nobody at the other end of a journey was there for a private leaving, whatever a fact of the turn is about.
+    if (plan.travel !== null && there.some(id => !near.includes(id))) d.seenBy = near
     const line = (s: string | null): string | null => (s === null || s.trim() === "" ? null : s)
     const told = line(plan.seen)
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
