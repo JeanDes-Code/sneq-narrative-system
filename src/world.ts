@@ -62,6 +62,8 @@ export interface Entry {
   by: Id | null; text: string; heard: Id[]
   /** The speaker knows this is false. Only the speaker and the director are ever told. */
   lie?: boolean
+  /** What somebody who stood by saw of a private act. It is no part of the act: those in on it never get it. */
+  apart?: true
 }
 
 /** Talk that a faction puts about. People at `place` have heard it from `arrives` on. */

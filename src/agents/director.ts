@@ -15,6 +15,7 @@ export const Plan = z.object({
   answer: z.string().nullable(),
   seen: z.string(),
   seenBy: z.array(z.string()).nullable(),
+  apart: z.string().nullable(),
   realises: z.array(z.string()),
   happens: z.array(z.string()),
   clues: z.array(z.string()),
@@ -35,12 +36,16 @@ const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend
 /** `host`: the fields a game added, in its own shape. */
 export type Plan = z.infer<typeof Plan> & { host?: unknown }
 
+/** The rule for `apart`, apart from the rest so that the bench can ask for that field alone. */
+export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they can see of it: one short sentence about "the stranger", with who and where, no word that was said, no reason, no guess at the subject. Else null.`
+
 export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan.
 
 THE PLAYER
 - The player decides what the hero says, thinks and does. Never add to it, spend their things, or make them leave. What they try happens, or fails for a reason in the world.
 - "heard" is "question-to-gm" only when the player speaks to you out of the story, about the rules or the situation. Then "answer" is one or two sentences that hold nothing the hero does not know, and the rest of the plan is empty. Otherwise "answer" is null.
 - "seen": the act as people there see and hear it, about "the stranger", in one or two sentences, with spoken words quoted as the player wrote them. Leave out thoughts, plans and what is done unseen. "seenBy": null when everyone present can see and hear it, else the ids of those who can, such as for a whisper.
+- ${APART_RULE}
 - "realises": facts, by id, that the player's own words now say outright and that a found clue bears out. Else [].
 - A vague act gets a small, honest result, not an act you chose for them.
 

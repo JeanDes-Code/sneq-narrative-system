@@ -79,7 +79,7 @@ export function vet(w: World, raw: Plan, rules: Rules): { plan: Plan; problems: 
     if (!isEmpty(read)) problems.push("a question to you changes nothing: leave the rest of the plan empty")
     return {
       problems, plan: {
-        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
+        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
         check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
       },
     }

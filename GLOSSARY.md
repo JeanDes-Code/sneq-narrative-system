@@ -92,6 +92,9 @@ Whoever can know things: the hero, a person or a **Faction**.
 Something said, done or seen in front of people. Its "heard" list is everyone who could see or hear it.
 _Avoid_: Memory (for the stored thing: a memory is an **Entry** as one **Mind** recalls it)
 
+**Aside**:
+The **Entry** that those out of earshot get of a private act: who and where, never what was said.
+
 **Claim**:
 What a character told the hero, kept apart from the **Facts** because it may be a lie.
 
