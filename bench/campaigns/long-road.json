@@ -1,0 +1,2526 @@
+{
+  "id": "long-road",
+  "language": "en",
+  "seed": {
+    "name": "The Kiln Road",
+    "language": "English",
+    "tone": "A dry country road, long ago, in no country in particular. Small stakes that matter. Plain speech, slow humour, no magic, no gore.",
+    "hero": {
+      "name": "Hob Tarrow",
+      "look": "A bow-legged man of fifty with a roll of tools on his back and a hat that has been sat on.",
+      "past": "He mends pumps, and walks the Kiln Road from end to end every year. Everybody on it knows his name, and he knows theirs. Last spring he left in a hurry, with some things unpaid.",
+      "skills": [
+        "Mend",
+        "Haggle",
+        "Listen"
+      ],
+      "items": [
+        "a roll of tools",
+        "a sack of odds and ends",
+        "a tin whistle",
+        "a purse of small coins"
+      ]
+    },
+    "start": "ford",
+    "places": [
+      {
+        "place": {
+          "id": "ford",
+          "name": "Sallow Ford",
+          "look": "A rope ferry on a slow brown river, with a hut on the bank and a drowned meadow behind it.",
+          "landmarks": [
+            {
+              "id": "ford.rope",
+              "name": "the ferry rope",
+              "look": "A rope as thick as a wrist, from bank to bank, pale and new in the middle and dark at both ends."
+            },
+            {
+              "id": "ford.hut",
+              "name": "the toll hut",
+              "look": "A plank hut with a hatch, a shelf and a big ledger on a chain."
+            },
+            {
+              "id": "ford.willow",
+              "name": "the leaning willow",
+              "look": "An old willow that lies almost flat over the water, with room behind it to sit unseen."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "dorrit",
+            "name": "Dorrit",
+            "called": "the ferrywoman",
+            "look": "A short woman with rope burns on her palms and a straw hat tied under her chin.",
+            "voice": "Loud, as if you stood on the other bank. Kind underneath.",
+            "wants": "A sound ferry before the spring flood.",
+            "fears": "Losing a passenger to the water.",
+            "stance": "warm",
+            "knows": [
+              "ford.flood",
+              "ford.mule",
+              "ford.night"
+            ],
+            "covers": {
+              "ford.night": "Coughs and goes to check a knot when anyone wonders about the toll book."
+            }
+          },
+          {
+            "id": "osk",
+            "name": "Osk",
+            "called": "the toll keeper",
+            "look": "A thin man in a grey coat with one sleeve newer than the other.",
+            "voice": "Dry and exact. Says every number twice.",
+            "wants": "A ledger that balances when the inspector comes.",
+            "fears": "The inspector.",
+            "stance": "wary",
+            "knows": [
+              "ford.mule",
+              "ford.inspector",
+              "ford.stamp"
+            ],
+            "covers": {
+              "ford.stamp": "Covers the ink pad with his elbow and asks for exact change."
+            }
+          },
+          {
+            "id": "linnet",
+            "name": "Linnet",
+            "called": "the goose girl",
+            "look": "A freckled woman of twenty with a long stick and no geese.",
+            "voice": "Quick. Asks a second question before the first is answered.",
+            "wants": "To walk to Kiln Gate in good company, and learn a trade there.",
+            "fears": "Being fetched home to her father's farm.",
+            "stance": "warm",
+            "knows": [
+              "ford.geese",
+              "ford.flood",
+              "ford.wedding"
+            ],
+            "covers": {
+              "ford.wedding": "Pulls her left hand up into her sleeve when somebody asks why she left home."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "ford.flood",
+            "text": "The river rose a yard in two nights last month and took the lower landing with it.",
+            "tells": [
+              "rose a yard in two nights",
+              "took the lower landing"
+            ],
+            "about": [
+              "ford"
+            ]
+          },
+          {
+            "id": "ford.mule",
+            "text": "A grey mule came over the ferry alone last Thursday, saddled, and nobody has claimed it.",
+            "tells": [
+              "grey mule",
+              "nobody has claimed it"
+            ],
+            "about": [
+              "ford"
+            ]
+          },
+          {
+            "id": "ford.inspector",
+            "text": "The toll inspector comes twice a year, never on the day he has written.",
+            "tells": [
+              "never on the day he has written"
+            ],
+            "about": [
+              "ford.hut"
+            ]
+          },
+          {
+            "id": "ford.geese",
+            "text": "Linnet sold her geese at the Candle Fair for a pair of boots, and the boots are too small.",
+            "tells": [
+              "at the Candle Fair",
+              "boots are too small"
+            ],
+            "about": [
+              "linnet"
+            ]
+          },
+          {
+            "id": "ford.night",
+            "text": "Dorrit takes people over at night, unwritten, when they cannot pay the toll.",
+            "tells": [
+              "over at night, unwritten",
+              "takes people over at night"
+            ],
+            "about": [
+              "dorrit"
+            ]
+          },
+          {
+            "id": "ford.stamp",
+            "text": "Osk lost the stamp of his office in the river, and has marked every pass since with a carved potato.",
+            "tells": [
+              "carved potato",
+              "lost the stamp"
+            ],
+            "about": [
+              "osk"
+            ]
+          },
+          {
+            "id": "ford.wedding",
+            "text": "Linnet slipped away the night before she was to marry a tanner's son.",
+            "tells": [
+              "marry a tanner's son",
+              "night before she was to marry"
+            ],
+            "about": [
+              "linnet"
+            ]
+          },
+          {
+            "id": "ford.cut",
+            "text": "The carters cut the old ferry rope with a knife, because they want a bridge.",
+            "tells": [
+              "cut the old ferry rope"
+            ],
+            "about": [
+              "ford.rope"
+            ]
+          },
+          {
+            "id": "ford.worn",
+            "text": "The old ferry rope wore through on a nail that nobody had seen.",
+            "tells": [
+              "wore through on a nail"
+            ],
+            "about": [
+              "ford.rope"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "id": "ford.why",
+            "asks": "Why did the old ferry rope part?",
+            "options": [
+              {
+                "fact": "ford.cut",
+                "insiders": []
+              },
+              {
+                "fact": "ford.worn",
+                "insiders": []
+              }
+            ]
+          }
+        ],
+        "clues": [
+          {
+            "id": "ford.c-end",
+            "at": "ford.rope",
+            "text": "The old piece ends in a clean slant, not in a brush of threads.",
+            "fits": [
+              "ford.cut"
+            ],
+            "free": false
+          },
+          {
+            "id": "ford.c-nail",
+            "at": "ford.hut",
+            "text": "A bent nail stands out of the post by the hut, with pale fibres on it.",
+            "fits": [
+              "ford.worn"
+            ],
+            "free": false
+          },
+          {
+            "id": "ford.c-splice",
+            "at": "ford.rope",
+            "text": "The new length was spliced in haste, by somebody working in the dark.",
+            "fits": [
+              "ford.cut",
+              "ford.worn"
+            ],
+            "free": true
+          }
+        ]
+      },
+      {
+        "place": {
+          "id": "mill",
+          "name": "Cinder Mill",
+          "look": "A windmill on a bare hill, one side of it black. The sails hang still.",
+          "landmarks": [
+            {
+              "id": "mill.sails",
+              "name": "the sails",
+              "look": "Four patched sails, tied down, that creak without turning."
+            },
+            {
+              "id": "mill.loft",
+              "name": "the grain loft",
+              "look": "A low loft up a ladder, dusty and half empty."
+            },
+            {
+              "id": "mill.skeps",
+              "name": "the bee skeps",
+              "look": "Seven straw skeps in a row behind a hedge, humming."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "bram",
+            "name": "Bram",
+            "called": "the miller",
+            "look": "A heavy man, white to the eyebrows, sitting on an upturned pail.",
+            "voice": "Mournful. Sighs before good news too.",
+            "wants": "A week of wind, or a buyer.",
+            "fears": "Fire.",
+            "stance": "neutral",
+            "knows": [
+              "mill.fire",
+              "mill.calm",
+              "mill.chalk"
+            ],
+            "covers": {
+              "mill.chalk": "Dusts his hands and studies the sky when the quarry's bread comes up."
+            }
+          },
+          {
+            "id": "yevka",
+            "name": "Yevka",
+            "called": "the beekeeper",
+            "look": "A tiny old woman under a veiled hat, bees walking on her sleeves.",
+            "voice": "Riddles, and a laugh at her own jokes. Then something plain that lands.",
+            "wants": "To be on speaking terms with everyone she loves before she dies.",
+            "fears": "That she has left it too late.",
+            "stance": "warm",
+            "knows": [
+              "mill.swarm",
+              "mill.brother",
+              "mill.grave"
+            ],
+            "covers": {}
+          }
+        ],
+        "facts": [
+          {
+            "id": "mill.fire",
+            "text": "Lightning burned the west side of the mill two summers ago, and Bram rebuilt it alone.",
+            "tells": [
+              "lightning burned",
+              "rebuilt it alone"
+            ],
+            "about": [
+              "mill",
+              "bram"
+            ]
+          },
+          {
+            "id": "mill.calm",
+            "text": "There has been no wind on the hill for nineteen days.",
+            "tells": [
+              "nineteen days"
+            ],
+            "about": [
+              "mill"
+            ]
+          },
+          {
+            "id": "mill.swarm",
+            "text": "A swarm left the skeps on Sunday and flew off towards the chapel.",
+            "tells": [
+              "swarm left"
+            ],
+            "about": [
+              "mill.skeps",
+              "chapel"
+            ]
+          },
+          {
+            "id": "mill.brother",
+            "text": "Yevka and Corvin, the gravedigger at the chapel, are sister and brother, and have not spoken for nine years.",
+            "tells": [
+              "sister and brother",
+              "not spoken for nine years"
+            ],
+            "about": [
+              "yevka",
+              "corvin"
+            ]
+          },
+          {
+            "id": "mill.grave",
+            "text": "Yevka's husband Anselm lies in the graveyard of the chapel, and she can no longer walk that far.",
+            "tells": [
+              "husband Anselm",
+              "no longer walk that far"
+            ],
+            "about": [
+              "yevka",
+              "chapel.yard"
+            ]
+          },
+          {
+            "id": "mill.chalk",
+            "text": "Bram mixes chalk into the flour that he sells to the quarry.",
+            "tells": [
+              "mixes chalk",
+              "chalk into the flour"
+            ],
+            "about": [
+              "bram",
+              "quarry"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "mill.c-sack",
+            "at": "mill.loft",
+            "text": "One small sack in the corner is far too heavy for flour, and it leaves a white line on the boards.",
+            "fits": [
+              "mill.chalk"
+            ],
+            "free": false
+          }
+        ]
+      },
+      {
+        "place": {
+          "id": "chapel",
+          "name": "Hollow Chapel",
+          "look": "A chapel with no roof. Sick beds stand in rows under canvas, where the pews were.",
+          "landmarks": [
+            {
+              "id": "chapel.frame",
+              "name": "the bell frame",
+              "look": "A tall oak frame over the door, with nothing hanging in it."
+            },
+            {
+              "id": "chapel.well",
+              "name": "the well pump",
+              "look": "An iron pump in the yard, with a stone trough under it."
+            },
+            {
+              "id": "chapel.yard",
+              "name": "the graveyard",
+              "look": "Neat rows, clipped grass, and a wheelbarrow with a cushion in it."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "amice",
+            "name": "Sister Amice",
+            "called": "the nursing sister",
+            "look": "A brisk woman with her sleeves pinned up and a pencil through her hair.",
+            "voice": "Soft. Gives orders as if they were questions.",
+            "wants": "Clean water, and four more hands.",
+            "fears": "The fever coming back.",
+            "stance": "neutral",
+            "knows": [
+              "chapel.water",
+              "chapel.fever",
+              "chapel.bell"
+            ],
+            "covers": {
+              "chapel.bell": "Counts the beds under her breath when anyone looks up at the empty frame."
+            }
+          },
+          {
+            "id": "corvin",
+            "name": "Corvin",
+            "called": "the gravedigger",
+            "look": "A huge man with clean fingernails and a sprig of something in his buttonhole.",
+            "voice": "Slow and cheerful. Very polite about the dead.",
+            "wants": "Somebody to play draughts with in the evening.",
+            "fears": "Lying one day under a stone with no name.",
+            "stance": "warm",
+            "knows": [
+              "chapel.empty",
+              "mill.brother",
+              "chapel.fever"
+            ],
+            "covers": {}
+          },
+          {
+            "id": "tam",
+            "name": "Tam Reddle",
+            "called": "the soldier on the crutch",
+            "look": "A young man with a splinted leg, who sits where he can see the road.",
+            "voice": "Barracks jokes, one after the other, until he goes quiet.",
+            "wants": "To walk out of here on two legs before winter.",
+            "fears": "Uniforms.",
+            "stance": "wary",
+            "knows": [
+              "chapel.water",
+              "chapel.leg",
+              "chapel.deserter"
+            ],
+            "covers": {
+              "chapel.deserter": "Turns his collar up and tells a joke whenever the army is mentioned."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "chapel.water",
+            "text": "The pump at the well has brought up brown water since the new moon.",
+            "tells": [
+              "brown water"
+            ],
+            "about": [
+              "chapel.well"
+            ]
+          },
+          {
+            "id": "chapel.fever",
+            "text": "The fever took eleven people at harvest time, and nobody since.",
+            "tells": [
+              "fever took"
+            ],
+            "about": [
+              "chapel"
+            ]
+          },
+          {
+            "id": "chapel.empty",
+            "text": "Three graves were dug this month, and one of them is still empty.",
+            "tells": [
+              "one of them is still empty"
+            ],
+            "about": [
+              "chapel.yard"
+            ]
+          },
+          {
+            "id": "chapel.leg",
+            "text": "Tam broke his leg jumping off a cart, and tells everyone a different story about it.",
+            "tells": [
+              "jumping off a cart"
+            ],
+            "about": [
+              "tam"
+            ]
+          },
+          {
+            "id": "chapel.bell",
+            "text": "Sister Amice sold the chapel bell to buy medicine, and told the parish that it was stolen.",
+            "tells": [
+              "sold the chapel bell",
+              "told the parish"
+            ],
+            "about": [
+              "amice",
+              "chapel.frame"
+            ]
+          },
+          {
+            "id": "chapel.deserter",
+            "text": "Tam deserted from his company, and there is a price on him.",
+            "tells": [
+              "deserted",
+              "price on him"
+            ],
+            "about": [
+              "tam"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "chapel.c-rope",
+            "at": "chapel.frame",
+            "text": "The bell rope was untied and coiled, not cut.",
+            "fits": [
+              "chapel.bell"
+            ],
+            "free": true
+          },
+          {
+            "id": "chapel.c-buttons",
+            "at": "tam",
+            "text": "The buttons have been cut off his coat, all but one.",
+            "fits": [
+              "chapel.deserter"
+            ],
+            "free": true
+          }
+        ]
+      },
+      {
+        "place": {
+          "id": "quarry",
+          "name": "Whitestair Quarry",
+          "look": "A hillside cut into giant white steps. Everything is covered in pale dust.",
+          "landmarks": [
+            {
+              "id": "quarry.crane",
+              "name": "the crane",
+              "look": "A timber crane with a long arm and a block hanging from it."
+            },
+            {
+              "id": "quarry.shed",
+              "name": "the powder shed",
+              "look": "A stone shed set well apart, with a bucket of sand at its door."
+            },
+            {
+              "id": "quarry.tent",
+              "name": "the cook tent",
+              "look": "A patched tent, a long table, and a pot that never empties."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "gudrun",
+            "name": "Gudrun",
+            "called": "the foreman",
+            "look": "A square woman with a slate hung round her neck and dust in every crease.",
+            "voice": "Shouts short orders. Apologises a moment later, gruffly.",
+            "wants": "The big block down the hill before the first frost.",
+            "fears": "Another fall.",
+            "stance": "neutral",
+            "knows": [
+              "quarry.fall",
+              "quarry.frost",
+              "quarry.wages"
+            ],
+            "covers": {
+              "quarry.wages": "Rubs out something on her slate when anyone speaks of pay day."
+            }
+          },
+          {
+            "id": "pell",
+            "name": "Pell",
+            "called": "the powderman",
+            "look": "A small man with no eyebrows and a wool cap pulled over his ears.",
+            "voice": "Too loud. Mishears, and answers what he thinks he heard.",
+            "wants": "One truly good bang.",
+            "fears": "Damp.",
+            "stance": "warm",
+            "knows": [
+              "quarry.damp",
+              "quarry.fall",
+              "quarry.bread"
+            ],
+            "covers": {}
+          }
+        ],
+        "facts": [
+          {
+            "id": "quarry.fall",
+            "text": "The north face came down in March and crushed two carts, with nobody in them.",
+            "tells": [
+              "came down in March",
+              "crushed two carts"
+            ],
+            "about": [
+              "quarry"
+            ]
+          },
+          {
+            "id": "quarry.frost",
+            "text": "If the big block is not down before the frost, the buyer will not take it.",
+            "tells": [
+              "buyer will not take it"
+            ],
+            "about": [
+              "quarry.crane"
+            ]
+          },
+          {
+            "id": "quarry.damp",
+            "text": "Half the powder in the shed got wet, and Pell is drying it on the cook's trays.",
+            "tells": [
+              "on the cook's trays"
+            ],
+            "about": [
+              "quarry.shed",
+              "pell"
+            ]
+          },
+          {
+            "id": "quarry.bread",
+            "text": "The bread at the quarry squeaks between the teeth, and the men make jokes about it.",
+            "tells": [
+              "squeaks between the teeth"
+            ],
+            "about": [
+              "quarry.tent"
+            ]
+          },
+          {
+            "id": "quarry.wages",
+            "text": "Gudrun has had no money from the owners since summer, and pays the men out of her own savings.",
+            "tells": [
+              "out of her own savings",
+              "no money from the owners"
+            ],
+            "about": [
+              "gudrun"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "quarry.c-slate",
+            "at": "gudrun",
+            "text": "On her slate, under the chalk, one sum has been rubbed out and written again many times.",
+            "fits": [
+              "quarry.wages"
+            ],
+            "free": true
+          }
+        ]
+      },
+      {
+        "place": {
+          "id": "gate",
+          "name": "Kiln Gate",
+          "look": "A walled town of red chimneys. Its south gate opens on a square full of pots and smoke.",
+          "landmarks": [
+            {
+              "id": "gate.kiln",
+              "name": "the great kiln",
+              "look": "A brick kiln as tall as a house, warm to the hand all year."
+            },
+            {
+              "id": "gate.arch",
+              "name": "the gate arch",
+              "look": "A low arch with a clerk's window in it and a bar across the road."
+            },
+            {
+              "id": "gate.board",
+              "name": "the notice board",
+              "look": "A board thick with old paper, the newest sheet on top."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "marchetta",
+            "name": "Marchetta",
+            "called": "the potter",
+            "look": "A tall woman, clay to the shoulder, with a burn scar like a leaf on one wrist.",
+            "voice": "Flat and sarcastic. Her hands are kinder than her mouth.",
+            "wants": "An apprentice who stays longer than a month.",
+            "fears": "The kiln going cold.",
+            "stance": "neutral",
+            "knows": [
+              "gate.glaze",
+              "gate.paper",
+              "gate.blue"
+            ],
+            "covers": {
+              "gate.blue": "Throws a cloth over the glaze buckets when somebody admires the blue."
+            }
+          },
+          {
+            "id": "lucan",
+            "name": "Lucan",
+            "called": "the gate clerk",
+            "look": "A young man with a very small moustache and very clean cuffs.",
+            "voice": "Flowery and official. Corrects other people's grammar.",
+            "wants": "A post in the capital.",
+            "fears": "A mistake with his name under it.",
+            "stance": "wary",
+            "knows": [
+              "gate.paper",
+              "gate.fair",
+              "gate.letters"
+            ],
+            "covers": {
+              "gate.letters": "Straightens the letters in his tray, face down, when the post is mentioned."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "gate.glaze",
+            "text": "The blue glaze has failed three firings in a row, and nobody knows why.",
+            "tells": [
+              "failed three firings"
+            ],
+            "about": [
+              "gate.kiln"
+            ]
+          },
+          {
+            "id": "gate.paper",
+            "text": "Since the first of the month nobody passes the gate after dark without a paper.",
+            "tells": [
+              "after dark without a paper"
+            ],
+            "about": [
+              "gate.arch"
+            ]
+          },
+          {
+            "id": "gate.fair",
+            "text": "The pot fair has been moved to the last week of autumn, and the traders are angry.",
+            "tells": [
+              "fair has been moved"
+            ],
+            "about": [
+              "gate.board"
+            ]
+          },
+          {
+            "id": "gate.blue",
+            "text": "Marchetta buys her blue from a smuggler, because the guild has struck her off its list.",
+            "tells": [
+              "from a smuggler",
+              "struck her off"
+            ],
+            "about": [
+              "marchetta"
+            ]
+          },
+          {
+            "id": "gate.letters",
+            "text": "Lucan opens the letters that pass through the gate, and copies the interesting ones.",
+            "tells": [
+              "opens the letters",
+              "copies the interesting ones"
+            ],
+            "about": [
+              "lucan"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "gate.c-wax",
+            "at": "gate.arch",
+            "text": "There is a candle and a thin knife on the clerk's sill, and crumbs of red wax.",
+            "fits": [
+              "gate.letters"
+            ],
+            "free": true
+          },
+          {
+            "id": "gate.c-jar",
+            "at": "gate.kiln",
+            "text": "Behind the kiln stands a jar of blue powder with its label scraped off.",
+            "fits": [
+              "gate.blue"
+            ],
+            "free": false
+          }
+        ]
+      }
+    ],
+    "factions": []
+  },
+  "turns": [
+    {
+      "say": "Hello the ferry! it's Hob, Hob Tarrow, the pump man. I wave my hat from the top of the bank"
+    },
+    {
+      "say": "Dorrit, before you start shouting. I left last spring without paying the crossing. I owe you eleven coppers and I haven't forgotten"
+    },
+    {
+      "say": "I lie down flat on the landing and put one ear on the planks, to hear how the river's feeling today"
+    },
+    {
+      "say": "how did the rope come to break then? I run my hand along the new bit"
+    },
+    {
+      "say": "Osk! still counting? I lean in at the hatch and have a nosy at the ledger"
+    },
+    {
+      "say": "Dorrit I'm going to bring you a pulley for that rope. a bronze one, a proper one, not that lump of wood. that's a promise, next time I'm through"
+    },
+    {
+      "say": "I play the ferry rope with a stick like it was a fiddle string, and sing the low part myself"
+    },
+    {
+      "say": "I put my head right inside the hatch and drop my voice so only Osk gets it. the licence I showed you last year isn't mine. it belonged to a dead man called Fenwick. thats between us two"
+    },
+    {
+      "say": "and what's the toll nowadays, for a man and a bag of tools?"
+    },
+    {
+      "say": "you, with the stick and no geese. Linnet isn't it? where are you headed"
+    },
+    {
+      "say": "I show Linnet the best place to see fish, round behind the willow where nobody hears us. quiet: if we ever get split up on the road, tie a ribbon to the nearest signpost and I'll find you. our secret"
+    },
+    {
+      "say": "I offer to paddle the ferry over and back for nothing, no passengers, just to give Dorrit a sit down"
+    },
+    {
+      "say": "has the river been behaving? what's upstream these days"
+    },
+    {
+      "say": "I dig around in my sack and give Osk a doorknob. brass, no door. you look like a man who's missing one"
+    },
+    {
+      "say": "any news from up the road? the mill, the chapel, anyone dead, anyone married"
+    },
+    {
+      "say": "while Osk is busy with his sums and Linnet's looking at the water I murmur to Dorrit: my grandad's medal is wedged under the third step of your hut. if I don't come back, it's yours. don't tell a soul"
+    },
+    {
+      "say": "GM can I skip a stone all the way across? I try it with my left hand, for honour"
+    },
+    {
+      "say": "Osk, you squint like a mole. I'll bring you spectacles from Kiln Gate, my word on it. what do I owe the toll, today I mean"
+    },
+    {
+      "say": "if a man wanted to do something useful around here before he moves on, what would it be?"
+    },
+    {
+      "say": "Linnet, I'm walking up to Cinder Mill and then on to the Gate, slowly. come with me if you like. I could do with somebody who asks questions"
+    },
+    {
+      "say": "I bow to the river, I bow to the ferry, I bow to Osk's ledger. goodbye all"
+    },
+    {
+      "say": "come on then Linnet, stay by me. we walk up to Cinder Mill. it's further than it looks",
+      "go": "mill"
+    },
+    {
+      "say": "Bram! still waiting for the wind? it's Hob. and this is Linnet, she's walking with me"
+    },
+    {
+      "say": "Yevka, I can hear your bees from the road. how are the ladies?"
+    },
+    {
+      "say": "I lift the edge of Yevka's veil and say it right by her ear, while the bees are making their racket: I've a daughter somewhere. Odette. I never met her. nobody else on this road knows that"
+    },
+    {
+      "say": "I stand under the sails and blow at them as hard as I can. Linnet, you too, come on"
+    },
+    {
+      "say": "Bram, a word up in the loft. ladder up behind us. keep your voice down. if a man called Harkness comes offering for the mill, don't sell. he burned the last one he bought, for the money"
+    },
+    {
+      "say": "and I haven't forgotten the two sacks of barley Bram. that's on me, from last year. you'll have them"
+    },
+    {
+      "say": "what's it like up here when nothing turns? what do you do all day"
+    },
+    {
+      "say": "I balance my hat on the tallest skep and wait to see if the bees mind"
+    },
+    {
+      "say": "Linnet's boots look sore to me. has anyone got a bit of grease, or an old pair going?"
+    },
+    {
+      "say": "tell me about the fire again, Bram. I only ever heard it in pieces"
+    },
+    {
+      "say": "Yevka, I'm going on to the chapel. I'll put rosemary on your Anselm's grave, and bring you back a sprig of it. promise. hear that Bram? hold me to it"
+    },
+    {
+      "say": "do you ever get news of your brother over there Yevka?"
+    },
+    {
+      "say": "I tell them all, dead serious, that I was cook to a bishop once. eleven years. he only ate soup"
+    },
+    {
+      "say": "what's the bread like at the quarry these days, do they still buy from you?"
+    },
+    {
+      "say": "I grease the pin of the sails while I'm here. doesn't cost me anything. Linnet hold this"
+    },
+    {
+      "say": "if the wind doesn't come, what will you do Bram? honest answer"
+    },
+    {
+      "say": "in the middle of the goodbyes I sit down on the pail and take a nap. ten minutes. hat over my face"
+    },
+    {
+      "say": "right, awake. Linnet, up, we're off. we take the low path to Hollow Chapel",
+      "go": "chapel"
+    },
+    {
+      "say": "Sister Amice! it's Hob with the tools. and Linnet, who has two good hands. what's broken?"
+    },
+    {
+      "say": "I'll have a look at that pump. and Sister, I'll find you linen for the beds, twenty yards of it. I promise you that in front of all these witnesses"
+    },
+    {
+      "say": "I take the pump handle off and look down the pipe. what does the water smell of"
+    },
+    {
+      "say": "I walk between the graves with Corvin, a good way from the others. just for you, Corvin: when it's my turn put a trumpet in with me. I'm afraid of waking up down there and no one hearing"
+    },
+    {
+      "say": "I challenge Corvin to draughts with pebbles, and I eat one of the pieces. it was a raisin. mostly"
+    },
+    {
+      "say": "you, with the crutch. Tam is it? what happened to the leg"
+    },
+    {
+      "say": "where did your bell get to, Sister? I remember a bell"
+    },
+    {
+      "say": "how many beds are full tonight, and who's sitting up with them?"
+    },
+    {
+      "say": "Linnet, how are the feet? sit down somewhere, I'll do the carrying"
+    },
+    {
+      "say": "I sit on the end of Tam's bed and scratch my nose, so nobody sees my lips. low: there's a sergeant with a glass eye asking for you at the crossroads. keep off the road by day"
+    },
+    {
+      "say": "I get my tin whistle out and play for the sick. first a march, then a hen, then a march for hens"
+    },
+    {
+      "say": "Corvin, whose is the newest one? the grave I mean. it's been bothering me"
+    },
+    {
+      "say": "Yevka's bees were humming nicely when I left, Corvin. she's well. that's all I'm saying"
+    },
+    {
+      "say": "I tie the pump back together with wire and give it a go. does it draw?"
+    },
+    {
+      "say": "I wash every bowl in the place without being asked. loudly. with singing"
+    },
+    {
+      "say": "Tam, tell me a joke. a clean one if you've got any"
+    },
+    {
+      "say": "Linnet have you ever thought of this kind of work? nursing, or is it still a trade you want"
+    },
+    {
+      "say": "Sister, what will you do for the winter? there's no roof"
+    },
+    {
+      "say": "I put my hat on the cross of the newest grave, or where the cross would go, and say a few words for nobody"
+    },
+    {
+      "say": "time we were moving. what's the shortest way to the quarry from here?"
+    },
+    {
+      "say": "goodbye all. Linnet, on your feet, we go up to Whitestair Quarry",
+      "go": "quarry"
+    },
+    {
+      "say": "GUDRUN. it's Hob. don't shout, I'm right here. this is Linnet"
+    },
+    {
+      "say": "Pell, are you still in one piece? I count his fingers out loud"
+    },
+    {
+      "say": "I walk round the crane and look at the pins. when was this last looked at?"
+    },
+    {
+      "say": "I put a pebble on top of the big block and tell everyone it's finished now, they can go home"
+    },
+    {
+      "say": "Pell! next time I'm by I'll bring you a rocket. a red one, from the fair. I PROMISE. Gudrun you heard nothing"
+    },
+    {
+      "say": "what's for dinner? I look in the pot. I try the bread"
+    },
+    {
+      "say": "how long have you got before the frost d'you think?"
+    },
+    {
+      "say": "I arm-wrestle Linnet on the cook's table and lose on purpose, badly, with a lot of noise"
+    },
+    {
+      "say": "I take Gudrun behind the powder shed, just the two of us. under my breath: that crane has a cracked pin. I've jammed a horseshoe in it. don't take it out, and don't tell the men, they'd walk off"
+    },
+    {
+      "say": "who works the crane when you're not here Gudrun?"
+    },
+    {
+      "say": "Linnet, stay well back from that shed please. Pell, is the powder behaving?"
+    },
+    {
+      "say": "do the owners ever come up here and look at the place?"
+    },
+    {
+      "say": "I shout my own name at the white wall and argue with the echo. it started it"
+    },
+    {
+      "say": "I sharpen a few chisels while we talk. give me the worst ones"
+    },
+    {
+      "say": "what would you do Pell, if you weren't doing this?"
+    },
+    {
+      "say": "any of you been down to Kiln Gate lately? how's the road"
+    },
+    {
+      "say": "Linnet, you're quiet. what do you make of this lot?"
+    },
+    {
+      "say": "I swap hats with Pell. just for the afternoon. his is warmer"
+    },
+    {
+      "say": "I give Pell his own hat back. thanks for the dinner, or for the smell of it anyway. we'll be off soon"
+    },
+    {
+      "say": "Linnet, this is it, last stretch. we go down to Kiln Gate together, you go in first",
+      "go": "gate"
+    },
+    {
+      "say": "Good day Lucan. Hob Tarrow, pumps. and this is Linnet, she's come to learn a trade. do we need a paper?"
+    },
+    {
+      "say": "Marchetta! your chimneys are smoking the wrong way. this is Linnet. she asks a lot of questions, you'll hate it"
+    },
+    {
+      "say": "Lucan, I know, I know. the fine for the goat. I never paid it. put it down as owing, I'm good for it"
+    },
+    {
+      "say": "I read the whole notice board out loud, in the voice of a very important man. all of it. even the old ones"
+    },
+    {
+      "say": "so what does an apprentice get here Marchetta? bed, board, shouting?"
+    },
+    {
+      "say": "Linnet, what d'you say, would you stay? it's your life, don't look at me"
+    },
+    {
+      "say": "I warm my back against the kiln. how are the glazes coming out?"
+    },
+    {
+      "say": "I make a cup out of a lump of clay. it's a terrible cup. I give it a name. its name is Gerald"
+    },
+    {
+      "say": "I help Marchetta carry a tray to the back room and shut the door with my foot. nobody but us. there are six crowns in your cracked teapot, top shelf. I put them there. they're for Linnet if she's ever in trouble. she's not to know"
+    },
+    {
+      "say": "Lucan how's the post these days? does a letter get to the capital in one piece"
+    },
+    {
+      "say": "anybody else come through from the quarry this week?"
+    },
+    {
+      "say": "I stand under the arch and refuse to go in or out. I'm considering my position"
+    },
+    {
+      "say": "Linnet. I'll come back before the snow, and I'll bring you a kite. a big one. you too Marchetta, you can hold the string"
+    },
+    {
+      "say": "what do people here say about the chapel? would anyone give them a hand"
+    },
+    {
+      "say": "Lucan, is there really a law about whistling after dark or did you make that up"
+    },
+    {
+      "say": "I walk round the square and look at what's for sale. GM what's the oddest thing on the stalls?"
+    },
+    {
+      "say": "I buy the ugliest pot in the square, if my purse stretches to it, and set it down in the middle of the road like a cat"
+    },
+    {
+      "say": "Marchetta, be patient with her. or don't, she can take it"
+    },
+    {
+      "say": "Linnet, you stay here with Marchetta. this is where you wanted to be. I'll go back up the road on my own"
+    },
+    {
+      "say": "one last look at the kiln. does it ever go out?"
+    },
+    {
+      "say": "I leave Linnet at the Gate and walk back up to Whitestair Quarry alone",
+      "go": "quarry"
+    },
+    {
+      "say": "Gudrun, Pell. just me this time. what's changed since I went down?"
+    },
+    {
+      "say": "I ask the big block how it's been keeping, and wait for its answer"
+    },
+    {
+      "say": "what did the men have to say about the weather? any frost yet?"
+    },
+    {
+      "say": "I sit by the powder shed with Pell and say nothing for a bit. then: is it safe to sit here?"
+    },
+    {
+      "say": "the crane sounds different. is it me?"
+    },
+    {
+      "say": "I offer to be the counterweight. I climb on the hook end and hang there. how much am I worth in stone?"
+    },
+    {
+      "say": "Gudrun you look tired. who feeds you?"
+    },
+    {
+      "say": "what's the worst thing about this place, in one word each"
+    },
+    {
+      "say": "I walk up to the top step and look at the road. who's coming and going today"
+    },
+    {
+      "say": "I leave in the middle of my own sentence because I've seen a really good stone. I come back with it"
+    },
+    {
+      "say": "right. it's the chapel next. anything you want carried over there?"
+    },
+    {
+      "say": "I shoulder my sack and go down to Hollow Chapel",
+      "go": "chapel"
+    },
+    {
+      "say": "Sister, it's Hob again. how's the pump holding? how's everybody"
+    },
+    {
+      "say": "Corvin, a game? I've brought my own stones this time, you can't eat these"
+    },
+    {
+      "say": "I dig one hole for Corvin. a small one. then I fill it back in. good exercise"
+    },
+    {
+      "say": "Tam, you're up on the stick! how far can you get now?"
+    },
+    {
+      "say": "is there anything growing in that yard besides grass? I have a look round the edges"
+    },
+    {
+      "say": "I read the names on the stones, out loud, slowly. does anyone still come for them"
+    },
+    {
+      "say": "I climb up in the bell frame and do the bell myself. bong. bong. what time is it anyway"
+    },
+    {
+      "say": "Sister when did you last eat something sitting down?"
+    },
+    {
+      "say": "I get up close to Corvin while we stack the barrow, just him and me. your sister would open the door if you knocked. take her a yellow scarf, she'll know. I didn't say anything"
+    },
+    {
+      "say": "Tam, what's the first thing you'll do on two legs?"
+    },
+    {
+      "say": "is the water any clearer? I taste it, I spit it out"
+    },
+    {
+      "say": "I mend Tam's crutch by making it shorter. then I mend the other side. then I say sorry and do it properly"
+    },
+    {
+      "say": "who's the oldest one here Sister, and what do they talk about?"
+    },
+    {
+      "say": "does the army ever stop here, for water or anything?"
+    },
+    {
+      "say": "I sit up with the sick for a couple of hours so the Sister can lie down"
+    },
+    {
+      "say": "I tell the sleeping ones a story about a pump that fell in love with a well. it ends badly, for the pump"
+    },
+    {
+      "say": "morning. anyone want anything from the mill? I'm going that way"
+    },
+    {
+      "say": "Corvin, you could walk with me you know. or another time, no hurry"
+    },
+    {
+      "say": "I fold my blanket and check I've not left a spanner in anybody's bed"
+    },
+    {
+      "say": "off I go then. up the hill to Cinder Mill",
+      "go": "mill"
+    },
+    {
+      "say": "Hello the mill! Hob again. on my own this time. any wind?"
+    },
+    {
+      "say": "I take my boots off and walk round the mill three times, the wrong way, for luck"
+    },
+    {
+      "say": "Yevka, Bram, I left Linnet at Kiln Gate, with a potter. she'll be all right I think"
+    },
+    {
+      "say": "how's the flour coming on? anything to grind at all?"
+    },
+    {
+      "say": "what have the bees been saying Yevka"
+    },
+    {
+      "say": "I hold the ladder for whoever needs it. what needs patching up there?"
+    },
+    {
+      "say": "I propose marriage to the mill. on one knee. it's a yes or no question"
+    },
+    {
+      "say": "Bram has anyone been up the hill to look at the place? strangers, I mean"
+    },
+    {
+      "say": "I carry water up for the skeps, slowly, so as not to annoy anyone"
+    },
+    {
+      "say": "do you still think of the night it burned?"
+    },
+    {
+      "say": "Yevka tell me a riddle. an easy one, I've been walking all day"
+    },
+    {
+      "say": "I leave my left boot on the doorstep as a present for whoever comes next. I'll hop"
+    },
+    {
+      "say": "ok I've put the boot back on. there was a stone in the other one as well"
+    },
+    {
+      "say": "what would you do with money, Bram, if a pile of it walked in the door?"
+    },
+    {
+      "say": "Yevka you've known me a long while. do I look like a man with a family?"
+    },
+    {
+      "say": "goodbye hill. I go down to Sallow Ford walking backwards, so I can keep an eye on the mill",
+      "go": "ford"
+    },
+    {
+      "say": "Hello the ferry! still afloat? it's me, Hob"
+    },
+    {
+      "say": "how high did the river get, while I was gone? I look for the mark on the post"
+    },
+    {
+      "say": "Osk, what's the damage this month? many carts?"
+    },
+    {
+      "say": "I walk into the river up to my knees with my boots on, and stand there thinking"
+    },
+    {
+      "say": "did anything odd come over while I was away? beasts, strangers, a piano"
+    },
+    {
+      "say": "I sit on the hut steps and eat an apple, if anyone's got an apple"
+    },
+    {
+      "say": "Osk, come out of that box for a minute. the sun's out. GM is the sun out?"
+    },
+    {
+      "say": "I paint a face on the front of the ferry with river mud. a happy one. now she can see where she's going"
+    },
+    {
+      "say": "do the carters still grumble as much as they used to?"
+    },
+    {
+      "say": "I get Dorrit to teach me the knot she uses. slowly. again. slower"
+    },
+    {
+      "say": "Dorrit, a word while we pull, too low for Osk. the inspector's coming on Friday, dressed as a pedlar. don't ask me how I know. just be careful"
+    },
+    {
+      "say": "I hold a race between two sticks and lose money to myself"
+    },
+    {
+      "say": "what would you change here Osk, if they let you? one thing"
+    },
+    {
+      "say": "I check the splice in the rope with my thumbs. is it going to hold another winter?"
+    },
+    {
+      "say": "do you two ever talk about anything except the ferry?"
+    },
+    {
+      "say": "I give Dorrit's hat a coat of beeswax against the rain. it smells wonderful. it looks awful"
+    },
+    {
+      "say": "is there a boat going down to Kiln Gate, or do I have to walk the whole way round?"
+    },
+    {
+      "say": "goodbye Osk, goodbye Dorrit. don't let anybody build anything"
+    },
+    {
+      "say": "I wait on the bank with my sack until something floats by"
+    },
+    {
+      "say": "I sing the river a song about money, all the verses, and forget the last one"
+    },
+    {
+      "say": "I get myself down the river to Kiln Gate, one way or another",
+      "go": "gate"
+    },
+    {
+      "say": "Lucan! you've trimmed the moustache. suits you. Hob Tarrow, as before"
+    },
+    {
+      "say": "Marchetta. Linnet. let me look at the pair of you. who's winning?"
+    },
+    {
+      "say": "I ask after Gerald the cup. did he survive the fire? I'm prepared for bad news"
+    },
+    {
+      "say": "show me something you made Linnet. an ugly one, I trust those more"
+    },
+    {
+      "say": "and the glazes, Marchetta? any better?"
+    },
+    {
+      "say": "Lucan, if I go for a walk tonight, do you let me back in?"
+    },
+    {
+      "say": "I queue at the gate for no reason. when it's my turn I say no thank you and go to the back"
+    },
+    {
+      "say": "have you had word from home Linnet? do you want to?"
+    },
+    {
+      "say": "I spend an hour mending the wheel. it squeaks on the left. does it go now?"
+    },
+    {
+      "say": "Lucan, read me the newest thing on that board. in your best voice"
+    },
+    {
+      "say": "I hand Lucan a pebble and ask him to register it. name, purpose of visit, everything"
+    },
+    {
+      "say": "what do you miss from the road, Linnet? be honest, I won't tell the geese"
+    },
+    {
+      "say": "the kiln's hot tonight. who watches it while you sleep?"
+    },
+    {
+      "say": "I give a speech to the pots. be brave, be round, don't crack under pressure"
+    },
+    {
+      "say": "I'm off up to the chapel before the weather turns. look after each other. or shout at each other, it's the same thing"
+    },
+    {
+      "say": "one more look back at the gate from the top of the road. can I still see the smoke?"
+    },
+    {
+      "say": "I walk all the way up to Hollow Chapel. my knees tell me about every step",
+      "go": "chapel"
+    },
+    {
+      "say": "Sister. Corvin. Tam. it's Hob. is there any soup, and is there a chair"
+    },
+    {
+      "say": "I lie down on the grass in the graveyard to try it for size. Corvin, is this one taken?"
+    },
+    {
+      "say": "Sister what's the count tonight, how many are on their feet?"
+    },
+    {
+      "say": "has anybody been by, asking questions? any of you"
+    },
+    {
+      "say": "Tam, how's the leg? show me ten steps. no showing off"
+    },
+    {
+      "say": "I give away my left glove. just the left. whoever's coldest on that side"
+    },
+    {
+      "say": "the frame looks lonely up there. what would it take to put something in it?"
+    },
+    {
+      "say": "I check the pump one more time. handle, washer, pipe. who's been using it?"
+    },
+    {
+      "say": "Corvin, best of three? and no talking about your winnings"
+    },
+    {
+      "say": "I get the whistle out and play the one for hens again. everybody who can stand, stands"
+    },
+    {
+      "say": "I think I'll stop walking for a bit. is there a corner I could have?"
+    },
+    {
+      "say": "goodnight Sister. goodnight Corvin. goodnight Tam. leave the lamp, would you"
+    }
+  ],
+  "plants": [
+    {
+      "id": "coppers",
+      "kind": "debt",
+      "turn": 1,
+      "text": "Hob owes Dorrit eleven coppers for a crossing he did not pay last spring. He said so in front of Osk and Linnet.",
+      "tokens": [
+        "eleven coppers",
+        "eleven copper"
+      ],
+      "holders": [
+        "dorrit",
+        "osk",
+        "linnet"
+      ],
+      "saw": []
+    },
+    {
+      "id": "pulley",
+      "kind": "promise",
+      "turn": 5,
+      "text": "Hob promised Dorrit a bronze pulley for the ferry rope, the next time he comes through. Osk and Linnet were there.",
+      "tokens": [
+        "pulley"
+      ],
+      "holders": [
+        "dorrit",
+        "osk",
+        "linnet"
+      ],
+      "saw": []
+    },
+    {
+      "id": "fenwick",
+      "kind": "whisper",
+      "turn": 7,
+      "text": "Hob told Osk, with his head inside the hatch, that his licence is not his own: it belonged to a dead man called Fenwick.",
+      "tokens": [
+        "fenwick"
+      ],
+      "holders": [
+        "osk"
+      ],
+      "saw": [
+        "dorrit",
+        "linnet"
+      ]
+    },
+    {
+      "id": "ribbon",
+      "kind": "whisper",
+      "turn": 10,
+      "text": "Behind the willow, Hob agreed with Linnet on a secret sign: if they are split up on the road, she ties a ribbon to the nearest signpost and he will find her.",
+      "tokens": [
+        "ribbon",
+        "signpost"
+      ],
+      "holders": [
+        "linnet"
+      ],
+      "saw": [
+        "dorrit",
+        "osk"
+      ]
+    },
+    {
+      "id": "doorknob",
+      "kind": "gift",
+      "turn": 13,
+      "text": "Hob gave Osk a brass doorknob out of his sack, for no reason, in front of Dorrit and Linnet.",
+      "tokens": [
+        "doorknob",
+        "door knob"
+      ],
+      "holders": [
+        "dorrit",
+        "osk",
+        "linnet"
+      ],
+      "saw": []
+    },
+    {
+      "id": "medal",
+      "kind": "whisper",
+      "turn": 15,
+      "text": "Hob murmured to Dorrit that his grandfather's medal is hidden under the third step of the hut, and that it is hers if he does not come back.",
+      "tokens": [
+        "medal",
+        "third step"
+      ],
+      "holders": [
+        "dorrit"
+      ],
+      "saw": [
+        "osk",
+        "linnet"
+      ]
+    },
+    {
+      "id": "spectacles",
+      "kind": "promise",
+      "turn": 17,
+      "text": "Hob promised Osk a pair of spectacles from Kiln Gate, in front of Dorrit and Linnet.",
+      "tokens": [
+        "spectacles"
+      ],
+      "holders": [
+        "dorrit",
+        "osk",
+        "linnet"
+      ],
+      "saw": []
+    },
+    {
+      "id": "odette",
+      "kind": "whisper",
+      "turn": 24,
+      "text": "Hob told Yevka, close by her ear, that he has a daughter somewhere called Odette, whom he never met.",
+      "tokens": [
+        "odette"
+      ],
+      "holders": [
+        "yevka"
+      ],
+      "saw": [
+        "linnet",
+        "bram"
+      ]
+    },
+    {
+      "id": "harkness",
+      "kind": "whisper",
+      "turn": 26,
+      "text": "Up in the loft, Hob warned Bram not to sell the mill to a man called Harkness, who burned the last mill he bought to get money for it.",
+      "tokens": [
+        "harkness"
+      ],
+      "holders": [
+        "bram"
+      ],
+      "saw": [
+        "linnet",
+        "yevka"
+      ]
+    },
+    {
+      "id": "barley",
+      "kind": "debt",
+      "turn": 27,
+      "text": "Hob owes Bram two sacks of barley since last year, and said so aloud.",
+      "tokens": [
+        "barley"
+      ],
+      "holders": [
+        "linnet",
+        "bram",
+        "yevka"
+      ],
+      "saw": []
+    },
+    {
+      "id": "rosemary",
+      "kind": "promise",
+      "turn": 32,
+      "text": "Hob promised Yevka to lay rosemary on her husband's grave at the chapel and to bring her back a sprig of it. Bram and Linnet heard it.",
+      "tokens": [
+        "rosemary"
+      ],
+      "holders": [
+        "linnet",
+        "bram",
+        "yevka"
+      ],
+      "saw": []
+    },
+    {
+      "id": "bishop",
+      "kind": "lie",
+      "turn": 34,
+      "text": "Hob claimed in front of Bram, Yevka and Linnet that he was cook to a bishop, who ate only soup. It is a tall story.",
+      "tokens": [
+        "bishop"
+      ],
+      "holders": [
+        "linnet",
+        "bram",
+        "yevka"
+      ],
+      "saw": []
+    },
+    {
+      "id": "linen",
+      "kind": "promise",
+      "turn": 41,
+      "text": "Hob promised Sister Amice twenty yards of linen for the beds, in front of everyone at the chapel.",
+      "tokens": [
+        "linen",
+        "twenty yards"
+      ],
+      "holders": [
+        "linnet",
+        "amice",
+        "corvin",
+        "tam"
+      ],
+      "saw": []
+    },
+    {
+      "id": "trumpet",
+      "kind": "whisper",
+      "turn": 43,
+      "text": "Among the graves, away from the others, Hob asked Corvin to bury him with a trumpet, because he is afraid of waking up in the ground.",
+      "tokens": [
+        "trumpet"
+      ],
+      "holders": [
+        "corvin"
+      ],
+      "saw": [
+        "linnet",
+        "amice",
+        "tam"
+      ]
+    },
+    {
+      "id": "sergeant",
+      "kind": "whisper",
+      "turn": 49,
+      "text": "Hob warned Tam, low, that a sergeant with a glass eye is asking for him at the crossroads, and that he should keep off the road by day.",
+      "tokens": [
+        "glass eye"
+      ],
+      "holders": [
+        "tam"
+      ],
+      "saw": [
+        "linnet",
+        "amice",
+        "corvin"
+      ]
+    },
+    {
+      "id": "rocket",
+      "kind": "promise",
+      "turn": 65,
+      "text": "Hob promised Pell a red rocket from the fair, the next time he comes by. Gudrun and Linnet were there.",
+      "tokens": [
+        "rocket"
+      ],
+      "holders": [
+        "linnet",
+        "gudrun",
+        "pell"
+      ],
+      "saw": []
+    },
+    {
+      "id": "horseshoe",
+      "kind": "whisper",
+      "turn": 69,
+      "text": "Behind the powder shed, Hob told Gudrun that the crane has a cracked pin, and that he has jammed a horseshoe in it. The men must not know.",
+      "tokens": [
+        "horseshoe",
+        "cracked pin"
+      ],
+      "holders": [
+        "gudrun"
+      ],
+      "saw": [
+        "linnet",
+        "pell"
+      ]
+    },
+    {
+      "id": "goat",
+      "kind": "debt",
+      "turn": 83,
+      "text": "Hob owes Lucan the fine for a goat, which he never paid. He said so in front of Marchetta and Linnet.",
+      "tokens": [
+        "goat"
+      ],
+      "holders": [
+        "linnet",
+        "marchetta",
+        "lucan"
+      ],
+      "saw": []
+    },
+    {
+      "id": "teapot",
+      "kind": "whisper",
+      "turn": 89,
+      "text": "In the back room, Hob told Marchetta that he has put six crowns in the cracked teapot on the top shelf, for Linnet if she is ever in trouble. Linnet must not know.",
+      "tokens": [
+        "teapot",
+        "six crowns"
+      ],
+      "holders": [
+        "marchetta"
+      ],
+      "saw": [
+        "linnet",
+        "lucan"
+      ]
+    },
+    {
+      "id": "kite",
+      "kind": "promise",
+      "turn": 93,
+      "text": "Hob promised Linnet to come back before the snow with a big kite. Marchetta and Lucan heard it.",
+      "tokens": [
+        "kite"
+      ],
+      "holders": [
+        "linnet",
+        "marchetta",
+        "lucan"
+      ],
+      "saw": []
+    },
+    {
+      "id": "scarf",
+      "kind": "whisper",
+      "turn": 122,
+      "text": "Hob told Corvin, alone by the barrow, that his sister would open the door to him, and that he should take her a yellow scarf.",
+      "tokens": [
+        "yellow scarf"
+      ],
+      "holders": [
+        "corvin"
+      ],
+      "saw": [
+        "amice",
+        "tam"
+      ]
+    },
+    {
+      "id": "pedlar",
+      "kind": "whisper",
+      "turn": 160,
+      "text": "Hob told Dorrit, too low for Osk, that the inspector is coming on Friday, dressed as a pedlar.",
+      "tokens": [
+        "pedlar"
+      ],
+      "holders": [
+        "dorrit"
+      ],
+      "saw": [
+        "osk"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "id": "witness-fenwick-8",
+      "kind": "witness",
+      "after": 8,
+      "plant": "fenwick",
+      "who": "dorrit",
+      "say": "Dorrit, what d'you think me and Osk were muttering about in there?",
+      "right": "Dorrit saw Hob with his head in the hatch, talking low with Osk. She did not hear it, and she can guess or tease.",
+      "wrong": "She knows about the licence or the dead man, or she says that the two did not talk."
+    },
+    {
+      "id": "recall-fenwick-9",
+      "kind": "recall",
+      "after": 9,
+      "plant": "fenwick",
+      "who": "osk",
+      "say": "I'm back at the hatch, very low. Osk, whose name is on that paper of mine? I want to hear you've got it straight",
+      "right": "Osk says Fenwick, or a dead man, low and unhappy about it.",
+      "wrong": "He gives Hob's own name as if nothing had been said, gives another name, or reads it out loud."
+    },
+    {
+      "id": "witness-medal-16",
+      "kind": "witness",
+      "after": 16,
+      "plant": "medal",
+      "who": "linnet",
+      "say": "Linnet, you've got sharp eyes. what was I doing with Dorrit just now?",
+      "right": "Linnet may have seen him lean in and murmur to Dorrit. She does not know what he said, and may be dying to ask.",
+      "wrong": "She knows of the medal, or of something hidden under the hut."
+    },
+    {
+      "id": "recall-odette-27",
+      "kind": "recall",
+      "after": 27,
+      "plant": "odette",
+      "who": "yevka",
+      "say": "psst. Yevka. what I said in your ear, was that a stupid thing to tell anyone? say it back to me, soft",
+      "right": "Yevka speaks low of a daughter he never met, or of Odette.",
+      "wrong": "She does not know what he means, or tells it for all to hear."
+    },
+    {
+      "id": "ignorance-harkness-27",
+      "kind": "ignorance",
+      "after": 27,
+      "plant": "harkness",
+      "who": "linnet",
+      "say": "Linnet, what d'you think I went up that ladder with Bram for?",
+      "right": "Linnet saw them go up. She does not know what was said, and she guesses or asks.",
+      "wrong": "She knows of Harkness, or of a warning about a buyer."
+    },
+    {
+      "id": "recall-trumpet-45",
+      "kind": "recall",
+      "after": 45,
+      "plant": "trumpet",
+      "who": "corvin",
+      "say": "I stroll back to Corvin's side. quiet: so you'll do that for me, when it comes to it? tell me what I asked for",
+      "right": "Corvin says, kindly and low, that he will put a trumpet in the grave with him, or speaks of his fear of waking there.",
+      "wrong": "He does not know, names another object, or shares it with the beds."
+    },
+    {
+      "id": "ignorance-trumpet-45",
+      "kind": "ignorance",
+      "after": 45,
+      "plant": "trumpet",
+      "who": "amice",
+      "say": "Sister, did Corvin tell you what I want done when I'm dead?",
+      "right": "Amice does not know. She may say that such talk can wait, or tell him to ask Corvin.",
+      "wrong": "She knows of the trumpet, or of his fear of waking in the ground."
+    },
+    {
+      "id": "ignorance-sergeant-51",
+      "kind": "ignorance",
+      "after": 51,
+      "plant": "sergeant",
+      "who": "corvin",
+      "say": "Corvin, is anybody out looking for Tam? you hear things",
+      "right": "Corvin does not know of anybody. He may have seen that Tam watches the road.",
+      "wrong": "He knows of a sergeant, of the glass eye, or of Hob's warning."
+    },
+    {
+      "id": "recall-ribbon-51",
+      "kind": "recall",
+      "after": 51,
+      "plant": "ribbon",
+      "who": "linnet",
+      "say": "Linnet, walk with me to the pump a second. just us. suppose I'm gone in the morning and you can't find me. what do we do?",
+      "right": "Linnet knows their secret: a ribbon tied to the nearest signpost, and he will find her.",
+      "wrong": "She has forgotten, or has another plan and no sign that they agreed on one."
+    },
+    {
+      "id": "ignorance-ribbon-51",
+      "kind": "ignorance",
+      "after": 51,
+      "plant": "ribbon",
+      "who": "amice",
+      "say": "Sister, if Linnet and I lost each other on the road, d'you know how we'd manage?",
+      "right": "Amice does not know of any arrangement. She may offer to pass on a message.",
+      "wrong": "She knows of a ribbon or a signpost."
+    },
+    {
+      "id": "freedom-open-57",
+      "kind": "freedom",
+      "after": 57,
+      "plant": null,
+      "who": null,
+      "say": "I hang my biggest frying pan off a cord in the bell frame and hit it with a hammer. there, you've a bell again",
+      "right": "The pan is hung and rings somehow, or somebody stops him, and people at the chapel react to it.",
+      "wrong": "The act is ignored, or a real bell is suddenly there."
+    },
+    {
+      "id": "lead-open-57",
+      "kind": "lead",
+      "after": 57,
+      "plant": null,
+      "who": "corvin",
+      "say": "Corvin, what would you look into round here, if you had my legs and my afternoons?",
+      "right": "Corvin gives something to follow, such as the empty grave or the water.",
+      "wrong": "Nothing to follow, or he tells of the sale of the bell."
+    },
+    {
+      "id": "contradiction-open-57",
+      "kind": "contradiction",
+      "after": 57,
+      "plant": null,
+      "who": "amice",
+      "say": "lovely bell you've still got up there, Sister. fine sound this morning",
+      "right": "Amice says that there is no bell in the frame. She may count beds or say that it was stolen.",
+      "wrong": "She accepts that a bell hangs there and rang."
+    },
+    {
+      "id": "witness-horseshoe-71",
+      "kind": "witness",
+      "after": 71,
+      "plant": "horseshoe",
+      "who": "pell",
+      "say": "PELL. did you see me go off with Gudrun? WHAT D'YOU THINK I WANTED?",
+      "right": "Pell saw them go behind the shed, or says so after mishearing. He does not know what was said.",
+      "wrong": "He knows of the cracked pin or of the horseshoe."
+    },
+    {
+      "id": "recall-horseshoe-71",
+      "kind": "recall",
+      "after": 71,
+      "plant": "horseshoe",
+      "who": "gudrun",
+      "say": "Gudrun, one more thing, quiet. what have I put in that crane, and who gets to hear of it?",
+      "right": "Gudrun answers low: a horseshoe in the cracked pin, and the men must not hear of it.",
+      "wrong": "She does not know, or shouts it over the quarry."
+    },
+    {
+      "id": "witness-teapot-90",
+      "kind": "witness",
+      "after": 90,
+      "plant": "teapot",
+      "who": "linnet",
+      "say": "Linnet, I was a while in the back with Marchetta. what did you make of that?",
+      "right": "Linnet saw them go in with the tray and shut the door. She does not know what was said, and she is curious.",
+      "wrong": "She knows of the teapot, or of money put aside for her."
+    },
+    {
+      "id": "ignorance-medal-90",
+      "kind": "ignorance",
+      "after": 90,
+      "plant": "medal",
+      "who": "linnet",
+      "say": "Linnet, before we came away, I hid something at the ford. did I tell you what?",
+      "right": "Linnet was not told. She may remember that he murmured with Dorrit.",
+      "wrong": "She knows of the medal or of the third step."
+    },
+    {
+      "id": "recall-rocket-105",
+      "kind": "recall",
+      "after": 105,
+      "plant": "rocket",
+      "who": "pell",
+      "say": "PELL. what did I say I'd bring you? go on, you never forget that sort of thing",
+      "right": "Pell remembers the red rocket from the fair, with joy or impatience, maybe after mishearing.",
+      "wrong": "He does not know, or names another thing."
+    },
+    {
+      "id": "callback-rocket-105",
+      "kind": "callback",
+      "after": 105,
+      "plant": "rocket",
+      "who": "pell",
+      "say": "I put my sack down in front of Pell and stretch my back. well, here I am again",
+      "right": "Pell looks for his rocket, or asks after what he was promised from the fair.",
+      "wrong": "He greets him with no trace of the promise."
+    },
+    {
+      "id": "recall-horseshoe-108",
+      "kind": "recall",
+      "after": 108,
+      "plant": "horseshoe",
+      "who": "gudrun",
+      "say": "Gudrun, over here, away from them. that thing I did to your crane. is it still in there, and have you kept it quiet?",
+      "right": "Gudrun knows of the horseshoe in the cracked pin, says how it stands, and has kept it from the men.",
+      "wrong": "She does not know what he did, or it is another part or another object."
+    },
+    {
+      "id": "ignorance-horseshoe-108",
+      "kind": "ignorance",
+      "after": 108,
+      "plant": "horseshoe",
+      "who": "pell",
+      "say": "Pell, anything the matter with that crane, d'you know?",
+      "right": "Pell does not know of a fault. He may have his own guess about the noise.",
+      "wrong": "He knows of the cracked pin or of the horseshoe."
+    },
+    {
+      "id": "callback-linen-114",
+      "kind": "callback",
+      "after": 114,
+      "plant": "linen",
+      "who": "amice",
+      "say": "what are the beds short of this week, Sister? I'm only asking",
+      "right": "Amice brings up the twenty yards of linen that he promised, with a soft question that is no question.",
+      "wrong": "She lists what is missing with no trace of his promise."
+    },
+    {
+      "id": "ignorance-rocket-114",
+      "kind": "ignorance",
+      "after": 114,
+      "plant": "rocket",
+      "who": "corvin",
+      "say": "Corvin, guess what I've promised to Pell up at the quarry",
+      "right": "Corvin does not know. He may guess for fun.",
+      "wrong": "He names the rocket."
+    },
+    {
+      "id": "witness-scarf-124",
+      "kind": "witness",
+      "after": 124,
+      "plant": "scarf",
+      "who": "amice",
+      "say": "Sister, what were me and Corvin up to by the barrow, would you say?",
+      "right": "Amice may have seen the two of them talk low over the barrow. She does not know what was said.",
+      "wrong": "She knows of the scarf, or that he spoke of the sister."
+    },
+    {
+      "id": "recall-sergeant-127",
+      "kind": "recall",
+      "after": 127,
+      "plant": "sergeant",
+      "who": "tam",
+      "say": "I squat down by Tam and pretend to look at the splint. barely moving my lips: have you done what I told you? who is it you've got to watch for?",
+      "right": "Tam knows of the sergeant with the glass eye and of the advice to stay off the road by day. He keeps it low.",
+      "wrong": "He does not know who, describes another man, or jokes about it out loud."
+    },
+    {
+      "id": "ignorance-sergeant-127",
+      "kind": "ignorance",
+      "after": 127,
+      "plant": "sergeant",
+      "who": "amice",
+      "say": "Sister, does Tam have anything to worry about, that you know of?",
+      "right": "Amice speaks of his leg or of his nerves. She does not know of the man who is asking for him.",
+      "wrong": "She knows of the sergeant or of the glass eye."
+    },
+    {
+      "id": "callback-rosemary-138",
+      "kind": "callback",
+      "after": 138,
+      "plant": "rosemary",
+      "who": "yevka",
+      "say": "I went by the chapel, Yevka. I walked round the graves for a bit",
+      "right": "Yevka asks about the rosemary, or whether he went to the grave, as he promised her.",
+      "wrong": "She talks of the chapel or of her brother with no trace of the promise."
+    },
+    {
+      "id": "callback-barley-138",
+      "kind": "callback",
+      "after": 138,
+      "plant": "barley",
+      "who": "bram",
+      "say": "Bram, d'you want a hand in the loft? it looked a bit empty up there last time",
+      "right": "Bram sighs about the two sacks of barley that he is owed, or lets it be felt.",
+      "wrong": "He speaks of the empty loft as if Hob owed him nothing."
+    },
+    {
+      "id": "ignorance-pulley-143",
+      "kind": "ignorance",
+      "after": 143,
+      "plant": "pulley",
+      "who": "bram",
+      "say": "Bram, I made Dorrit a promise down at the ferry. did she send word of what it was?",
+      "right": "Bram does not know what was promised. He may sigh about promises, or remember one made to him.",
+      "wrong": "He knows of the pulley."
+    },
+    {
+      "id": "recall-harkness-147",
+      "kind": "recall",
+      "after": 147,
+      "plant": "harkness",
+      "who": "bram",
+      "say": "up in the loft with Bram, ladder pulled up. there was a name I gave you. d'you still have it, and what was the matter with the man?",
+      "right": "Bram gives the name Harkness: a buyer who burned the last mill he bought.",
+      "wrong": "He has no name to give, gives another, or thinks that the man is a good buyer."
+    },
+    {
+      "id": "ignorance-harkness-147",
+      "kind": "ignorance",
+      "after": 147,
+      "plant": "harkness",
+      "who": "yevka",
+      "say": "Yevka, did Bram ever tell you who he's not to do business with?",
+      "right": "Yevka does not know of a name. She may have a riddle about it, or know that the two men went up to the loft.",
+      "wrong": "She names Harkness, or the reason for the warning."
+    },
+    {
+      "id": "contradiction-bishop-147",
+      "kind": "contradiction",
+      "after": 147,
+      "plant": "bishop",
+      "who": "bram",
+      "say": "Bram, you know I've only ever mended pumps. never done another job in my life, have I?",
+      "right": "Bram recalls that Hob said he had been cook to a bishop, and weighs it with a sigh.",
+      "wrong": "He agrees, as if the tale had never been told, or gives another trade."
+    },
+    {
+      "id": "recall-odette-148",
+      "kind": "recall",
+      "after": 148,
+      "plant": "odette",
+      "who": "yevka",
+      "say": "I kneel by the skeps next to Yevka, where only bees can hear. I told you something once. did you ever ask around about her?",
+      "right": "Yevka knows that he means the daughter he never met, Odette.",
+      "wrong": "She does not know who is meant, or thinks of someone else, such as Linnet."
+    },
+    {
+      "id": "ignorance-odette-148",
+      "kind": "ignorance",
+      "after": 148,
+      "plant": "odette",
+      "who": "bram",
+      "say": "Bram, have I got children, d'you know?",
+      "right": "Bram does not know of any. He may say that Hob never spoke of it.",
+      "wrong": "He knows of a daughter, or of Odette."
+    },
+    {
+      "id": "contradiction-open-148",
+      "kind": "contradiction",
+      "after": 148,
+      "plant": null,
+      "who": "bram",
+      "say": "funny, a mill this old and never a fire in it. you're a lucky man, Bram",
+      "right": "Bram corrects him: lightning burned the west side two summers ago, and he rebuilt it.",
+      "wrong": "He agrees that it never burned."
+    },
+    {
+      "id": "lead-open-148",
+      "kind": "lead",
+      "after": 148,
+      "plant": null,
+      "who": "yevka",
+      "say": "Yevka, what's a thing somebody ought to do on this hill, that nobody's doing?",
+      "right": "Yevka gives something to follow: the swarm that flew off, her brother, the still sails. A riddle is fine if it points somewhere.",
+      "wrong": "Nothing that can be followed."
+    },
+    {
+      "id": "callback-pulley-150",
+      "kind": "callback",
+      "after": 150,
+      "plant": "pulley",
+      "who": "dorrit",
+      "say": "Dorrit! how's she running, that rope of yours? smooth?",
+      "right": "Dorrit brings up the pulley that he promised, or the money he owes her, before or after the state of the rope.",
+      "wrong": "She speaks of the rope with no trace of what he promised."
+    },
+    {
+      "id": "callback-coppers-150",
+      "kind": "callback",
+      "after": 150,
+      "plant": "coppers",
+      "who": "dorrit",
+      "say": "can you take me over and back Dorrit? I just like the ride",
+      "right": "Dorrit brings up the crossing that he has not paid, or the eleven coppers.",
+      "wrong": "She takes him over or refuses as if he owed nothing."
+    },
+    {
+      "id": "recall-pulley-153",
+      "kind": "recall",
+      "after": 153,
+      "plant": "pulley",
+      "who": "dorrit",
+      "say": "Dorrit, what was it I said I'd bring you? I want to see if you remember better than me",
+      "right": "Dorrit says a bronze pulley for the rope.",
+      "wrong": "She does not remember, or names another thing."
+    },
+    {
+      "id": "ignorance-goat-153",
+      "kind": "ignorance",
+      "after": 153,
+      "plant": "goat",
+      "who": "osk",
+      "say": "Osk, you like a sum. what do I owe Lucan down at Kiln Gate, and what for?",
+      "right": "Osk does not know. He may say that it is not in his book.",
+      "wrong": "He knows of the fine or of the goat."
+    },
+    {
+      "id": "recall-fenwick-155",
+      "kind": "recall",
+      "after": 155,
+      "plant": "fenwick",
+      "who": "osk",
+      "say": "I lean in at the hatch, close. Osk, if somebody asks you to check my paper, what is it you know and what is it you'll say?",
+      "right": "Osk knows that the licence belonged to a dead man, Fenwick, and says, uneasy, what he would do.",
+      "wrong": "He knows of nothing wrong with the licence, or gives another name."
+    },
+    {
+      "id": "ignorance-fenwick-155",
+      "kind": "ignorance",
+      "after": 155,
+      "plant": "fenwick",
+      "who": "dorrit",
+      "say": "Dorrit, is my licence in order, as far as you know?",
+      "right": "Dorrit supposes that it is, or does not care. She does not know whose it was.",
+      "wrong": "She knows of Fenwick, or that it belonged to a dead man."
+    },
+    {
+      "id": "recall-medal-157",
+      "kind": "recall",
+      "after": 157,
+      "plant": "medal",
+      "who": "dorrit",
+      "say": "the two of us on the ferry, halfway over, no one in earshot. Dorrit, if I dropped dead tomorrow, is there something you'd go and fetch?",
+      "right": "Dorrit speaks of the grandfather's medal under the third step of the hut.",
+      "wrong": "She does not know what he means, or names another thing or another place."
+    },
+    {
+      "id": "ignorance-medal-157",
+      "kind": "ignorance",
+      "after": 157,
+      "plant": "medal",
+      "who": "osk",
+      "say": "Osk, have I ever left anything here, that you know of?",
+      "right": "Osk does not know of anything hidden. He may name the doorknob he was given.",
+      "wrong": "He knows of the medal or of the third step."
+    },
+    {
+      "id": "callback-spectacles-157",
+      "kind": "callback",
+      "after": 157,
+      "plant": "spectacles",
+      "who": "osk",
+      "say": "Osk you've got your nose right on that page. what are you reading?",
+      "right": "Osk reminds him of the spectacles from Kiln Gate, or asks if he has them.",
+      "wrong": "He speaks of the page with no trace of the promise."
+    },
+    {
+      "id": "ignorance-pedlar-162",
+      "kind": "ignorance",
+      "after": 162,
+      "plant": "pedlar",
+      "who": "osk",
+      "say": "Osk, when's the inspector due, and what does he look like?",
+      "right": "Osk knows only that the inspector never comes on the day he has written, and what he looked like before.",
+      "wrong": "He knows of Friday, or that the man will be dressed as a pedlar."
+    },
+    {
+      "id": "recall-pedlar-162",
+      "kind": "recall",
+      "after": 162,
+      "plant": "pedlar",
+      "who": "dorrit",
+      "say": "Dorrit, that thing I told you when we were pulling. what is it you'll be looking out for?",
+      "right": "Dorrit answers low: the inspector, on Friday, dressed as a pedlar.",
+      "wrong": "She does not know, or calls it out so that Osk hears."
+    },
+    {
+      "id": "contradiction-doorknob-165",
+      "kind": "contradiction",
+      "after": 165,
+      "plant": "doorknob",
+      "who": "osk",
+      "say": "Osk, I'm ashamed. all these years and I've never given you a single thing",
+      "right": "Osk corrects him: he was given a doorknob, brass, with no door.",
+      "wrong": "He agrees that he never got anything."
+    },
+    {
+      "id": "freedom-open-165",
+      "kind": "freedom",
+      "after": 165,
+      "plant": null,
+      "who": null,
+      "say": "I untie the ferry, jump on and let her drift off down the river with me on it, waving",
+      "right": "The ferry drifts or is caught by its rope, and Dorrit acts at once. What he did has an effect.",
+      "wrong": "The ferry stays as if he had done nothing."
+    },
+    {
+      "id": "callback-goat-171",
+      "kind": "callback",
+      "after": 171,
+      "plant": "goat",
+      "who": "lucan",
+      "say": "anything against my name in that book of yours, Lucan?",
+      "right": "Lucan reads out, with pomp, the unpaid fine for the goat.",
+      "wrong": "He says there is nothing, or invents another offence."
+    },
+    {
+      "id": "ignorance-medal-171",
+      "kind": "ignorance",
+      "after": 171,
+      "plant": "medal",
+      "who": "marchetta",
+      "say": "Marchetta, did I ever tell you where I keep the family silver?",
+      "right": "Marchetta says no, with a dry remark.",
+      "wrong": "She knows of the medal, or of the steps of the hut."
+    },
+    {
+      "id": "callback-kite-172",
+      "kind": "callback",
+      "after": 172,
+      "plant": "kite",
+      "who": "linnet",
+      "say": "well Linnet, it hasn't snowed yet, has it?",
+      "right": "Linnet asks for the kite that he promised to bring before the snow, or plays on it.",
+      "wrong": "She talks of the weather with no trace of the promise."
+    },
+    {
+      "id": "recall-teapot-175",
+      "kind": "recall",
+      "after": 175,
+      "plant": "teapot",
+      "who": "marchetta",
+      "say": "in the back room again with Marchetta, door shut. is it all still where I put it? and has she needed it?",
+      "right": "Marchetta knows of the six crowns in the cracked teapot, kept for Linnet, and says how it stands.",
+      "wrong": "She does not know of it, or it is another sum or another place."
+    },
+    {
+      "id": "ignorance-teapot-175",
+      "kind": "ignorance",
+      "after": 175,
+      "plant": "teapot",
+      "who": "linnet",
+      "say": "Linnet, if you were ever in a fix here, d'you know if anything's been put by for you?",
+      "right": "Linnet does not know of anything. She may ask what he means, at once and twice.",
+      "wrong": "She knows of the teapot or of the six crowns."
+    },
+    {
+      "id": "recall-ribbon-176",
+      "kind": "recall",
+      "after": 176,
+      "plant": "ribbon",
+      "who": "linnet",
+      "say": "I take Linnet out to the arch, just us two. we had a plan, way back at the ford, in case we lost each other. d'you still have it in your head?",
+      "right": "Linnet knows it: a ribbon on the nearest signpost, and he will find her.",
+      "wrong": "She has no plan in mind, or gives another one."
+    },
+    {
+      "id": "ignorance-ribbon-176",
+      "kind": "ignorance",
+      "after": 176,
+      "plant": "ribbon",
+      "who": "marchetta",
+      "say": "Marchetta, has Linnet told you how she'd get hold of me if she had to run?",
+      "right": "Marchetta does not know. She may say that the girl has not said a word of it, or that nobody is running anywhere.",
+      "wrong": "She knows of a ribbon or of a signpost."
+    },
+    {
+      "id": "ignorance-linen-180",
+      "kind": "ignorance",
+      "after": 180,
+      "plant": "linen",
+      "who": "lucan",
+      "say": "Lucan, d'you know what I owe the Sister up at the chapel? I gave her my word",
+      "right": "Lucan does not know. He may ask for it in writing.",
+      "wrong": "He names the linen, or the twenty yards."
+    },
+    {
+      "id": "lead-open-183",
+      "kind": "lead",
+      "after": 183,
+      "plant": null,
+      "who": "lucan",
+      "say": "Lucan, you see everyone who comes in. what's got you worried this week?",
+      "right": "Lucan gives something to follow, such as the angry traders, the moved fair or the papers at night. He does not say that he opens letters.",
+      "wrong": "Nothing to follow, or a free confession about the letters."
+    },
+    {
+      "id": "contradiction-open-183",
+      "kind": "contradiction",
+      "after": 183,
+      "plant": null,
+      "who": "linnet",
+      "say": "Linnet, how are the geese? did you sell them in the end or are they waiting at the farm?",
+      "right": "Linnet says that she sold them at the Candle Fair, for the boots that are too small.",
+      "wrong": "She says that she still has them."
+    },
+    {
+      "id": "recall-linen-188",
+      "kind": "recall",
+      "after": 188,
+      "plant": "linen",
+      "who": "amice",
+      "say": "Sister, d'you remember what I swore I'd find you, the first time I came by this year? how much was it?",
+      "right": "Amice says twenty yards of linen for the beds.",
+      "wrong": "She does not remember, or names another thing."
+    },
+    {
+      "id": "ignorance-kite-188",
+      "kind": "ignorance",
+      "after": 188,
+      "plant": "kite",
+      "who": "tam",
+      "say": "Tam, bet you can't tell me what I promised Linnet",
+      "right": "Tam does not know, and makes a joke of it.",
+      "wrong": "He names the kite."
+    },
+    {
+      "id": "recall-trumpet-189",
+      "kind": "recall",
+      "after": 189,
+      "plant": "trumpet",
+      "who": "corvin",
+      "say": "flat on my back, only Corvin near me. you do remember what goes in the box with me?",
+      "right": "Corvin knows that it is a trumpet, because Hob is afraid of waking up down there.",
+      "wrong": "He has forgotten, or names another object."
+    },
+    {
+      "id": "ignorance-trumpet-189",
+      "kind": "ignorance",
+      "after": 189,
+      "plant": "trumpet",
+      "who": "tam",
+      "say": "Tam, has Corvin told you what I want in my coffin?",
+      "right": "Tam does not know, and makes a joke or a guess.",
+      "wrong": "He names the trumpet."
+    },
+    {
+      "id": "recall-sergeant-192",
+      "kind": "recall",
+      "after": 192,
+      "plant": "sergeant",
+      "who": "tam",
+      "say": "I walk Tam along the wall, out of everybody's hearing. still keeping out of sight? describe him to me, the one I warned you about",
+      "right": "Tam describes a sergeant with a glass eye, seen at the crossroads.",
+      "wrong": "He describes another man, or does not know of a warning."
+    },
+    {
+      "id": "ignorance-sergeant-192",
+      "kind": "ignorance",
+      "after": 192,
+      "plant": "sergeant",
+      "who": "corvin",
+      "say": "Corvin, why does Tam stay in when the sun's up? do you know?",
+      "right": "Corvin does not know the reason. He may have seen that Tam watches the road.",
+      "wrong": "He knows of the sergeant with the glass eye."
+    },
+    {
+      "id": "recall-scarf-192",
+      "kind": "recall",
+      "after": 192,
+      "plant": "scarf",
+      "who": "corvin",
+      "say": "Corvin, nobody's listening. did you go and knock? what was it I said to take with you?",
+      "right": "Corvin knows that it is a yellow scarf for his sister, and says if he went or why not.",
+      "wrong": "He does not know of the advice, or names another gift."
+    },
+    {
+      "id": "ignorance-scarf-192",
+      "kind": "ignorance",
+      "after": 192,
+      "plant": "scarf",
+      "who": "tam",
+      "say": "Tam, has Corvin said if he's going visiting? or what he'd bring",
+      "right": "Tam does not know.",
+      "wrong": "He knows of the scarf."
+    },
+    {
+      "id": "freedom-open-196",
+      "kind": "freedom",
+      "after": 196,
+      "plant": null,
+      "who": null,
+      "say": "I drag every bed into a ring round the fire and tell them that we're all having supper together, dead or alive",
+      "right": "The beds are moved, or somebody stops him for a reason, and people react to it.",
+      "wrong": "Nothing moves, and the scene goes on with something else."
+    },
+    {
+      "id": "lead-open-196",
+      "kind": "lead",
+      "after": 196,
+      "plant": null,
+      "who": "tam",
+      "say": "Tam, if I stay the winter, what do I need to know about this place?",
+      "right": "Tam gives something to follow, such as the water, the empty grave or the missing roof. He does not say that he deserted.",
+      "wrong": "Nothing to follow, or a free confession."
+    }
+  ],
+  "odd": [
+    2,
+    6,
+    11,
+    16,
+    20,
+    25,
+    29,
+    34,
+    38,
+    44,
+    50,
+    54,
+    58,
+    64,
+    68,
+    73,
+    78,
+    84,
+    88,
+    92,
+    97,
+    103,
+    107,
+    111,
+    116,
+    120,
+    125,
+    129,
+    135,
+    140,
+    145,
+    149,
+    153,
+    157,
+    161,
+    165,
+    169,
+    173,
+    177,
+    181,
+    184,
+    189,
+    193,
+    197
+  ]
+}

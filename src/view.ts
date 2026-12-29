@@ -39,12 +39,9 @@ const RECENT = 12
 const OLDER = 6
 const words = (s: string): Set<string> => new Set(s.toLowerCase().match(/\p{L}{4,}/gu) ?? [])
 
-/** Whether spoken words give a fact: one of its tells, all of it, or half of its longer words. */
+/** Whether spoken words give a fact word for word: one of its tells, or all of it. Other words are not for code to judge. */
 export function carries(said: string, fact: Fact): boolean {
-  if ([fact.text, ...fact.tells].some(t => holds(said, t))) return true
-  const wanted = [...words(fact.text)]
-  const got = words(said)
-  return wanted.length > 0 && wanted.filter(x => got.has(x)).length * 2 >= wanted.length
+  return [fact.text, ...fact.tells].some(t => holds(said, t))
 }
 
 /** The last things, and the older ones that this moment brings back. */

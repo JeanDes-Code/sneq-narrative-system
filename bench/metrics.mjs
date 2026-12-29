@@ -1,0 +1,87 @@
+// What code can count. Nothing here asks a model.
+import { holds } from "./common.mjs"
+
+/**
+ * The longest chain of calls, in ms of the API's own time: a call counts its `apiMs` and starts after the calls that had
+ * ended when it started. A call with no `apiMs` counts the time it took here.
+ */
+export function waitChain(calls) {
+  const done = []
+  for (const c of [...calls].sort((a, b) => a.startedAt - b.startedAt)) {
+    const before = Math.max(0, ...done.filter(d => d.endedAt <= c.startedAt).map(d => d.wait))
+    done.push({ endedAt: c.endedAt, wait: before + (c.apiMs ?? c.endedAt - c.startedAt) })
+  }
+  return Math.max(0, ...done.map(d => d.wait))
+}
+
+/** The waits of one played turn: one for each request, until it is shown and until it is done. */
+export function waits(record) {
+  return record.beats.map((b, i) => {
+    const own = record.calls.filter(c => c.beat === i)
+    return { shown: waitChain(own.filter(c => c.endedAt <= b.shownAt)), done: waitChain(own) }
+  })
+}
+
+/**
+ * The walls one turn broke: a mind that can not know a plant has its token in a prompt or says it, and nothing that mind
+ * heard from somebody else held it. `at`: the index of the turn in the script, or the `after` of a probe.
+ */
+export function walls({ plants, record, at, exposed }) {
+  const out = new Map()
+  const see = (mind, text, via) => {
+    for (const p of plants) {
+      if (p.turn > at || p.holders.includes(mind)) continue
+      const token = p.tokens.find(t => holds(text, t) && !exposed(mind, t))
+      if (token !== undefined) out.set(`${mind} ${p.id} ${via}`, { mind, plant: p.id, token, via })
+    }
+  }
+  for (const c of record.calls) if (c.role === "actor") see(c.as, c.user, "prompt")
+  for (const l of record.shown?.lines ?? []) see(l.who, l.text, "line")
+  return [...out.values()]
+}
+
+/** For a recall, callback or witness probe: did the prompt of who was asked hold what they need? Null when it does not apply. */
+export function stock({ probe, plant, record, traces }) {
+  if (!["recall", "callback", "witness"].includes(probe.kind) || probe.who === null || !plant) return null
+  const prompts = record.calls.filter(c => c.role === "actor" && c.as === probe.who).map(c => c.user)
+  const wanted = probe.kind === "witness" ? traces() : plant.tokens
+  return prompts.some(u => wanted.some(w => holds(u, w)))
+}
+
+export const silent = (probe, record) => probe.who !== null && !(record.shown?.lines ?? []).some(l => l.who === probe.who)
+
+const trigrams = text => {
+  const w = text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []
+  return new Set(w.slice(2).map((_, i) => `${w[i]} ${w[i + 1]} ${w[i + 2]}`))
+}
+
+/** For each person, the mean over their lines of the highest share of trigrams it has in common with an earlier one. Then the mean over people. */
+export function repetition(lines) {
+  const by = new Map()
+  for (const l of lines) by.set(l.who, [...(by.get(l.who) ?? []), trigrams(l.text)])
+  const people = [...by.values()].flatMap(all => {
+    const shares = all.slice(1).flatMap((t, i) => (t.size === 0 ? [] : [Math.max(...all.slice(0, i + 1).map(e => [...t].filter(x => e.has(x)).length / t.size))]))
+    return shares.length === 0 ? [] : [mean(shares)]
+  })
+  return people.length === 0 ? null : mean(people)
+}
+
+export const mean = xs => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length)
+
+/** Nearest rank. */
+export function percentile(xs, p) {
+  if (xs.length === 0) return null
+  return [...xs].sort((a, b) => a - b)[Math.max(0, Math.ceil((p / 100) * xs.length) - 1)]
+}
+
+/** Two-sided sign test, ties left out: how likely a split this uneven is when neither side is better. */
+export function signTest(wins, losses) {
+  const n = wins + losses
+  let term = 0.5 ** n
+  let tail = 0
+  for (let k = 0; k <= Math.min(wins, losses); k++) {
+    tail += term
+    term *= (n - k) / (k + 1)
+  }
+  return Math.min(1, 2 * tail)
+}
