@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { HERO, knows } from "../src/world.js"
-import { line, plan, quay, table } from "./helpers.js"
+import { Table } from "../src/table.js"
+import { found, HERO, knows, type Pending } from "../src/world.js"
+import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const cue = (who: string) => ({ who, does: "answers" as const, gives: [] })
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
@@ -104,5 +105,31 @@ describe("leaving", () => {
     await t.say("Come along.")
     await t.say("I go to the inn.")
     expect(["hero", "corl", "maud", "ysolde"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "corl"])
+  })
+})
+
+describe("a check left behind", () => {
+  const go = (more = {}) => plan({ seen: "The stranger leaves.", travel: { to: "inn", somewhereNew: null, then: null }, ...more })
+  it("is gone after a journey", async () => {
+    const { table: t } = table({ director: [plan({ check: check() }), go()] })
+    await t.say("I lean on him.")
+    const beat = await t.say("I go to the inn.")
+    expect(beat.pending).toBeNull()
+    expect(t.world.pending).toBeNull()
+    await expect(t.roll()).rejects.toThrow("no check is open")
+  })
+  it("stays when the person it is on comes along", async () => {
+    const { table: t } = table({ director: [plan({ moves: [{ who: "corl", to: null, follows: true }] }), plan({ check: check() }), go()] })
+    await t.say("Come along.")
+    await t.say("I lean on him.")
+    expect((await t.say("I go to the inn.")).pending).not.toBeNull()
+  })
+  it("is gone when it was on a thing left behind, and stays on a thing at the new place", async () => {
+    for (const [on, kept] of [["quay.crates", false], ["inn.bar", true]] as const) {
+      const world = found(quay())
+      world.pending = { kind: "check", ...check({ on, wins: [] }), stakes: { won: "Yes.", lost: "No.", cost: "", boon: "" }, seenBy: null } as Pending
+      const t = Table.over(world, { seats: script({ director: [go()] }).provider })
+      expect((await t.say("I go to the inn.")).pending === null).toBe(!kept)
+    }
   })
 })

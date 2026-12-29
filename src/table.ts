@@ -10,7 +10,7 @@ import { directorJob } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { hiddenFacts, plainLeaks, wardenJob } from "./agents/warden.js"
-import { learned, unseen, vet, withIds } from "./plan.js"
+import { learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
 import {
@@ -400,6 +400,8 @@ export class Table {
     const left = settle(d, bad)
     if (plan.travel !== null) {
       await this.#travel(d, plan.travel)
+      // A check stays with what it is on. Left behind, there is nothing to roll.
+      if (w.pending?.kind === "check" && !spotsHere(w).includes(w.pending.on)) d.put({ k: "pending", pending: null })
       const there = then === null || bad.includes(then) ? null : then
       const met = present(w).map(p => p.id)
       signs.push(...dueHere(w))
