@@ -242,21 +242,48 @@ export function inTheirWords(w: World, mind: Id, text: string): string {
   }, text)
 }
 
+const CONFIDENCE = "[in confidence, out of the others' hearing] "
+
+// The line kept for those who stood by, of each turn that has one. Read once, then only what was added.
+const aparts = new WeakMap<Entry[], { read: number; of: Map<number, Entry> }>()
+function apartOf(w: World, turn: number): Entry | undefined {
+  let index = aparts.get(w.entries)
+  if (index === undefined) aparts.set(w.entries, index = { read: 0, of: new Map() })
+  for (; index.read < w.entries.length; index.read++) {
+    const e = w.entries[index.read]!
+    if (e.apart) index.of.set(e.turn, e)
+  }
+  return index.of.get(turn)
+}
+
+/** The mark of what passed out of the hearing of somebody who was there, else "". The line kept for them tells which. */
+function confided(w: World, e: Entry): string {
+  const apart = apartOf(w, e.turn)
+  return apart !== undefined && !e.apart && e.place === apart.place && !e.heard.some(h => apart.heard.includes(h)) ? CONFIDENCE : ""
+}
+
+/** A fact noted in a turn that this mind had in confidence. */
+export function confidedFact(w: World, mind: Id, fact: Fact): string {
+  const turn = notedIn(fact)
+  const apart = turn === null ? undefined : apartOf(w, turn)
+  return apart === undefined || apart.heard.includes(mind) ? "" : CONFIDENCE
+}
+
 export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
   // What was seen from too far to hear is told to whoever saw it as their own. A faction only has it from them.
   if (e.apart && w.factions[mind] === undefined) return `${when}You saw this yourself, from out of earshot: ${e.text}`
   // An act is written with "the stranger" in it.
-  if (e.kind !== "said" || e.by === null) return `${when}${e.text}`
+  if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.text}`
   const who = called(w, mind, e.by)
-  return `${when}${who === "you" ? "You said" : `${who.charAt(0).toUpperCase()}${who.slice(1)} said`}: "${e.text}"${e.lie && e.by === mind ? " (you lied)" : ""}`
+  return `${confided(w, e)}${when}${who === "you" ? "You said" : `${who.charAt(0).toUpperCase()}${who.slice(1)} said`}: "${e.text}"${e.lie && e.by === mind ? " (you lied)" : ""}`
 }
 
 /** The same line for the director, who knows everybody by id and every lie for what it is. */
 export function memoryLineFor(w: World, e: Entry): string {
-  if (e.kind === "did") return `${w.hero.name}: ${e.text}`
-  return e.kind === "seen" || e.by === null ? e.text : `${e.by === HERO ? w.hero.name : e.by}: "${e.text}"${e.lie ? " (a lie)" : ""}`
+  if (e.kind === "did") return `${confided(w, e)}${w.hero.name}: ${e.text}`
+  return `${confided(w, e)}${e.kind === "seen" || e.by === null ? e.text : `${e.by === HERO ? w.hero.name : e.by}: "${e.text}"${e.lie ? " (a lie)" : ""}`}`
 }
 
 export class SealError extends Error {

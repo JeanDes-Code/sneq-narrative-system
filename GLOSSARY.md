@@ -95,6 +95,9 @@ _Avoid_: Memory (for the stored thing: a memory is an **Entry** as one **Mind** 
 **Aside**:
 The **Entry** that those out of earshot get of a private act: who and where, never what was said.
 
+**Confidence**:
+What was said out of the hearing of somebody who was there, as those who heard it keep it. An **Aside** of the same turn tells which entries these are.
+
 **Claim**:
 What a character told the hero, kept apart from the **Facts** because it may be a lie.
 

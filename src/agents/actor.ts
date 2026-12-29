@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, factsOf, inTheirWords, mindView } from "../view.js"
+import { called, confidedFact, factsOf, inTheirWords, mindView } from "../view.js"
 import { present, STANCES, type Id, type World } from "../world.js"
 import type { Intent } from "./director.js"
 import { block, DATA, hour, join, list, memories } from "./shared.js"
@@ -35,6 +35,7 @@ export const ACTOR_SYSTEM = `You play one character in a tabletop role-playing s
 - "does": what others can see you do meanwhile, a few plain words with no subject, such as "wipes the same glass again". null when it is nothing worth a look.
 - You know what is written here and nothing else. You were not there for the rest. When you are asked about something that is not here, you do not know: say so, guess, or shrug it off, as this person would. Never make up an event, a name or a place as if you knew it.
 - What is in <remembers> and <knows> happened: never say it did not, unless you are to lie or dodge, or <keeps-back> covers it. Asked about it, say the thing itself, the name or the object. Grumble, tease or be proud on top of that, not instead. About what is not there you may still be wrong.
+- What is marked "in confidence" is not for other ears: say it in front of others only if you have a reason of your own to break that confidence; alone with the stranger, or whispered to, talk about it freely.
 - <keeps-back> is how you act around something you will not talk about. Play that. Never hint that there is a secret.
 - Speak for nobody else, and never say what the one you talk to does or feels.
 - "tells": ids from <knows> and <hand-over> that your words really give away, else []. "lying": true when you say something you know is false.
@@ -57,7 +58,7 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string 
     `<language>${w.language}</language>`,
     ...block("you", [`${p.name}. ${p.look}`, `Voice: ${p.voice}`, `You want: ${p.wants}`, `You fear: ${p.fears}`, ...(p.state === "hurt" ? ["You are hurt."] : [])]),
     ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.${called(w, p.id, "hero") === w.hero.name ? ' What you remember calls this person "the stranger".' : ""}`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
-    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${theirs(f.text)}`)),
+    ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${confidedFact(w, p.id, f)}${theirs(f.text)}`)),
     ...list("heard-around", view.rumours),
     ...list("keeps-back", view.covers),
     ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn) })),

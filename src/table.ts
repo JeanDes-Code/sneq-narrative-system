@@ -63,6 +63,9 @@ function inSight(w: World): string[] {
   return [w.hero.name, "stranger", "étranger", "inconnu", ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
 }
 
+/** Told to those who are in on a private act, so that they know it as one. */
+const HUSHED = "The others present do not hear this."
+
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {
   readonly events: Event[] = []
@@ -146,6 +149,9 @@ export class Table {
       // Only those who could see the try see how it ends.
       const near = present(d.world).map(p => p.id).filter(id => pending.seenBy === null || id === on || pending.seenBy.includes(id))
       this.#witness(d, happened, near)
+      // Those who could not see the try saw it made apart, and what follows stays with the rest.
+      const by = pending.seenBy === null || near.length === 0 ? [] : present(d.world).map(p => p.id).filter(id => !near.includes(id))
+      if (by.length > 0) d.put({ k: "entry", entry: { turn: d.world.turn, time: d.world.time, place: d.world.here, kind: "seen", by: null, text: wentApart(d.world, near, by), heard: by, apart: true } })
       const clues = [...quietHere(d.world)]
       if (won) clues.push(... this.#findClues(d, wins.filter(id => d.world.clues[id] !== undefined)))
       const gives = won ? wins.filter(id => d.world.facts[id] !== undefined && truth(d.world, id) !== "false") : []
@@ -160,7 +166,7 @@ export class Table {
         happened.push(d.world.facts[f]!.text)
       }
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
-      const { lines, shows } = this.#keep(d, await this.#actors(d, cues, happened, near))
+      const { lines, shows } = this.#keep(d, await this.#actors(d, cues, by.length === 0 ? happened : [HUSHED, ...happened], near))
       clues.push(...shows)
       return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
     }, null)
@@ -306,10 +312,11 @@ export class Table {
     const first = safe ?? fallback
     act(early, told)
     const before = early.events.length
+    const hushed = by.length === 0 ? [] : [HUSHED]
     // Somebody out of earshot gets what there is to see from where they stand. `answers`: what was said back so far.
     const outside = (aside: string | null, happens: readonly string[]) => (answers: readonly string[]): string[] =>
       (aside === null ? [...signs, ...happens] : [tellsOf(aside, answers) ? fallback! : aside, ...signs])
-    const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near, outside(first, plan.happens)).then(v => ({ v }), (error: unknown) => ({ error }))
+    const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...hushed, ...signs, ...plan.happens], near, outside(first, plan.happens)).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
     const read = await warden.finally(() => speaking)
     // Unread lines count as stopped.
@@ -323,7 +330,7 @@ export class Table {
     tellHost(bad)
     let acted: Acted
     const unheard = cues.some(c => !near.includes(c.who))
-    if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...signs, ...happens], near, outside(aside, happens))
+    if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens))
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     // The line is kept when the answers are in: one of them may be what it says.
