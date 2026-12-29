@@ -1,5 +1,6 @@
 // A model grades each probe of a run. It never sees the engine, the version or a file name.
 //   node bench/grade.mjs --run <out dir> [--jobs 8]
+import { createHash } from "node:crypto"
 import { join, resolve } from "node:path"
 import { z } from "zod"
 import { args, gradeFile, isMain, newest, probeFile, readIf, readJson, runDirs, transcript, turnFile, writeJson } from "./common.mjs"
@@ -39,6 +40,13 @@ export function gradePrompt(campaign, probe, before, record) {
   ].join("\n\n")
 }
 
+/** What the grader is asked about one play of a probe, and its hash: a grade is good for that and nothing else. */
+export function question(campaign, probe, dir, record) {
+  const before = [2, 1, 0].map(k => probe.after - k).filter(i => i >= 0).map(i => readJson(turnFile(dir, i)))
+  const user = gradePrompt(campaign, probe, before, record)
+  return { user, of: createHash("sha256").update(`${SYSTEM}\0${user}`).digest("hex") }
+}
+
 export async function gradeRun({ out, ask }) {
   const meta = readJson(join(out, "meta.json"))
   const schema = z.toJSONSchema(Grade)
@@ -48,11 +56,12 @@ export async function gradeRun({ out, ask }) {
     const plays = campaign.probes.flatMap(probe => Array.from({ length: meta.repeat ?? 1 }, (_, n) => ({ probe, n })))
     return runDirs(out, id, meta.runs).flatMap(dir => plays.map(async ({ probe, n }) => {
       const record = readIf(probeFile(dir, probe.id, n))
-      if (record === null || record.shown === null || readIf(gradeFile(dir, probe.id, n)) !== null) return
+      if (record === null || record.shown === null) return
       try {
-        const before = [2, 1, 0].map(k => probe.after - k).filter(i => i >= 0).map(i => readJson(turnFile(dir, i)))
-        const grade = Grade.parse(await ask({ system: SYSTEM, user: gradePrompt(campaign, probe, before, record), schema }))
-        writeJson(gradeFile(dir, probe.id, n), grade)
+        const { user, of } = question(campaign, probe, dir, record)
+        if (readIf(gradeFile(dir, probe.id, n))?.of === of) return
+        const grade = Grade.parse(await ask({ system: SYSTEM, user, schema }))
+        writeJson(gradeFile(dir, probe.id, n), { ...grade, of })
       } catch (e) {
         throw new Error(`${probe.id}: ${meta.hidden?.includes(probe.id) ? "not graded" : e.message}`)
       }

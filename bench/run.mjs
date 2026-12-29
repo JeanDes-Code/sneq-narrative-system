@@ -2,7 +2,8 @@
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
 //                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--probes <file>]
 //                      [--hide-probes] [--repeat N]
-import { copyFileSync, mkdirSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { campaignProblems } from "./check.mjs"
 import { args, isMain, loadLib, newest, probeFile, readIf, readJson, ROOT, runDirs, turnFile, writeJson } from "./common.mjs"
@@ -15,6 +16,49 @@ const lost = (e, turn) => ({
   shown: null, calls: e.calls ?? [], beats: [], turns: [], trouble: e.trouble ?? [], failed: e.message,
   ...(turn?.canned ? { lost: ["the whole turn"] } : {}),
 })
+
+/** The build of a library: a hash of every file of its `dist/`. */
+export function libHash(dir) {
+  const dist = join(resolve(dir), "dist")
+  const hash = createHash("sha256")
+  for (const name of readdirSync(dist, { recursive: true }).sort()) {
+    if (statSync(join(dist, name)).isFile()) hash.update(`${name}\0`).update(readFileSync(join(dist, name))).update("\0")
+  }
+  return hash.digest("hex")
+}
+
+/** The build a meta.json was played with. An older bench did not write it: then it is that of its lib folder now. */
+export function buildOf(meta, say = console.log) {
+  if (meta.libHash) return meta.libHash
+  if (!existsSync(join(meta.lib, "dist"))) return null
+  say(`meta.json has no build hash: taken from ${meta.lib} as that folder is now`)
+  return libHash(meta.lib)
+}
+
+const holdsTurns = out => existsSync(out) && readdirSync(out, { recursive: true }).some(f => /(^|\/)(turn-\d+|probe-[^/]+)\.json$/.test(f))
+
+/** Why `next` can not go on in this --out. */
+export function otherRun(out, next) {
+  const earlier = readIf(join(out, "meta.json"))
+  if (earlier === null || !holdsTurns(out)) return []
+  return [
+    ...(buildOf(earlier) !== next.libHash ? ["another build of the library"] : []),
+    ...(earlier.provider !== next.provider ? [`--provider ${earlier.provider}`] : []),
+    ...(earlier.memory !== next.memory ? [`--memory ${earlier.memory}`] : []),
+    ...(earlier.probesOnly !== next.probesOnly || (earlier.sourceHash ?? null) !== (next.sourceHash ?? null) ? ["another --probes-only source"] : []),
+  ]
+}
+
+/** What hangs on turn `i` or a later one is of a story that is gone. */
+function dropFrom(dir, i) {
+  for (const name of readdirSync(dir)) {
+    const turn = /^turn-(\d+)\.json$/.exec(name)
+    if (turn && Number(turn[1]) >= i) rmSync(join(dir, name))
+    if (!/^probe-.*\.json$/.test(name) || readJson(join(dir, name)).after < i) continue
+    rmSync(join(dir, name))
+    rmSync(join(dir, name.replace(/^probe-/, "grade-")), { force: true })
+  }
+}
 
 /**
  * One run of one campaign. Every turn is written when it ends, and what is on disk is not played again. A turn is written
@@ -66,11 +110,14 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
     let record = playing ? null : readIf(turnFile(from ?? dir, i))
     if (from !== null) {
       if (record === null) throw new Error(`${from} has no turn ${i}: the earlier run did not finish`)
+      // The source was played again since the last go.
+      if (existsSync(turnFile(dir, i)) && readFileSync(turnFile(dir, i), "utf8") !== readFileSync(turnFile(from, i), "utf8")) dropFrom(dir, i)
       copyFileSync(turnFile(from, i), turnFile(dir, i))
       state = apply(state, record.added)
     } else if (record !== null) {
       state = apply(state, record.added)
     } else {
+      if (!playing) dropFrom(dir, i)
       playing = true
       const before = state
       state ??= await engine.start(campaign)
@@ -129,12 +176,21 @@ async function main() {
   const extra = values.probes ? readJson(values.probes) : []
   if (!Array.isArray(extra)) throw new Error("--probes takes a file that holds an array of probes")
   const hidden = values["hide-probes"] ? extra.map(p => p.id) : []
-  const from = values["probes-only"] ?? null
+  const from = values["probes-only"] === undefined ? null : resolve(values["probes-only"])
   const out = resolve(values.out)
-  if (from !== null && resolve(from) === out) throw new Error("--out must be another folder than --probes-only")
+  if (from === out) throw new Error("--out must be another folder than --probes-only")
   const runs = from === null ? Number(values.runs) : readJson(join(from, "meta.json")).runs
   const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory: values.memory })
 
+  const source = from === null ? null : readJson(join(from, "meta.json"))
+  const meta = {
+    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory: values.memory, repeat, hidden, probesOnly: from,
+    // The memory mode and the build the trunk was played with.
+    trunkMemory: source === null ? values.memory : source.trunkMemory ?? source.memory,
+    ...(source === null ? {} : { sourceHash: buildOf(source), ...(source.libHash ? {} : { sourceHashFromFolder: source.lib }) }),
+  }
+  const other = otherRun(out, meta)
+  if (other.length > 0) throw new Error(`${out} holds turns of ${other.join(", ")}: take a new --out`)
   const campaigns = values.campaign.map(file => {
     const campaign = readJson(file)
     if (extra.length > 0) campaign.probes = [...campaign.probes, ...extra]
@@ -156,9 +212,7 @@ async function main() {
     return campaign
   })
   const ids = [...new Set([...(readIf(join(out, "meta.json"))?.campaigns ?? []), ...campaigns.map(c => c.id)])]
-  const earlier = readIf(join(out, "meta.json"))
-  if (earlier !== null && earlier.memory !== values.memory) throw new Error(`${out} was played with --memory ${earlier.memory}: take a new --out`)
-  writeJson(join(out, "meta.json"), { lib: resolve(values.lib), provider, runs, memory: values.memory, repeat, hidden, campaigns: ids, probesOnly: from === null ? null : resolve(from) })
+  writeJson(join(out, "meta.json"), { ...meta, campaigns: ids })
 
   const started = Date.now()
   const results = await Promise.allSettled(campaigns.flatMap(campaign => runDirs(out, campaign.id, runs).map(async (dir, k) => {
