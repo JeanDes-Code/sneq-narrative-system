@@ -5,11 +5,9 @@ import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema"
 import type { Provider, Role } from "../seat.js"
 
 type Effort = "low" | "medium" | "high"
-/** `thinking`: the model answers without thinking first. Claude Sonnet 5.5 alone takes it. */
-export interface ClaudeSeat { model: string; effort: Effort; thinking?: "between_tools" }
+export interface ClaudeSeat { model: string; effort: Effort }
 
 const SONNET = "claude-sonnet-5-6"
-const SONNET_55 = "claude-sonnet-5-5"
 const HAIKU = "claude-haiku-5-5"
 
 /** The director and the writers get the stronger model. The jobs that only read and sort get the small one. */
@@ -30,14 +28,14 @@ export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
  * costs 1.25 of the input price. A model that is not here is billed as unknown. Haiku costs more above 100,000 tokens
  * of prompt, which no seat comes near.
  */
-const PRICES: Record<string, [number, number, number]> = { [SONNET]: [2, 10, 0.1], [SONNET_55]: [2, 10, 0.1], [HAIKU]: [0.1, 0.5, 0.01], "claude-opus-5-6": [4, 20, 0.2] }
+const PRICES: Record<string, [number, number, number]> = { [SONNET]: [2, 10, 0.1], [HAIKU]: [0.1, 0.5, 0.01], "claude-opus-5-6": [4, 20, 0.2] }
 const WRITE = 1.25
 
 export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<Role, ClaudeSeat>> } = {}): Provider {
   const client = options.client ?? new Anthropic()
   const seats = { ...DEFAULT_SEATS, ...options.seats }
-  /** One request, and what it cost. */
-  const ask = async (call: Parameters<Provider>[0], { model, effort, thinking }: ClaudeSeat) => {
+  return async call => {
+    const { model, effort } = seats[call.role]
     // `transform` turns the schema into what the API takes.
     const { type, schema } = jsonSchemaOutputFormat(call.schema as { type: "object" })
     const params = {
@@ -46,9 +44,8 @@ export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<
       system: [{ type: "text" as const, text: call.system, cache_control: { type: "ephemeral" as const } }],
       messages: [{ role: "user" as const, content: call.user }],
       output_config: { effort, format: { type, schema } },
-      // A request the model declines is tried on the fallback the API picks. With `thinking` the other models would refuse
-      // the request, so it has no fallback: it is asked again below. The SDK's types do not have this value yet.
-      ...(thinking === undefined ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : { thinking: { type: thinking } as unknown as { type: "disabled" } }),
+      // A request the model declines is tried on the fallback the API picks.
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const,
     }
     const { onText } = call
     let message
@@ -63,31 +60,18 @@ export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<
       })
       message = await stream.finalMessage()
     }
+    if (message.stop_reason !== "end_turn") throw new Error(`${model} stopped with "${message.stop_reason}"`)
+    const text = message.content.findLast(b => b.type === "text")?.text ?? ""
     const u = message.usage
     const written = u.cache_creation_input_tokens ?? 0
     const read = u.cache_read_input_tokens ?? 0
     const price = PRICES[message.model]
-    const usage = {
-      model: message.model, inputTokens: u.input_tokens + written + read, outputTokens: u.output_tokens,
-      usd: price === undefined ? null : ((u.input_tokens + written * WRITE) * price[0] + u.output_tokens * price[1] + read * price[2]) / 1e6,
+    return {
+      value: JSON.parse(text) as unknown,
+      usage: {
+        model: message.model, inputTokens: u.input_tokens + written + read, outputTokens: u.output_tokens,
+        usd: price === undefined ? null : ((u.input_tokens + written * WRITE) * price[0] + u.output_tokens * price[1] + read * price[2]) / 1e6,
+      },
     }
-    return { model, message, usage }
-  }
-  return async call => {
-    const seat = seats[call.role]
-    let { model, message, usage } = await ask(call, seat)
-    // Without its thinking field, on the usual Sonnet with its fallback: a new answer from the start.
-    if (seat.thinking !== undefined && message.stop_reason === "refusal") {
-      call.onText?.("")
-      const again = await ask(call, { model: SONNET, effort: seat.effort })
-      usage = {
-        model: again.usage.model, inputTokens: usage.inputTokens + again.usage.inputTokens, outputTokens: usage.outputTokens + again.usage.outputTokens,
-        usd: usage.usd === null || again.usage.usd === null ? null : usage.usd + again.usage.usd,
-      };
-      ({ model, message } = again)
-    }
-    if (message.stop_reason !== "end_turn") throw new Error(`${model} stopped with "${message.stop_reason}"`)
-    const text = message.content.findLast(b => b.type === "text")?.text ?? ""
-    return { value: JSON.parse(text) as unknown, usage }
   }
 }
