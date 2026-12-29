@@ -30,11 +30,13 @@ player's words
 
 **The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. When it does stop a line, the actors start over without it.
 
+**With the lines last, the narrator runs beside the actors too.** A host that shows speech after the prose (`linesLast`) has nothing in the prose that must follow a line, so the narrator need not wait for the lines. It is told who is about to speak, by the names the hero has for them, and that their speech is shown after its prose: it must not write, guess or announce it, nor say that somebody stays silent. It never had what a person does, so code writes that as a prose block before their line ("The tall watchman spits over the rail."), and the actor is told that the player reads it as written. It starts on the same bet as the actors, that the warden stops nothing. If a stopped line was in its prompt, it starts over on the clean ones, and the first answer is paid for and never shown. It runs beside the actors on a roll and on arrival too. What stays in sequence: the director before everything, since it says who speaks; the architect before the narrator and the actors of a new place, since it makes the place; the chronicler and the factions after the beat, since they read it. Without `linesLast` the narrator gets the lines and places them.
+
 **One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines, with the clues and what is pending. With none of those, it is the director's `seen`, if the warden passed it, and otherwise the turn fails. Without an actor, that person is silent. Without the director the turn fails. Without the warden, every line it had to read counts as stopped: none is shown, the actors start over without them, and the turn goes on. `onTrouble` gets the error, which names the seat.
 
 **What changes hands is in the plan.** The director names what the hero gets or gives up by the act itself, and code changes the items. The chronicler catches what the plan missed.
 
-**Spoken lines are placed, not rewritten.** The narrator receives them numbered and says where each one goes. It can't change a word.
+**Spoken lines are placed, not rewritten.** The narrator receives them numbered and says where each one goes. It can't change a word. With `linesLast` it does not get them at all, and code puts them after its prose.
 
 ## Knowledge
 

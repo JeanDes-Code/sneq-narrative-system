@@ -24,6 +24,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A failed narrator or actor no longer loses the turn. `SeatError.as` says whose seat failed. `timeoutMs` can be set for each role.
 - The plan has `items`: what changes hands by the act.
 - What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own.
+- With `linesLast`, the narrator works beside the actors, not after them: it is told who is about to speak, and code writes what they do before their line.
 - The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.
 - `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
 

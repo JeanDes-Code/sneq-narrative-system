@@ -27,7 +27,10 @@ export interface TableOptions {
   /** From 0 up to 1. Dice come from here and nowhere else. */
   random?: () => number
   timeoutMs?: Timeouts
-  /** Prose first and spoken lines after it, for a page that shows them apart. */
+  /**
+   * Prose first and spoken lines after it, for a page that shows them apart. The narrator then works beside the actors:
+   * it has no lines, and what somebody does is a short block of prose before their line.
+   */
   linesLast?: boolean
   /** The beat, as soon as it can be shown. The record is still being tidied when this is called. */
   onBeat?: (beat: Beat) => void
@@ -43,6 +46,9 @@ export interface ScreenResult { happened: string[]; harmed?: { who: Id; state: P
 interface Unsure { fact: Id; by: Id; ears: Id[] }
 /** What the actors did, and what the player is shown because their words did not say it. */
 interface Acted { lines: Scene["lines"]; shows: string[]; unsure: Unsure[]; /** Reported only if this run is the one that is kept. */ troubles: SeatError[] }
+
+/** The narrator's call while it runs. It never rejects: the answer is looked at when the turn needs it. */
+interface Bet { job: Job<Telling>; answer: Promise<{ told: Telling | null; failed: unknown }> }
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -166,9 +172,11 @@ export class Table {
         happened.push(d.world.facts[f]!.text)
       }
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
-      const { lines, shows } = this.#keep(d, await this.#actors(d, cues, by.length === 0 ? happened : [HUSHED, ...happened], near))
+      const scene: Scene = { player: null, happened, tried: pending.tries, clues: [...clues], lines: [], stopsAt: null, arrives: false }
+      const bet = this.options.linesLast === true ? this.#call(d.world, besideJob(d.world, scene, cues)) : null
+      const { lines, shows } = this.#keep(d, await this.#actors(d, cues, by.length === 0 ? happened : [HUSHED, ...happened], near).finally(() => bet?.answer))
       clues.push(...shows)
-      return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
+      return this.#tell(d, { ...scene, clues, lines }, shown, null, bet)
     }, null)
   }
 
@@ -307,10 +315,44 @@ export class Table {
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
     const cues: Cue[] = plan.travel === null ? plan.speakers : []
+    // What the act leaves behind, the actors' own part aside, once the lines in `bad` are out.
+    const settle = (to: Draft, bad: readonly string[]) => {
+      const kept = (s: string): string => (bad.includes(s) ? "" : s)
+      const happens = plan.happens.filter(h => kept(h) !== "")
+      const seen = told === null || bad.includes(told) ? null : told
+      this.#witness(to, signs)
+      // As on a roll: what a private act changes is seen by those who could see it.
+      this.#witness(to, happens, near)
+      to.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
+      to.put(...plan.moves.map((m): Event => ({ k: "move", who: m.who, to: m.follows ? w.here : m.to, follows: m.follows })))
+      const items = { gained: plan.items.gained.filter(i => kept(i) !== ""), lost: plan.items.lost }
+      if (items.gained.length + items.lost.length > 0) to.put({ k: "items", ...items })
+      if (plan.hours > 0) to.put({ k: "time", hours: plan.hours })
+      let pending: Pending | null = null
+      if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
+      else if (check !== null) {
+        const { tries, why, won, lost, cost, boon, ...rest } = check
+        pending = { kind: "check", ...rest, tries: kept(tries) || (seen ?? text), why: kept(why), stakes: { won: kept(won), lost: kept(lost), cost: kept(cost), boon: kept(boon) }, seenBy: plan.seenBy }
+      }
+      if (pending !== null) to.put({ k: "pending", pending })
+      return { happens, items, pending }
+    }
+    // What the narrator is given, but for the lines: they are added when the actors have answered.
+    const sceneOf = ({ happens, items, pending }: ReturnType<typeof settle>): Scene => ({
+      player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines: [], items, arrives: plan.travel !== null,
+      stopsAt: pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why,
+    })
     const warden = this.#leaks(w, free, text, echoes)
     const early = new Draft(structuredClone(w))
     const first = safe ?? fallback
     act(early, told)
+    // With the lines last, the narrator starts now too, on the same bet as the actors: that the warden stops nothing.
+    let bet: Bet | null = null
+    if (this.options.linesLast === true && plan.travel === null) {
+      const stage = new Draft(structuredClone(early.world))
+      const scene = sceneOf(settle(stage, []))
+      bet = this.#call(stage.world, besideJob(stage.world, scene, cues))
+    }
     const before = early.events.length
     const hushed = by.length === 0 ? [] : [HUSHED]
     // Somebody out of earshot gets what there is to see from where they stand. `answers`: what was said back so far.
@@ -318,7 +360,7 @@ export class Table {
       (aside === null ? [...signs, ...happens] : [tellsOf(aside, answers) ? fallback! : aside, ...signs])
     const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...hushed, ...signs, ...plan.happens], near, outside(first, plan.happens)).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
-    const read = await warden.finally(() => speaking)
+    const read = await warden.finally(() => Promise.all([speaking, bet?.answer]))
     // Unread lines count as stopped.
     const bad = read ?? free
     const spoken = await speaking
@@ -326,11 +368,18 @@ export class Table {
     const happens = plan.happens.filter(h => kept(h) !== "")
     const seen = told === null || bad.includes(told) ? null : told
     const aside = safe === null || bad.includes(safe) ? fallback : safe
+    // A narrator that was given a stopped line starts over on the clean ones. The first call is paid for and never shown.
+    if (bet !== null && bad.length > 0) {
+      const clean = new Draft(structuredClone(w))
+      act(clean, seen)
+      const job = besideJob(clean.world, sceneOf(settle(clean, bad)), cues)
+      if (job.user !== bet.job.user) bet = this.#call(clean.world, job)
+    }
     act(d, seen)
     tellHost(bad)
     let acted: Acted
     const unheard = cues.some(c => !near.includes(c.who))
-    if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens))
+    if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens)).finally(() => bet?.answer)
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     // The line is kept when the answers are in: one of them may be what it says.
@@ -338,22 +387,7 @@ export class Table {
       const answers = acted.lines.flatMap(l => (l.says === null || !near.includes(l.by) ? [] : [l.says]))
       d.put({ k: "entry", entry: { turn: w.turn, time: w.time, place: w.here, kind: "seen", by: null, text: tellsOf(aside, answers) ? fallback! : aside, heard: [...by], apart: true } })
     }
-    this.#witness(d, signs)
-    // As on a roll: what a private act changes is seen by those who could see it.
-    this.#witness(d, happens, near)
-
-    d.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
-    d.put(...plan.moves.map((m): Event => ({ k: "move", who: m.who, to: m.follows ? w.here : m.to, follows: m.follows })))
-    const items = { gained: plan.items.gained.filter(i => kept(i) !== ""), lost: plan.items.lost }
-    if (items.gained.length + items.lost.length > 0) d.put({ k: "items", ...items })
-    if (plan.hours > 0) d.put({ k: "time", hours: plan.hours })
-    let pending: Pending | null = null
-    if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
-    else if (check !== null) {
-      const { tries, why, won, lost, cost, boon, ...rest } = check
-      pending = { kind: "check", ...rest, tries: kept(tries) || (seen ?? text), why: kept(why), stakes: { won: kept(won), lost: kept(lost), cost: kept(cost), boon: kept(boon) }, seenBy: plan.seenBy }
-    }
-    if (pending !== null) d.put({ k: "pending", pending })
+    const left = settle(d, bad)
     if (plan.travel !== null) {
       await this.#travel(d, plan.travel)
       const there = then === null || bad.includes(then) ? null : then
@@ -366,11 +400,13 @@ export class Table {
         for (const p of present(w)) if (holds(there, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
         if (holds(there, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
       }
-      acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met)
+      // The new place is there now, so the narrator need not wait for those met in it.
+      if (this.options.linesLast === true) bet = this.#call(w, besideJob(w, sceneOf(left), plan.speakers))
+      acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met).finally(() => bet?.answer)
     }
     this.#keep(d, acted)
-    const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
-    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null }, null, read === null ? null : seen)
+    const scene = sceneOf(left)
+    return this.#tell(d, { ...scene, clues: [...scene.clues, ...acted.shows], lines: acted.lines }, null, read === null ? null : seen, bet)
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
@@ -411,7 +447,7 @@ export class Table {
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
       // Without an actor the others still speak, and what was to be given is still shown.
       const answered = out.flatMap(l => (l.says === null || !heard.includes(l.by) ? [] : [l.says]))
-      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside(answered)), cue.gives)
+      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside(answered), this.options.linesLast === true), cue.gives)
         .catch((e: unknown) => {
           if (!(e instanceof SeatError)) throw e
           troubles.push(e)
@@ -481,22 +517,34 @@ export class Table {
     d.put(...lines.map((text): Event => ({ k: "entry", entry: this.#entry(w, "seen", null, text, near) })))
   }
 
-  /** `seen`: the director's account of the act, once the warden has passed it. It is shown when there is nothing else. */
-  async #tell(d: Draft, scene: Scene, roll: string | null = null, seen: string | null = null): Promise<Beat> {
+  /** The prompt is built and sealed now, on the world as it is, and the answer is awaited later. */
+  #call(w: World, job: Job<Telling>): Bet {
+    const answer = (async () => this.#as(w, HERO, job))()
+    return { job, answer: answer.then(told => ({ told, failed: undefined }), (failed: unknown) => ({ told: null, failed })) }
+  }
+
+  /**
+   * `seen`: the director's account of the act, once the warden has passed it. It is shown when there is nothing else.
+   * `bet`: the narrator that was started beside the actors.
+   */
+  async #tell(d: Draft, scene: Scene, roll: string | null = null, seen: string | null = null, bet: Bet | null = null): Promise<Beat> {
     const w = d.world
-    let told: Telling | null = null
-    let failed: unknown
-    try { told = await this.#as(w, HERO, narratorJob(w, { ...scene, linesLast: this.options.linesLast === true })) } catch (e) { failed = e }
+    let { told, failed } = await (bet ?? this.#call(w, narratorJob(w, scene))).answer
     const line = (i: number): Beat["blocks"] => {
       const l = scene.lines[i]
-      return l === undefined || l.says === null ? [] : [{ kind: "line", by: l.by, name: called(w, HERO, l.by), text: l.says }]
+      if (l === undefined) return []
+      const name = called(w, HERO, l.by)
+      // With the lines last the narrator never had what they do: code tells it, where their line is.
+      const act: Beat["blocks"] = this.options.linesLast === true && l.does !== null ? [{ kind: "prose", text: acts(name, inTheirWords(w, HERO, l.does)) }] : []
+      return l.says === null ? act : [...act, { kind: "line", by: l.by, name, text: l.says }]
     }
     const used = new Set<number>()
     // Without a narrator, what happened is the prose: those lines passed the warden already.
     const prose = told?.blocks ?? scene.happened.map(t => ({ prose: inTheirWords(w, HERO, t), line: null }))
     const blocks = prose.flatMap((b): Beat["blocks"] => {
       const prose = b.prose?.trim() ? [{ kind: "prose" as const, text: b.prose.trim() }] : []
-      if (b.line === null || used.has(b.line)) return prose
+      // Beside the actors there is no line to place.
+      if (b.line === null || used.has(b.line) || bet !== null) return prose
       used.add(b.line)
       return [...prose, ...line(b.line - 1)]
     })
@@ -603,6 +651,16 @@ function wentApart(w: World, near: readonly Id[], by: readonly Id[]): string {
   const them = near.map(id => (by.every(b => called(w, b, id) === w.people[id]!.name) ? w.people[id]!.name : w.people[id]!.called))
   return `At ${w.places[w.here]!.name}, the stranger goes apart with ${them.join(" and ")}, out of earshot of the others.`
 }
+
+/** "The tall watchman spits over the rail.", out of what an actor does. */
+function acts(name: string, does: string): string {
+  const what = does.replace(/[\s.]+$/, "")
+  const whole = what.toLowerCase().startsWith(name.toLowerCase()) ? what : `${name} ${what.charAt(0).toLowerCase()}${what.slice(1)}`
+  return `${whole.charAt(0).toUpperCase()}${whole.slice(1)}${/[!?…]$/.test(whole) ? "" : "."}`
+}
+
+/** The narrator's job when it starts before the actors have answered: it is told who will speak, and no more. */
+const besideJob = (w: World, scene: Scene, cues: readonly Cue[]): Job<Telling> => narratorJob(w, { ...scene, speaking: cues.map(c => c.who) })
 
 const oneStep = (from: Stance, to: Stance): Stance => STANCES[STANCES.indexOf(from) + Math.sign(STANCES.indexOf(to) - STANCES.indexOf(from))]!
 

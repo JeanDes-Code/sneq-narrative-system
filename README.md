@@ -82,7 +82,7 @@ const beat = await table.say(text)
 table.changes   // the events: what was said and who heard it, stances, facts learned
 ```
 
-`Rules.host` adds fields of your own to the director's plan, such as an edge on a roll. `trustOpens: false` and `travels: false` leave secrets and journeys to your rules, and `linesLast` puts the spoken lines after the prose.
+`Rules.host` adds fields of your own to the director's plan, such as an edge on a roll. `trustOpens: false` and `travels: false` leave secrets and journeys to your rules, and `linesLast` puts the spoken lines after the prose. The narrator then works beside the actors, so the turn is shown sooner: it is told who is about to speak and never sees their words, and what somebody does is a short sentence made by code before their line.
 
 **Your agents.** A seat is a function from a prompt and a JSON schema to an answer. Mix them as you like:
 

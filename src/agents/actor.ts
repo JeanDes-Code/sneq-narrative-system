@@ -45,7 +45,8 @@ export const ACTOR_SYSTEM = `You play one character in a tabletop role-playing s
 
 export interface Cue { who: Id; does: Intent; gives: Id[] }
 
-export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string {
+/** `shown`: the player reads "does" as it is written, with no narrator to reword it. */
+export function actorPrompt(w: World, cue: Cue, now: readonly string[], shown = false): string {
   const p = w.people[cue.who]!
   const view = mindView(w, p.id, now, cue.gives)
   const handed = view.facts.filter(f => cue.gives.includes(f.id))
@@ -65,13 +66,14 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string 
     ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
     ...block("now", now.map(theirs)),
     WAYS[cue.does],
+    ...(shown ? ['The player reads "does" as you write it, right after your name: start with the verb, in the third person, and speak of the stranger as "you" when the act is aimed at them.'] : []),
   ])
 }
 
-export function actorJob(w: World, cue: Cue, now: readonly string[]): Job<Line> {
+export function actorJob(w: World, cue: Cue, now: readonly string[], shown = false): Job<Line> {
   const has = new Set([...factsOf(w, cue.who).map(f => f.id), ...cue.gives])
   return {
-    role: "actor", as: cue.who, system: ACTOR_SYSTEM, user: actorPrompt(w, cue, now), schema: Line,
+    role: "actor", as: cue.who, system: ACTOR_SYSTEM, user: actorPrompt(w, cue, now, shown), schema: Line,
     check: l => [
       ...(l.says === null && l.does === null ? ["you neither say nor do anything"] : []),
       ...(l.says !== null && l.says.length > 500 ? ["you talk too long: one or two sentences"] : []),
