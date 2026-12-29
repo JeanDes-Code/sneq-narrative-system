@@ -74,7 +74,7 @@ export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears:
   })
 }
 
-/** Whether the line has a name out of a confidence that its speaker, or somebody who hears it, never met. Code is sure of that. */
+/** Whether the line has a name out of a confidence that its speaker, or somebody who hears it, never met, or takes up a whisper of this turn. Code is sure of that. */
 export function namesIt(w: World, risk: readonly Confidence[], line: Spoken, ears: readonly Id[], open: readonly string[]): boolean {
   const place = w.places[w.here]!
   const sight = [...faces(w), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look]), ...open]
@@ -82,6 +82,8 @@ export function namesIt(w: World, risk: readonly Confidence[], line: Spoken, ear
     // A capital inside a sentence: a name.
     const names = [...c.text.matchAll(/(?<=[\p{L}\p{N},;'’] ?)(?<!\p{L})\p{Lu}\p{Ll}+/gu)].map(m => m[0])
     const lacking = c.by.includes(line.who) ? ears.filter(id => !c.by.includes(id)) : [line.who]
+    // A word of what was whispered this very turn is no chance either.
+    if (c.turn === w.turn && !c.by.includes(line.who) && sharedWords(line.text, [c.text], [...sight, ...known(w, line.who)]).some(t => t.length >= 5)) return true
     return names.length > 0 && lacking.some(id => sharedWords(line.text, names, [...sight, ...known(w, id)]).length > 0)
   })
 }

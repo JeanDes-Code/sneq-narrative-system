@@ -281,14 +281,11 @@ describe("a line of the scene that can not stand", () => {
     expect(keepers(seats).map(c => /<line>\n([^,]*)/.exec(c.user)![1])).toEqual(["Corl"])
   })
 
-  it("is not told that a whisper was said aloud", async () => {
-    const { table: t, seats, beat } = await (async () => {
-      const set = alone({ solo: [{ ...SECRET, blocks: [prose("Low words."), said("maud", "I will keep it."), said("corl", "A ferry, is it?")] }], ...again(), warden: Array.from({ length: 9 }, () => finds("A ferry, is it")) })
-      return { ...set, beat: await set.table.say("I whisper to Maud: I sank the ferry off Penmarch.") }
-    })()
-    void t
-    expect(texts(beat)).toEqual(["Low words.", "I will keep it."])
-    expect(keepers(seats).at(-1)!.user).not.toContain("<said-aloud>")
+  it("can not take up a word of a whisper of the same turn, and the keeper is not told that all heard it", async () => {
+    const { table: t, seats } = alone({ solo: [{ ...SECRET, blocks: [prose("Low words."), said("maud", "I will keep it."), said("corl", "Ferry what?"), said("corl", "Tide is late.")] }], ...again() })
+    expect(texts(await t.say("I whisper to Maud: I sank the ferry off Penmarch."))).toEqual(["Low words.", "I will keep it.", "Tide is late."])
+    expect(keepers(seats)).toHaveLength(1)
+    expect(keepers(seats)[0]!.user).not.toContain("<said-aloud>")
   })
 
   const line = (says: string) => ({ says, does: null, lying: false, tells: [], stance: null })
