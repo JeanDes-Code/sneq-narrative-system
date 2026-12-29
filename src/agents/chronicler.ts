@@ -9,7 +9,7 @@ import { block, DATA, join, list } from "./shared.js"
 export const Chronicle = z.object({
   facts: z.array(z.object({ text: z.string(), about: z.array(z.string()) })),
   claims: z.array(z.object({ by: z.string(), text: z.string() })),
-  told: z.array(z.string()).default([]),
+  told: z.array(z.string()),
   gained: z.array(z.string()),
   lost: z.array(z.string()),
 })

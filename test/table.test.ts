@@ -87,7 +87,7 @@ describe("a check", () => {
     const { table: t, seats } = table({
       director: [plan({ seen: "The stranger leans on him.", check: check() })],
       actor: [line({ says: "Ten silver. For one crate. I never looked.", tells: ["quay.bribe"] })],
-      chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, { facts: [], claims: [], told: ["quay.bribe"], gained: [], lost: [] }],
+      chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, { facts: [], claims: [], told: ["quay.bribe"], gained: [], lost: [] }],
     })
     const asked = await t.say("Talk, or I throw you in.")
     expect(asked.pending).toEqual({ kind: "check", tries: "Lean on the watchman", why: "He is bigger than you.", trait: null, skill: "Intimidate" })
@@ -230,7 +230,7 @@ describe("a place nobody wrote", () => {
 
 describe("a save", () => {
   it("is what the events make of the seed, and opens again", async () => {
-    const { table: t } = table({ director: [plan({ seen: "x", clues: ["quay.c-scrape"], hours: 5 })], chronicler: [{ facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], gained: ["a nail"], lost: [] }] })
+    const { table: t } = table({ director: [plan({ seen: "x", clues: ["quay.c-scrape"], hours: 5 })], chronicler: [{ facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], told: [], gained: ["a nail"], lost: [] }] })
     await t.say("I break a crate.")
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
     const again = Table.open(JSON.parse(JSON.stringify(t.save)), { seats: script().provider })
@@ -272,7 +272,7 @@ describe("a save", () => {
   it("shows the beat before the record is tidied", async () => {
     const order: string[] = []
     const onBeat = vi.fn(() => order.push("beat"))
-    const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], claims: [], gained: [], lost: [] } }] }, { onBeat })
+    const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], claims: [], told: [], gained: [], lost: [] } }] }, { onBeat })
     await t.say("I look.")
     expect(order).toEqual(["beat", "chronicler"])
   })
@@ -282,7 +282,7 @@ describe("the record of a scene", () => {
   it("keeps what somebody claimed apart from what is so", async () => {
     const { table: t } = table({
       director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says: "He never came home." })],
-      chronicler: [{ facts: [], claims: [{ by: "maud", text: "Her nephew never came home." }], gained: [], lost: [] }],
+      chronicler: [{ facts: [], claims: [{ by: "maud", text: "Her nephew never came home." }], told: [], gained: [], lost: [] }],
     })
     await t.say("What is wrong?")
     const view = playerView(t.world)
@@ -296,7 +296,7 @@ describe("the record of a scene", () => {
   })
   it("names the hero only to those who heard the name", async () => {
     const ask = plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })
-    const { table: t, seats } = table({ director: [plan({ seen: "The stranger breaks the lamp." }), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger breaks the lamp." }), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], told: [], gained: [], lost: [] }] })
     await t.say("I break the lamp.")
     await t.say("Well?")
     const { user } = seats.of("actor")[0]!
@@ -360,7 +360,7 @@ describe("a world the host keeps", () => {
 })
 
 describe("what the chronicler keeps", () => {
-  const seen = { facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], gained: [], lost: [] }
+  const seen = { facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], told: [], gained: [], lost: [] }
   const toMaud = () => plan({ seen: "The stranger whispers to Maud.", seenBy: ["maud"], speakers: [{ who: "maud", does: "answers", gives: [] }] })
   const holders = (w: Table["world"]) => ["hero", "maud", "corl"].filter(m => knows(w, m, "turn1.1"))
 
@@ -383,14 +383,14 @@ describe("what the chronicler keeps", () => {
   it("of a private roll is known to those who saw it, even when nothing was written", async () => {
     const nothing = check({ on: "quay.crates", wins: [], won: "", cost: "", boon: "" })
     for (const c of [check({ on: "quay.crates", wins: [] }), nothing]) {
-      const { table: t } = table({ director: [plan({ seenBy: ["maud"], check: c })], chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, seen] })
+      const { table: t } = table({ director: [plan({ seenBy: ["maud"], check: c })], chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, seen] })
       await t.say("Unseen by him, I try the lid.")
       await t.roll()
       expect(["hero", "maud", "corl"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "maud"])
     }
   })
   const leave = plan({ seen: "The stranger mutters and leaves.", seenBy: [], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })
-  const about = (...ids: string[]) => ({ facts: [{ text: "A lid is broken.", about: ids }], claims: [], gained: [], lost: [] })
+  const about = (...ids: string[]) => ({ facts: [{ text: "A lid is broken.", about: ids }], claims: [], told: [], gained: [], lost: [] })
 
   it.each([["the place", "inn", true], ["a landmark", "inn.bar", true], ["somebody there", "ysolde", true], ["the hero", "hero", false], ["what was left behind", "quay.crates", false], ["nothing", "", false]])(
     "of a journey reaches the people met only when it is about %s", async (_, id, got) => {
@@ -404,7 +404,7 @@ describe("what the chronicler keeps", () => {
     for (const [seenBy, got] of [[null, true], [["maud"], false]] as const) {
       const { table: t } = table({
         director: [follows, plan({ seen: "The stranger leaves.", seenBy: seenBy === null ? null : [...seenBy], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
-        chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, about("inn")],
+        chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, about("inn")],
       })
       await t.say("Come."); await t.say("I go.")
       expect(knows(t.world, "corl", "turn2.1")).toBe(got)
@@ -413,7 +413,7 @@ describe("what the chronicler keeps", () => {
   it.each([["a companion who came along", ["corl"]], ["a companion and the place", ["corl", "inn"]]])("of what was done before leaving does not reach the people met when it is about %s", async (_, ids) => {
     const { table: t } = table({
       director: [plan({ moves: [{ who: "corl", to: null, follows: true }] }), plan({ seen: "The stranger hits Corl behind the crates.", seenBy: ["corl"], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
-      chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, about(...ids)],
+      chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, about(...ids)],
     })
     await t.say("Come."); await t.say("I break his hand, then we go to the inn.")
     expect(["hero", "corl", "ysolde"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "corl"])
@@ -423,7 +423,7 @@ describe("what the chronicler keeps", () => {
 describe("a new fact that could say too much", () => {
   const facts = quay().places[0]!
   const lamp = facts.facts.find(f => f.id === "quay.lamp")!.text
-  const keep = (text: string) => ({ facts: [{ text, about: [] }], claims: [], gained: [], lost: [] })
+  const keep = (text: string) => ({ facts: [{ text, about: [] }], claims: [], told: [], gained: [], lost: [] })
   const corl = () => plan({ seen: "The stranger turns to him.", speakers: [{ who: "corl", does: "answers", gives: [] }] })
 
   it("goes to the hero alone when the beat has clues", async () => {
@@ -435,7 +435,7 @@ describe("a new fact that could say too much", () => {
   it.each([["the text", `The hero learned this: ${lamp}`], ["a tell", "Somebody said the boy went to the green lamp at dawn."]])("goes to the hero alone when it holds %s of a fact a witness lacks", async (_, text) => {
     const { table: t, troubles } = table({
       director: [plan({ seen: "The stranger asks her.", speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] }), corl()],
-      actor: [line({ says: "Fine night.", lying: true }), line({ says: "Fine night.", lying: true })], chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, keep(text)],
+      actor: [line({ says: "Fine night.", lying: true }), line({ says: "Fine night.", lying: true })], chronicler: [{ facts: [], claims: [], told: [], gained: [], lost: [] }, keep(text)],
     })
     await t.say("Where is he?")
     await t.say("Well?")
@@ -530,6 +530,13 @@ describe("a fact told in other words", () => {
     const { table: t, troubles } = table({
       director: [ask()], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })], chronicler: [() => { throw new Error("offline") }],
     })
+    await t.say("Where is the boy?")
+    expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
+    expect(troubles).toHaveLength(1)
+  })
+  it("takes no answer that leaves `told` out, and counts the fact as told", async () => {
+    const without = { facts: [], claims: [], gained: [], lost: [] }
+    const { table: t, troubles } = table({ director: [ask()], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })], chronicler: [without, without] })
     await t.say("Where is the boy?")
     expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
     expect(troubles).toHaveLength(1)
