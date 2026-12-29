@@ -62,7 +62,9 @@ THE RECORD. Leave out each field that is empty, null, 0 or false.
 - "check": {"tries": the act, from its verb; "why": the visible reason it is uncertain; "trait": ${rules.traits.length === 0 ? "null" : rules.traits.join(" | ")}; "skill": one of the character's, or null; "difficulty": ${rules.difficulties.join(" | ")}; "on": id of the person, landmark or place; "wins": ids of the facts and clues success earns; "won", "lost", "cost", "boon": a sentence each on success, failure, a price, a gift, none telling a secret or shutting the last way to the truth; "onlooker": id of another who would speak up, or null}.
 ${rules.screens.length === 0 ? "" : `- "handoff": opens a screen, and the scene stops before anything is decided: {"screen", "against": id or null, "why", "goal"}. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n`}${rules.travels === false ? "" : `- "travel": only when the player's words say they go: {"to": known place id or null, "somewhereNew": else where, in the player's words, "then": what they say or do once there, written like "seen", or null}. "seen" is then the leaving. Leave "blocks" [] and name in "speakers" who answers at the other end or came along: [{"who", "does": "answers" or "reacts", "gives": []}]. "speakers" is for journeys only.\n`}- "heard": "question-to-gm" only for a question to you, out of the story: then "answer" it in one or two sentences with nothing their character does not know, "blocks" [], and nothing else.
 ${rules.host === undefined ? "" : `\nTHIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n`}
-Write in the language of the story, ids as they are. ${DATA}`
+Write in the language of the story, ids as they are. ${DATA}
+
+ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinking before it: not a plan, not a draft, not a check of these rules.`
 
 /** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
 const SO_FAR = 5000
