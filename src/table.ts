@@ -458,8 +458,8 @@ export class Table {
     })
     // A line that somebody said is heard, even when the narrator forgot it.
     scene.lines.forEach((_, i) => { if (!used.has(i + 1)) blocks.push(...line(i)) })
-    // A clue or an open moment is something to show, too.
-    if (blocks.length === 0 && scene.clues.length === 0 && w.pending === null) throw failed ?? new SeatError("narrator", "nothing was told")
+    // A clue or a moment this turn opened is something to show, too.
+    if (blocks.length === 0 && scene.clues.length === 0 && scene.stopsAt === null) throw failed ?? new SeatError("narrator", "nothing was told")
     if (failed !== undefined) this.#without(failed)
     const beat: Beat = { turn: w.turn, blocks, answer: null, clues: scene.clues, roll, pending: shownPending(w.pending) }
     d.put({ k: "beat", beat })

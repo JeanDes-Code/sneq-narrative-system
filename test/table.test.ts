@@ -635,6 +635,13 @@ describe("one seat that fails", () => {
     expect(troubles).toHaveLength(1)
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
   })
+  it("does not keep a turn for a check that was open already", async () => {
+    const { table: t } = table({ director: [plan({ check: check() }), plan({ seen: "The stranger waits." }), plan({ seen: "The stranger waits." })], narrator: [{ blocks: [{ prose: "He looms.", line: null }] }, boom] })
+    await t.say("Talk.")
+    await expect(t.say("I sit down and wait.", "r2")).rejects.toThrow("narrator: offline")
+    expect((await t.say("I sit down and wait.", "r2")).blocks).not.toEqual([])
+    expect(t.world.turn).toBe(2)
+  })
   it("drops a sign that such a turn showed", async () => {
     const world = found(quay())
     world.due.push({ place: "quay", text: "His boots are new.", quiet: true })
