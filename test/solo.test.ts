@@ -118,7 +118,7 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(knows(t.world, HERO, "quay.bribe")).toBe(false)
   })
   it("when a line gives it and does not say so, and again when asked for that line alone", async () => {
-    await fallsBack(turn([prose("Fog."), said("corl", bribe.text)]), { actor: [{ says: bribe.text, does: null, lying: false, tells: [], stance: null }] })
+    await fallsBack(turn([prose("Fog."), said("corl", bribe.text)]), { actor: [1, 2].map(() => ({ says: bribe.text, does: null, lying: false, tells: [], stance: null })) })
   })
   it("when the prose gives it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")])) })
   it("when somebody speaks who is not there", async () => { await fallsBack(turn([prose("Fog."), said("maud", "Hm."), said("nobody", "Boo.")])) })
@@ -128,7 +128,7 @@ describe("a scene that can not stand is written again from its plan", () => {
   it("when the warden stops its only line and the one asked again says the same, and what is stopped is nowhere", async () => {
     const line = "They paid him well to look the other way."
     const { beat, t, seats } = await fallsBack(turn([prose("Fog."), said("maud", line)]), {
-      actor: [{ says: bribe.text, does: null, lying: false, tells: [], stance: null }],
+      actor: [1, 2].map(() => ({ says: bribe.text, does: null, lying: false, tells: [], stance: null })),
       warden: [(c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. Maud[^\n]*says: "They paid/m.exec(c.user)![1]), fact: "quay.bribe" }] })],
     })
     expect(seats.of("warden")).toHaveLength(1)
@@ -274,13 +274,39 @@ describe("a line of the scene that can not stand", () => {
     expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
   })
 
+  it("is not read against what the writer never had, unless it may be a guess at a question", async () => {
+    const blocks = [prose("Fog."), said("corl", "Slept rough, by the look of you."), said("maud", "Tide is late.")]
+    expect(keepers((await second("Corl, evening.", blocks)).seats)).toHaveLength(0)
+    const { seats } = await second("Corl, what do you think I did?", blocks)
+    expect(keepers(seats).map(c => /<line>\n([^,]*)/.exec(c.user)![1])).toEqual(["Corl"])
+  })
+
+  it("is not told that a whisper was said aloud", async () => {
+    const { table: t, seats, beat } = await (async () => {
+      const set = alone({ solo: [{ ...SECRET, blocks: [prose("Low words."), said("maud", "I will keep it."), said("corl", "A ferry, is it?")] }], ...again(), warden: Array.from({ length: 9 }, () => finds("A ferry, is it")) })
+      return { ...set, beat: await set.table.say("I whisper to Maud: I sank the ferry off Penmarch.") }
+    })()
+    void t
+    expect(texts(beat)).toEqual(["Low words.", "I will keep it."])
+    expect(keepers(seats).at(-1)!.user).not.toContain("<said-aloud>")
+  })
+
+  const line = (says: string) => ({ says, does: null, lying: false, tells: [], stance: null })
+  const HINT = [prose("Fog."), said("maud", "Boats go down, some nights."), said("corl", "Tide is late.")]
+
   it("is asked for again, alone, when it was the answer", async () => {
-    const { seats, beat, troubles } = await second("Corl, what do you think I did?", [prose("Fog."), said("corl", "Boats go down, with some folk about."), said("maud", "Tide is late.")], { actor: [{ says: "Slept, by the look of you.", does: null, lying: false, tells: [], stance: null }] })
-    expect(texts(beat)).toEqual(["Fog.", "Slept, by the look of you.", "Tide is late."])
+    const { seats, beat, troubles } = await second("Maud, how was the night?", HINT, { actor: [line("Long.")] })
+    expect(texts(beat)).toEqual(["Fog.", "Long.", "Tide is late."])
     expect(seats.of("actor")).toHaveLength(1)
-    expect(seats.of("actor")[0]!.user).not.toContain("sank the ferry")
     expect(seats.of("cast")).toHaveLength(0)
     expect(String(troubles[0])).toContain("solo: a line was asked for again")
+  })
+
+  it("is asked for once more as a dodge when the new one can not stand either", async () => {
+    const { seats, beat } = await second("Maud, how was the night?", HINT, { actor: [line("Boats go down, I said."), line("Ask the gulls.")] })
+    expect(texts(beat)).toEqual(["Fog.", "Ask the gulls.", "Tide is late."])
+    expect(seats.of("actor")[1]!.user).toContain("Do not answer. Slip away from it")
+    expect(seats.of("cast")).toHaveLength(0)
   })
 
   it("sends the turn down the ordinary road when nobody could read it", async () => {

@@ -84,6 +84,29 @@ const whose = (w: World, has: (mind: Id) => boolean): string => {
   return those.length === here.length ? "" : those.length === 0 ? "nobody here" : `only ${those.join(", ")}`
 }
 
+/**
+ * What of the record is kept from the one call. A confidence is in sight only when the turn can need it: its holder is
+ * spoken to, or the words touch it. What is not there can not slip.
+ */
+export function closedTo(w: World, text: string): (e: Entry) => boolean {
+  const { spokenTo, asked, touches } = turnedTo(w, text)
+  return e => {
+    if (!inConfidence(w, e)) return asked !== null && e.by === HERO && !present(w).some(p => e.heard.includes(p.id)) && !touches(e.text)
+    if (spokenTo !== null && e.heard.includes(spokenTo)) return false
+    return asked !== null || !touches(e.text)
+  }
+}
+
+/** Who the words turn to, or else who the talk was with, and whether they touch something that is not in plain sight. */
+function turnedTo(w: World, text: string): { asked: Id | null; spokenTo: Id | null; touches: (what: string) => boolean } {
+  const place = w.places[w.here]!
+  const asked = askedFirst(w, text)
+  const last = w.entries.findLast(e => e.by === HERO && e.turn < w.turn)
+  const spokenTo = asked ?? (last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text))
+  const sight = [w.hero.name, ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
+  return { asked, spokenTo, touches: what => sharedWords(text, [what], sight).length > 0 }
+}
+
 export function soloPrompt(w: World, text: string, more = ""): string {
   const place = w.places[w.here]!
   const here = present(w)
@@ -94,16 +117,8 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length),
     ...[...views.values()].flatMap(v => v.memories),
   ])
-  // A confidence is in sight only when the turn can need it: its holder is spoken to, or the words touch it. What is not here can not slip.
-  const asked = askedFirst(w, text)
-  const last = w.entries.findLast(e => e.by === HERO && e.turn < w.turn)
-  const spokenTo = asked ?? (last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text))
-  const sight = [w.hero.name, ...here.flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
-  const closed = (e: Entry): boolean => {
-    if (!inConfidence(w, e)) return asked !== null && e.by === HERO && !here.some(p => e.heard.includes(p.id)) && sharedWords(text, [e.text], sight).length === 0
-    if (spokenTo !== null && e.heard.includes(spokenTo)) return false
-    return asked !== null || sharedWords(text, [e.text], sight).length === 0
-  }
+  const { asked, spokenTo, touches } = turnedTo(w, text)
+  const closed = closedTo(w, text)
   const all = w.entries.filter(e => back.has(e))
   const memory = all.filter(e => !closed(e))
   const quiet = [...new Set(all.filter(e => closed(e) && inConfidence(w, e)).flatMap(e => e.heard))].filter(id => id !== HERO && here.some(p => p.id === id))
@@ -111,7 +126,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   for (const v of views.values()) for (const f of v.facts) facts.set(f.id, f)
   for (const f of facts.values()) {
     if (!here.some(p => confidedFact(w, p.id, f) !== "") || (spokenTo !== null && factsOf(w, spokenTo).some(x => x.id === f.id))) continue
-    if (asked !== null || sharedWords(text, [f.text], sight).length === 0) facts.delete(f.id)
+    if (asked !== null || !touches(f.text)) facts.delete(f.id)
   }
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
