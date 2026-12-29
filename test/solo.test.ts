@@ -113,6 +113,26 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(seats.of("cast")).toHaveLength(0)
   })
 
+  it("but not when what comes after says it again, by its words for an id", async () => {
+    const { table: t, seats } = alone({
+      solo: [turn([prose("Fog."), said("maud", "He took himself off to that green light."), said("corl", "To the light, then.")])],
+      warden: [(c: { user: string }) => ({ leaks: ["Maud", "Corl"].map(n => ({ line: Number(new RegExp(`^(\\d+)\\. ${n}[^\\n]*says`, "m").exec(c.user)![1]), fact: lamp.text })) })],
+    })
+    expect(texts(await t.say("Where is Arno?"))).toHaveLength(3)
+    expect(seats.of("cast")).toHaveLength(0)
+  })
+
+  it("but not for a stopped line of what happens, which is only not kept", async () => {
+    const line = "A purse changes hands."
+    const { table: t, seats } = alone({
+      solo: [turn(TALK, { happens: [line] })],
+      warden: [(c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. A purse/m.exec(c.user)![1]), fact: "quay.bribe" }] })],
+    })
+    await t.say("What news?")
+    expect(seats.of("cast")).toHaveLength(0)
+    expect(JSON.stringify(t.save.events)).not.toContain(line)
+  })
+
   it("when somebody shows a confidence that was not theirs", async () => {
     const { table: t, seats } = alone({
       solo: [turn([prose("Low words."), said("maud", "Yes.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry."' }), turn([prose("Fog."), said("corl", "Boats go down, with some folk about.")])],

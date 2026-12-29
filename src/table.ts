@@ -531,8 +531,8 @@ export class Table {
     }
     const read = await warden({ blocks, mine })
     if (read === null) { no("the warden did not read it"); return { read } }
-    // The line for those who only watched has another in its place.
-    const bad = read.filter(l => l !== plan.apart?.trim() && l !== plan.apart)
+    // A stopped line of the plan is only left out of what is kept: the scene was read for itself.
+    const bad = read.filter(l => blocks.some(b => (b.who ? b.says : b.prose)?.trim() === l))
     if (bad.length > 0) { no(`the warden stopped "${bad[0]}"`); return { read } }
     return { kept: { acted, events: trial.events }, read }
   }
@@ -575,11 +575,16 @@ export class Table {
     const answer = await ask(wardenJob(w, real, hidden, player, aside, read), this.#ask).catch((e: unknown) => { this.#without(e); return null })
     if (answer === null) return null
     const theirs = (l: { line: number; fact: string }): boolean => {
-      const b = told[l.line - 1 - free.length]
+      const at = l.line - 1 - free.length
+      const b = told[at]
       if (b === undefined) return false
-      const secret = owned.find(o => o.id === l.fact)
+      const secret = owned.find(o => o.id === l.fact || o.text === l.fact)
       if (secret !== undefined) return b.who === null || secret.by.includes(b.who)
-      return b.who !== null && scene!.mine(b.who).includes(l.fact)
+      // A small model at times gives the words of a fact for its id.
+      const fact = hidden.find(f => f.id === l.fact || f.text === l.fact)?.id
+      const may = (who: Id | null): boolean => fact !== undefined && who !== null && scene!.mine(who).includes(fact)
+      // Once somebody who may has said it, what comes after gives nothing away.
+      return may(b.who) || told.slice(0, at).some((o, i) => may(o.who) && answer.leaks.some(x => x.line - 1 - free.length === i && (x.fact === l.fact || x.fact === fact)))
     }
     const watched = aside === null || answer.apartGivesAway === false ? [] : [aside.line]
     return [...plain, ...watched, ...answer.leaks.filter(l => !theirs(l)).flatMap(l => real[l.line - 1] ?? [])]

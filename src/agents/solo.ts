@@ -31,7 +31,7 @@ THE SCENE
 - "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 80 words in all, in one or two paragraphs. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
 - Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
 - Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it changes. Exact things in plain words; sentences that follow from one another, not a list of looks. No explained feelings, no summary, no speech.
-- Whatever somebody hides may show as something odd. Never say or hint what it means.
+- Prose never tells a fact of <true> that the player's character does not know: only somebody who has it says it, in a line. Whatever somebody hides may show as something odd; never hint what it means.
 - Use what is there: people, landmarks, things. No new person, way out or useful object.
 - No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
 - End on something new to take up, answer or decide: one, not three. What the player passed over, nobody asks again.
@@ -50,7 +50,7 @@ WHAT IS OPEN
 - "check": when the result is uncertain and failure is interesting. Always for a threat or a trick to get what somebody keeps back. The scene then stops right before the result. <open-check> waits for its roll: ask no other, "dropsCheck" when they give it up.
 
 THE RECORD. Leave out each field that is empty, null, 0 or false.
-- On a line: "tells": ids of facts its words give away. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
+- On a line: "tells": ids of facts its words say outright, not of what they only hint at. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
 - "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken words quoted as typed, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
 - ${APART_RULE}
 - "happens": up to 3 short plain sentences on what changed in sight in this scene and must stay so: a thing broken, moved, found. No talk, no gesture, no meaning, nothing of <shows-now>, which the scene tells anyway. Often [].
@@ -92,7 +92,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   const line = (e: Entry): string => {
     const ago = w.time - e.time
     const when = ago < 1 ? "" : ago < 24 ? `${Math.round(ago)} h ago` : `${Math.round(ago / 24)} days ago`
-    const mark = marks(when, e.before ? "" : whose(w, id => e.heard.includes(id)), inConfidence(w, e) && !e.before ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
+    const mark = marks(when, whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
     return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, e).replace(/^\[in confidence[^\]]*\] /, "")}`
   }
   return join([
@@ -153,13 +153,13 @@ export function planOf(answer: Solo, idOf: (raw: string) => Id): Plan {
  * `asked`: the plan with ids. `kept`: what is left of it.
  */
 export function apartFrom(w: World, blocks: Script["blocks"], asked: Plan, kept: Plan): string | null {
+  // A refused line of `happens` is no reason: it is only not kept, and the walls read the scene for itself.
   if (!blocks.some(b => b.prose?.trim() || b.says?.trim())) return "it wrote no scene"
   const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
   if ((asked.check === null) !== (kept.check === null)) return "its check was refused"
   if ((asked.handoff === null) !== (kept.handoff === null)) return "its screen was refused"
   if (!same([...new Set(asked.clues)], kept.clues)) return "a clue was refused"
   if (!same(asked.seenBy, kept.seenBy)) return "who can see the act was refused"
-  if (!same(asked.happens.slice(0, 3).filter(h => h.trim() !== ""), kept.happens)) return "what happens gives a secret away"
   if (!same(asked.moves, kept.moves) || !same(asked.harmed, kept.harmed) || !same(asked.items.gained, kept.items.gained)) return "a change was refused"
   if (!same(asked.speakers.map(s => s.who), kept.speakers.map(s => s.who))) return "a speaker was refused"
   const refused = asked.speakers.flatMap((s, i) => s.gives.filter(f => !kept.speakers[i]!.gives.includes(f)))
