@@ -76,6 +76,12 @@ describe("a word apart", () => {
     expect(user).toContain(`<watched-line>\n${VISIBLE}\n</watched-line>`)
     expect(user).toMatch(/<private-act>[\s\S]*I write grey heron[\s\S]*writes "grey heron"[\s\S]*<\/private-act>/)
   })
+  it("asks the warden to stop a movement that was kept from their sight", async () => {
+    const { table: t, seats } = table({ director: [NOTE] })
+    await t.say("I hold my hand behind my back, where only she can see, and point at the door.")
+    expect(seats.of("warden")[0]!.user).toContain("keeps something out of their sight")
+    expect(seats.of("warden")[0]!.user).toContain("When in doubt whether they could see it, true.")
+  })
   it.each([
     ["says it gives something away", { leaks: [], apartGivesAway: true }],
     ["does not say", { leaks: [] }],

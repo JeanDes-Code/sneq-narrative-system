@@ -193,11 +193,11 @@ export interface Seed {
   factions: (Omit<Faction, "scheme"> & { scheme: Omit<Faction["scheme"], "at" | "last">; knows: Id[] })[]
 }
 
-/** The living people the hero can see. */
 /** Those who walked out and whom the story can still bring back. */
 export const away = (w: World): Person[] =>
   Object.values(w.people).filter(p => p.left !== undefined && p.place !== w.here && p.state !== "gone" && p.state !== "dead")
 
+/** The living people the hero can see. */
 export const present = (w: World, place: Id = w.here): Person[] =>
   Object.values(w.people).filter(p => p.place === place && p.state !== "gone" && p.state !== "dead")
 export const minds = (w: World): Id[] => [HERO, ...Object.keys(w.people), ...Object.keys(w.factions)]

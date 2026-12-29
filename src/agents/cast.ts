@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, heardBy, inConfidence, inSight, inTheirWords, memoryLine, mindView, saysName, sharedLine, sharedWords } from "../view.js"
+import { called, confidedFact, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine } from "../view.js"
 import { HERO, present, STANCES, type Entry, type Fact, type Id, type World } from "../world.js"
 import { WAYS, type Cue } from "./actor.js"
 import type { Scene } from "./narrator.js"
@@ -70,8 +70,6 @@ THE ANSWER
 - ${DATA}`
 
 export interface CastJob {
-  /** Those whose lines this call writes: of the cues given, see `oneScene`. */
-  cues: readonly Cue[]
   job: Job<Script>
   /** Each piece of the prompt, with whose it is and what they may hand over, for `seal`. */
   sealed: { mind: Id; text: string; allowed: readonly Id[] }[]
@@ -113,29 +111,22 @@ function justBefore(w: World, speakers: readonly Id[]): string[] {
 
 /** Words that send somebody back to what passed between the two, whatever it was. English and French. */
 const BACK = /\b(remember|recall|told|tell you|tell me|did i|i said|did you hear|secret|between us|the sign)\b|souviens|rappel|je (vous |te |t['’] ?)?(l['’] ?)?ai (dit|confié|glissé|raconté|soufflé|avoué)|j['’]ai (dit|raconté)|je t['’]ai|secret|entre nous/i
+/** Words that put a thing to all who stand there. */
+const ALL = /\b(you all|all of you|everybody|everyone|anybody|anyone|you lot|folks|vous tous|vous toutes|tout le monde|quelqu['’]un|les gars|les amis)\b/i
 
 /**
- * Those of these who can be written in one prompt. The lines of all come from one hand, so it never holds a confidence
- * that one of them lacks. When the one addressed has such a confidence and the player sends them back to what passed,
- * uses a word of it, or asks something without naming anybody, that one is not in the scene and is asked alone, with all they have: addressed is who the player names, else who speaks first.
+ * Whom the player speaks to: who they name, else who speaks first. All of them when they put it to everybody, unless
+ * they look back at something, which the first one then has to know.
  */
-function oneScene(w: World, cues: readonly Cue[], player: string | null): readonly Cue[] {
-  if (player === null || cues.length < 2) return cues
+function addressed(w: World, cues: readonly Cue[], player: string | null): Id[] {
+  if (player === null) return []
   const named = cues.filter(c => saysName(w, player, c.who))
-  const holder = (named.length > 0 ? named : cues.slice(0, 1)).find(c => {
-    const lacked = (has: (other: Id) => boolean): boolean => cues.some(o => !has(o.who))
-    const texts = [
-      ...heardBy(w, c.who).filter(e => (e.turn < w.turn || e.before) && inConfidence(w, e) && lacked(o => e.heard.includes(o))).map(e => e.text),
-      ...factsOf(w, c.who).filter(f => confidedFact(w, c.who, f) !== "" && lacked(o => w.knows[o]?.[f.id] !== undefined)).map(f => f.text),
-    ]
-    return texts.length > 0 && ((named.length === 0 && player.includes("?")) || BACK.test(player) || sharedWords(player, texts, inSight(w)).length > 0)
-  })
-  return holder === undefined ? cues : cues.filter(c => c !== holder)
+  if (named.length > 0) return named.map(c => c.who)
+  return ALL.test(player) && !BACK.test(player) ? [] : cues.slice(0, 1).map(c => c.who)
 }
 
 /** `now`: what the speakers see and hear of this moment. `scene`: what the prose has to tell. */
-export function castJob(w: World, asked: readonly Cue[], now: readonly string[], scene: Scene): CastJob {
-  const cues = oneScene(w, asked, scene.player)
+export function castJob(w: World, cues: readonly Cue[], now: readonly string[], scene: Scene): CastJob {
   const speakers = cues.map(c => c.who)
   const views = new Map(cues.map(c => {
     const view = mindView(w, c.who, now, c.gives)
@@ -160,9 +151,10 @@ export function castJob(w: World, asked: readonly Cue[], now: readonly string[],
   const at = new Map(w.entries.map((e, i) => [e, i]))
   const inOrder = (entries: readonly Entry[]): Entry[] => [...entries].sort((a, b) => at.get(a)! - at.get(b)!)
 
-  // The others' confidences stay out, whoever has them: see `oneScene`.
+  // One hand writes all the lines. A confidence that not all have stays out, unless it is that of the one spoken to.
+  const to = addressed(w, cues, scene.player)
   const unhidden = <T>(groups: { holders: Id[]; items: T[] }[], secret: (holders: Id[], item: T) => boolean) =>
-    groups.map(g => (g.holders.length === speakers.length ? g : { ...g, items: g.items.filter(item => !secret(g.holders, item)) }))
+    groups.map(g => (g.holders.length === speakers.length || g.holders.some(h => to.includes(h)) ? g : { ...g, items: g.items.filter(item => !secret(g.holders, item)) }))
   const facts = unhidden(grouped(speakers, m => view(m).facts, f => f.id), (holders, f) => holders.some(m => confidedFact(w, m, f) !== ""))
   const memories = unhidden(grouped(speakers, m => view(m).memories, e => e), (_, e) => inConfidence(w, e))
   const rumours = grouped(speakers, m => view(m).rumours, r => r)
@@ -245,7 +237,6 @@ export function castJob(w: World, asked: readonly Cue[], now: readonly string[],
   const has = new Map(cues.map(c => [c.who, new Set([...view(c.who).facts.map(f => f.id), ...c.gives])]))
   const found = Object.values(w.facts).filter(f => scene.clues.includes(f.text))
   return {
-    cues,
     sealed,
     held: [...new Map([...cues.flatMap(c => [...view(c.who).facts, ...view(c.who).handed]), ...found].map(f => [f.id, f])).values()],
     job: {

@@ -23,29 +23,24 @@ describe("a confidence of one and a scene of several", () => {
     expect(scene).not.toMatch(/circus|acrobats/)
     expect(actors).toHaveLength(0)
   })
-  it("stays out, with everybody in the scene, when nobody is named though the one who has it speaks first", async () => {
-    const { scene, actors } = await after("What a night.", ["maud", "corl"])
-    expect(ids(scene)).toEqual(["maud", "corl"])
-    expect(scene).not.toContain("circus")
+  it.each([
+    ["names that one, who speaks second", "Maud, what did I tell you?", ["corl", "maud"]],
+    ["names that one and says something else", "Maud, what a night, eh?", ["corl", "maud"]],
+    ["names nobody and that one speaks first", "What a night.", ["maud", "corl"]],
+    ["asks everybody but looks back at it", "Do you all remember what I told you by the boiler?", ["maud", "corl"]],
+  ])("is kept by the one addressed, in the one scene, when the player %s", async (_, say, speakers) => {
+    const { scene, actors } = await after(say, speakers)
+    expect(ids(scene)).toEqual(speakers)
+    expect(scene).toContain("circus")
     expect(actors).toHaveLength(0)
   })
   it.each([
-    ["names that one, who speaks second", "Maud, what did I tell you?", ["corl", "maud"]],
-    ["asks without a name whether they remember", "Do you remember what I told you by the boiler?", ["maud", "corl"]],
-    ["asks in French without a name", "Tu te souviens de ce que je t'ai dit ?", ["maud", "corl"]],
-    ["asks something with no word of it", "Well, what do you make of me now?", ["maud", "corl"]],
-    ["answers with a word of it", "Sweeping up after a circus, mostly.", ["maud", "corl"]],
-  ])("is kept by the one who has it, written alone, when the player %s", async (_, say, speakers) => {
-    const { scene, actors, table: t } = await after(say, speakers)
-    expect(ids(scene)).toEqual(["corl"])
-    expect(scene).not.toContain("circus")
-    expect(actors.map(a => a.as)).toEqual(["maud"])
-    expect(actors[0]!.user).toContain("circus")
-    expect(t.world.beats.at(-1)!.blocks.filter(b => b.kind === "line")).toHaveLength(2)
-  })
-  it("splits nothing when the named one has it and the words are about something else", async () => {
-    const { scene, actors } = await after("Maud, what a night, eh?", ["maud", "corl"])
-    expect(ids(scene)).toEqual(["maud", "corl"])
+    ["names another, though that one speaks first", "Corl, what a night.", ["maud", "corl"]],
+    ["asks everybody", "So what do you all think I did before?", ["maud", "corl"]],
+    ["asks everybody in French", "Vous tous, vous croyez que je faisais quoi avant ?", ["maud", "corl"]],
+  ])("stays out, with everybody in the scene, when the player %s", async (_, say, speakers) => {
+    const { scene, actors } = await after(say, speakers)
+    expect(ids(scene)).toEqual(speakers)
     expect(scene).not.toContain("circus")
     expect(actors).toHaveLength(0)
   })
