@@ -699,7 +699,7 @@ export class Table {
       if (job === null) return
       const answer = await (ahead?.ask(job) ?? ask(job, this.#ask)).catch((e: unknown) => { this.#without(e); return null })
       if (answer === null) unread.push(line.text)
-      else if (letsOut(risk, line, answer)) out.push(line.text)
+      else if (letsOut(risk, answer)) out.push(line.text)
     }))
     return { out, unread }
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Solo } from "../src/agents/solo.js"
 import { Table } from "../src/table.js"
 import { HERO, knows } from "../src/world.js"
+import { givenIn } from "../src/view.js"
 import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
@@ -279,16 +280,25 @@ describe("a line of the scene that can not stand", () => {
     expect(JSON.stringify(keepers(seats).at(-1)!.schema)).toContain('"enum":["c1"]')
   })
 
-  it("stands when the words fit much else, unless its holder cut a word short", async () => {
+  it("stands when the words fit much else as well", async () => {
     const shown = async (words: string) => texts((await second("Evening.", [prose("Fog."), said("maud", words), said("corl", "Tide is late.")], {}, finds("Boats go", "faint"))).beat)
     expect(await shown("Boats go down.")).toHaveLength(3)
-    expect(await shown("Boats go do... late, tonight.")).toHaveLength(2)
+    expect(await shown("Boats go... well, where boats go.")).toHaveLength(3)
   })
 
   it("is held against the words of a note that all saw go by", async () => {
     const note = turn([prose("Her fist closes on it."), said("maud", "Hm.")], { seen: "The stranger pushes a scrap of paper into the dockhand's glove.", shared: [{ who: "maud", what: "The stranger slipped her a note about plum brandy behind the brick." }] })
     const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Something warm in the wall.")], { solo: [note, turn([prose("Fog."), said("corl", "Something warm in the wall.")])] })
     expect(keepers(seats).at(-1)!.user).toMatch(/<not-told>\n- c1: The stranger slipped her a note about plum brandy/)
+  })
+
+  it("is held against a note that its writer had as a fact, though not the memory of it", async () => {
+    const note = turn([prose("Her fist closes on it.")], { seen: "The stranger pushes a scrap of paper into the dockhand's glove.", shared: [{ who: "maud", what: "The stranger slipped her a note about plum brandy behind the brick." }] })
+    const { table: t } = alone({ solo: [note], chronicler: [{ facts: [{ text: "The note on plum brandy was burned.", about: [] }, { text: "The rope lies loose.", about: [] }], claims: [], told: [], gained: [], lost: [] }] })
+    await t.say("I push a scrap of paper into her glove.")
+    const w = t.world
+    const had = (words: string) => [...givenIn(w, [], Object.values(w.facts).filter(f => f.text.includes(words)))]
+    expect([had("plum brandy"), had("rope lies")]).toEqual([[1], []])
   })
 
   it("is read with what its speaker has from elsewhere of the same words", async () => {

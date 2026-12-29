@@ -439,9 +439,12 @@ export function confidedFact(w: World, mind: Id, fact: Fact): string {
   return apart === undefined || apart.heard.includes(mind) ? "" : CONFIDENCE
 }
 
-/** The turns whose confidences are among these memories and facts. What all heard of the same turn is none of it. */
-export const givenIn = (w: World, memories: readonly Entry[], facts: readonly Fact[]): ReadonlySet<number> =>
-  new Set([...memories.filter(e => inConfidence(w, e)).map(e => e.turn), ...facts.filter(f => Object.keys(w.people).some(id => confidedFact(w, id, f) !== "")).flatMap(f => notedIn(f) ?? [])])
+/** The turns whose confidences are among these memories and facts. What all heard of the same turn is none of it, but a fact with the words of a note is. */
+export function givenIn(w: World, memories: readonly Entry[], facts: readonly Fact[]): ReadonlySet<number> {
+  const tells = (f: Fact): boolean => Object.keys(w.people).some(id => confidedFact(w, id, f) !== "")
+    || w.entries.some(e => e.before === true && e.turn === notedIn(f) && sharedWords(e.text, [f.text], [w.hero.name, ...Object.values(w.people).map(p => p.name)]).some(t => t.length >= 5))
+  return new Set([...memories.filter(e => inConfidence(w, e)).map(e => e.turn), ...facts.filter(tells).flatMap(f => notedIn(f) ?? [])])
+}
 
 export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time

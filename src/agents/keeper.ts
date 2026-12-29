@@ -13,8 +13,6 @@ export interface Spoken { who: Id; text: string }
 /** Things said aloud when somebody here was not there: only the newest are compared with a line. */
 const MOST_ALOUD = 12
 const QUOTES = /["“«]\s*([^"”»]+?)\s*["”»]/gu
-/** A word or a sentence cut short, with more after it. */
-const BROKEN_OFF = /(\.\.\.|…)[\s»"]*(?=\p{L})/u
 
 /** What takes a word back: a break, or an excuse for it. */
 const TAKEN_BACK = /\.\.\.|…|--|[—–]|[.?!,;]\s*(?:I mean|sorry|enfin|je veux dire|pardon)(?!\p{L})/iu
@@ -166,9 +164,6 @@ export function keeperJob(w: World, risk: readonly Confidence[], line: Spoken, e
   }
 }
 
-/** Whether what the keeper found stops the line. A faint hint counts only as a slip of somebody who knows: a word cut short. */
-export const letsOut = (risk: readonly Confidence[], line: Spoken, found: Slips): boolean =>
-  found.leaks.some(l => {
-    const c = risk.find(c => c.id === l.fact)
-    return c !== undefined && (l.gives !== "faint" || (c.by.includes(line.who) && BROKEN_OFF.test(line.text)))
-  })
+/** Whether what the keeper found stops the line. Words that fit much else as well do not: code sees to a word cut short. */
+export const letsOut = (risk: readonly Confidence[], found: Slips): boolean =>
+  found.leaks.some(l => l.gives !== "faint" && risk.some(c => c.id === l.fact))
