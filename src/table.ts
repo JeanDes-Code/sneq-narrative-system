@@ -18,7 +18,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, heardBy, inTheirWords, keptBack, repeats, saysName, seal, inSight, sharedWords } from "./view.js"
+import { called, carries, factsOf, heardBy, inTheirWords, keptBack, repeats, saysName, seal, sharedWords } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -84,6 +84,12 @@ const QUOTED = /["“”«»]|(^|[\s(])['‘][^'’]+['’](?![\p{L}])/u
 
 /** What stands between quotes in the player's words. */
 const SPOKEN = /"([^"]*)"|“([^”]*)”|«([^»]*)»/g
+
+/** The words that whoever stands by knows from looking: who is there, the place and what stands in it. */
+function inSight(w: World): string[] {
+  const place = w.places[w.here]!
+  return [w.hero.name, "stranger", "étranger", "inconnu", ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
+}
 
 /** Told to those who are in on a private act, so that they know it as one. */
 const HUSHED = "The others present do not hear this."
@@ -544,10 +550,10 @@ export class Table {
     // Answers that were asked for before their turn to be taken.
     const ahead = new Map<Cue, Promise<Line | null>>()
     if (script !== null) {
-      const together = cues.filter(c => script.cues.some(s => s.who === c.who))
-      // Nothing of the scene is needed for who is not in it, out of earshot or not in a confidence: those calls run beside it.
-      const others = cues.filter(c => !together.includes(c))
-      for (const c of others) ahead.set(c, alone(c, heard.includes(c.who) ? now : outside))
+      const together = cues.filter(c => heard.includes(c.who))
+      // Out of earshot, nothing of the scene is needed: those calls run beside it.
+      const others = cues.filter(c => !heard.includes(c.who))
+      for (const c of others) ahead.set(c, alone(c, outside))
       const left = await this.#scene(d, acted, script, together, now, heard, gate)
       if (left !== null) {
         // Whoever the scene left out, also when asked again, is asked alone.
