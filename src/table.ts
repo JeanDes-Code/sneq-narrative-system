@@ -14,10 +14,10 @@ import { learned, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, SeatError, type AskOptions, type CallRecord, type Job, type Seats } from "./seat.js"
 import {
-  applyTo, found, HERO, holds, placeProblems, present, seedProblems, STANCES, truth,
+  applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, factsOf, seal } from "./view.js"
+import { called, carries, factsOf, seal } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -38,6 +38,9 @@ export interface TableOptions {
 
 /** What a screen of the host's own brings back. The lines are told as they are written. */
 export interface ScreenResult { happened: string[]; harmed?: { who: Id; state: PersonState }[]; items?: { gained: string[]; lost: string[] }; hours?: number }
+
+/** What the actors did, and what the player is shown because their words did not say it. */
+interface Acted { lines: Scene["lines"]; shows: string[] }
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -138,7 +141,8 @@ export class Table {
         happened.push(d.world.facts[f]!.text)
       }
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
-      const lines = await this.#actors(d, cues, happened, near)
+      const { lines, shows } = await this.#actors(d, cues, happened, near)
+      clues.push(...shows)
       return this.#tell(d, { player: null, happened: [`The hero tried this: ${pending.tries}`, ...happened], clues, lines, stopsAt: null, arrives: false }, shown)
     }, null, () => unseenBy)
   }
@@ -253,10 +257,10 @@ export class Table {
     const [bad, spoken] = await Promise.all([this.#leaks(w, free), this.#actors(early, cues, [seen, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
-    let lines: Scene["lines"]
-    if (happens.length < plan.happens.length) lines = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
+    let acted: Acted
+    if (happens.length < plan.happens.length) acted = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
     else if ("error" in spoken) throw spoken.error
-    else { lines = spoken.v; d.put(...early.events) }
+    else { acted = spoken.v; d.put(...early.events) }
     this.#witness(d, [...signs, ...happens])
 
     d.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
@@ -281,10 +285,10 @@ export class Table {
         for (const p of present(w)) if (holds(then, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
         if (holds(then, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
       }
-      lines = await this.#actors(d, plan.speakers, [then ?? "The stranger arrives.", ...signs], met)
+      acted = await this.#actors(d, plan.speakers, [then ?? "The stranger arrives.", ...signs], met)
     }
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
-    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines, stopsAt, arrives: plan.travel !== null })
+    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, arrives: plan.travel !== null })
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
@@ -308,8 +312,9 @@ export class Table {
     return [...plain, ...leaks.flatMap(l => real[l.line - 1] ?? [])]
   }
 
-  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null): Promise<Scene["lines"]> {
+  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null): Promise<Acted> {
     const out: Scene["lines"] = []
+    const shows: string[] = []
     const w = d.world
     const heard = near === null ? present(w).map(p => p.id) : near
     for (const cue of cues) {
@@ -323,14 +328,23 @@ export class Table {
       if (says !== null) {
         d.put({ k: "entry", entry: { ...this.#entry(w, "said", p.id, says, ears), ...(line.lying ? { lie: true as const } : {}) } })
         for (const x of present(w)) if (holds(says, x.name)) d.put(...[HERO, ...ears].map((mind): Event => ({ k: "name", mind, of: x.id })))
-        const mine = new Set([...factsOf(w, p.id).map(f => f.id), ...cue.gives])
-        const told = [...new Set([...line.tells, ...cue.gives])].filter(f => mine.has(f) && (cue.gives.includes(f) || !(f in p.covers)))
-        for (const f of told) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+      }
+      // A fact is told when the words carry it, whatever ids came with them.
+      const mine = new Set(factsOf(w, p.id).map(f => f.id))
+      for (const f of new Set([...line.tells, ...cue.gives])) {
+        const given = cue.gives.includes(f)
+        if (!given && (!mine.has(f) || f in p.covers)) continue
+        if (says !== null && carries(says, w.facts[f]!)) for (const mind of [HERO, ...ears]) this.#learn(d, mind, f, "told", p.id)
+        // What the director had them give reaches the player all the same, and nobody else.
+        else if (given && !knows(w, HERO, f) && truth(w, f) !== "false") {
+          this.#learn(d, HERO, f, "found", p.id)
+          shows.push(w.facts[f]!.text)
+        }
       }
       if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
       out.push({ by: p.id, says, does: line.does?.trim() || null })
     }
-    return out
+    return { lines: out, shows }
   }
 
   #learn(d: Draft, mind: Id, fact: Id, how: "told" | "found", from: Id | null): void {

@@ -6,7 +6,7 @@ import type { Rules } from "../src/rules.js"
 import { twoDice } from "../src/rules.js"
 import { Table, replay } from "../src/table.js"
 import { apply, found, HERO, knows, truth, type Pending } from "../src/world.js"
-import { playerView } from "../src/view.js"
+import { carries, playerView } from "../src/view.js"
 import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
@@ -395,5 +395,38 @@ describe("what the chronicler keeps", () => {
     await t.say("I go.")
     expect(knows(t.world, "ysolde", "turn1.1")).toBe(true)
     expect(knows(t.world, "corl", "turn1.1")).toBe(false)
+  })
+})
+
+describe("a fact is told only when the words carry it", () => {
+  const lamp = quay().places[0]!.facts.find(f => f.id === "quay.lamp")!
+  const gives = plan({ speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })
+
+  it("reads the words for it", () => {
+    expect(carries("She went to the green lamp at dawn.", lamp)).toBe(true) // a tell
+    expect(carries("Arno, my nephew, went to the green lamp and never came back.", lamp)).toBe(true) // half of it
+    expect(carries("Fine night for a lamp.", lamp)).toBe(false)
+    expect(carries("", lamp)).toBe(false)
+  })
+  it("ignores an id that the words do not carry", async () => {
+    const { table: t } = table({ director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says: "Fine night.", tells: ["quay.lamp"] })] })
+    await t.say("Well?")
+    expect(knows(t.world, HERO, "quay.lamp")).toBe(false)
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
+  })
+  it.each([["says something else", "Fine night."], ["says nothing", null]])("shows the player what was to be given when the speaker %s", async (_, says) => {
+    const said = line({ says, does: "shrugs", tells: ["quay.lamp"] })
+    const { table: t, seats } = table({ director: [gives], actor: [said, said] })
+    const beat = await t.say("Where is the boy?")
+    expect(beat.clues).toEqual([lamp.text])
+    expect(knows(t.world, HERO, "quay.lamp")).toBe(true)
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
+    expect(t.world.names["hero"]).toContain("maud")
+    expect(seats.of("actor")).toHaveLength(1)
+  })
+  it("adds no clue when the words say it", async () => {
+    const { table: t } = table({ director: [gives], actor: [line({ says: "Arno went to the green lamp at dawn.", tells: ["quay.lamp"] })] })
+    expect((await t.say("Where is the boy?")).clues).toEqual([])
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(true)
   })
 })

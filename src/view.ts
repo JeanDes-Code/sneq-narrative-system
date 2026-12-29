@@ -39,6 +39,14 @@ const RECENT = 12
 const OLDER = 6
 const words = (s: string): Set<string> => new Set(s.toLowerCase().match(/\p{L}{4,}/gu) ?? [])
 
+/** Whether spoken words give a fact: one of its tells, all of it, or half of its longer words. */
+export function carries(said: string, fact: Fact): boolean {
+  if ([fact.text, ...fact.tells].some(t => holds(said, t))) return true
+  const wanted = [...words(fact.text)]
+  const got = words(said)
+  return wanted.length > 0 && wanted.filter(x => got.has(x)).length * 2 >= wanted.length
+}
+
 /** The last things, and the older ones that this moment brings back. */
 export function recall(entries: readonly Entry[], cue: string, recent = RECENT, older = OLDER): Entry[] {
   const cut = Math.max(0, entries.length - recent)
