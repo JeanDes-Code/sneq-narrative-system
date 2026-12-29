@@ -7,7 +7,7 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords } from "../view.js"
+import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
 import { MOST_LINES, Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
@@ -119,7 +119,10 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   ])
   const { asked, spokenTo, touches } = turnedTo(w, text)
   const closed = closedTo(w, text)
-  const all = w.entries.filter(e => back.has(e))
+  // A piece of a line stands where the line would, and only when the line itself is not there.
+  const cut = new Map<Entry, Entry[]>()
+  for (const e of back) if (wholeOf(e) !== e) cut.set(wholeOf(e), [...(cut.get(wholeOf(e)) ?? []), e])
+  const all = w.entries.filter(e => back.has(e) || cut.has(e))
   const memory = all.filter(e => !closed(e))
   const quiet = [...new Set(all.filter(e => closed(e) && inConfidence(w, e)).flatMap(e => e.heard))].filter(id => id !== HERO && here.some(p => p.id === id))
   const facts = new Map(relevantFacts(w, text, new Set(memory.map(e => e.turn))).map(f => [f.id, f]))
@@ -130,11 +133,11 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   }
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
-  const line = (e: Entry): string => {
+  const line = (e: Entry, said: Entry = e): string => {
     const ago = w.time - e.time
     const when = ago < 1 ? "" : ago < 24 ? `${Math.round(ago)} h ago` : `${Math.round(ago / 24)} days ago`
     const mark = marks(when, whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
-    return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, e).replace(/^\[in confidence[^\]]*\] /, "")}`
+    return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, said).replace(/^\[in confidence[^\]]*\] /, "")}`
   }
   return join([
     `<language>${w.language}</language>`, `<tone>${w.tone}</tone>`,
@@ -163,7 +166,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...block("pressing", pressed(w, goneOn(w))),
     // Nobody has been told of these yet: the scene is where they show.
     ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
-    ...block("memory", [...memory.map(line), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${asked === null ? "" : `, and ${asked} knows nothing of it`}.`])]),
+    ...block("memory", [...memory.flatMap(e => (back.has(e) ? [line(e)] : cut.get(e)!.map(c => line(e, c)))), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${asked === null ? "" : `, and ${asked} knows nothing of it`}.`])]),
     ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),

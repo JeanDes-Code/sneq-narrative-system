@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { soloPrompt } from "../src/agents/solo.js"
 import { replay } from "../src/table.js"
 import { mindView } from "../src/view.js"
 import type { Seed } from "../src/world.js"
@@ -43,6 +44,21 @@ describe("what the player has said of themselves", () => {
   it("is looked for on every turn in a language whose words for oneself code does not have", async () => {
     const { table: t } = await long(undefined, [QUOTE], { ...quay(), language: "German" })
     expect(has(t, "maud", "Die Flut kommt.")).toHaveLength(1)
+  })
+  it("is in the prompt of the one call too, once, with whose it is", async () => {
+    const { table: t } = await long(plan({ seen: ACCOUNT, seenBy: ["maud", "corl"] }))
+    const line = (w: typeof t.world, cue: string) => soloPrompt(w, cue).split("\n").filter(l => l.includes("bishop"))
+    expect(line(t.world, "I never had another job.")).toEqual([expect.stringMatching(/: "cook to a bishop once\. eleven years"$/)])
+    // Somebody who came later has no part of it.
+    const w = t.world
+    w.people["corl"] = { ...w.people["corl"]!, id: "new", name: "Osric", place: w.here }
+    expect(line({ ...w, people: { maud: w.people["maud"]!, new: w.people["corl"]! } }, "I never had another job.")).toEqual([expect.stringContaining("(only maud)")])
+  })
+  it("does not stand beside its own line in that prompt", async () => {
+    const { table: t } = await long(plan({ seen: ACCOUNT, seenBy: ["maud"], apart: "The stranger speaks low with the dockhand." }))
+    const line = (cue: string) => soloPrompt(t.world, cue).split("\n").filter(l => l.includes("bishop"))
+    expect(line("Maud, I never had another job.")).toHaveLength(1)
+    expect(line("Corl, I never had another job.")).toEqual([])
   })
   it("asks nothing of a save that never noted it", async () => {
     const { table: t } = await long(undefined, [])
