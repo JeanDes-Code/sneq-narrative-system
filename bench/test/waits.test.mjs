@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import * as lib from "../../src/index.ts"
 import { writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
-import { waitChain } from "../metrics.mjs"
+import { waitChain, waits } from "../metrics.mjs"
 import { claudeRunner, fake } from "../providers.mjs"
 import { otherRun } from "../run.mjs"
 import { smoke } from "./written.mjs"
@@ -52,6 +52,15 @@ describe("calls that overlap", () => {
   })
   it("chain a narrator that was started over after the one that was dropped", () => {
     expect(waitChain([call(0, 100), call(100, 140), call(140, 170), call(140, 180)])).toBe(180)
+  })
+  it("take the longest of the calls that run beside the director, not their sum", () => {
+    // The director and two recalls at once, then the scene.
+    expect(waitChain([call(0, 1000), call(0, 1500), call(0, 800), call(1500, 4500)])).toBe(4500)
+  })
+  it("count the first words from the request, not from the place in the bench's queue", () => {
+    // The scene waited 2000 ms for a place, and its request ran from 3000 to 6000. The first words came at 5000.
+    const calls = [{ ...call(0, 1000), beat: 0 }, { startedAt: 1000, endedAt: 6000, apiMs: 3000, beat: 0 }]
+    expect(waits({ calls, beats: [{ shownAt: 6000, firstAt: 5000 }] })[0]).toMatchObject({ first: 3000, shown: 4000 })
   })
 })
 
