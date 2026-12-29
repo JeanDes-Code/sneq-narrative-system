@@ -7,6 +7,7 @@ import { fit } from "./canned.mjs"
 import { semaphore } from "./common.mjs"
 
 const SONNET = "claude-sonnet-5-6"
+const SONNET_55 = "claude-sonnet-5-5"
 const HAIKU = "claude-haiku-5-5"
 /** A copy of DEFAULT_SEATS in src/providers/anthropic.ts, which needs the SDK to be imported. */
 export const SEATS = {
@@ -87,6 +88,7 @@ export function claudeRunner({ jobs, cwd, attempt = once }) {
   })
 }
 
+// The `claude` command can not turn thinking off: of a seat it is given the model and the effort.
 export function claude(options) {
   const ask = claudeRunner(options)
   return call => ask({ ...SEATS[call.role], system: call.system, user: call.user, schema: call.schema, signal: call.signal })
@@ -95,7 +97,7 @@ export function claude(options) {
 export class BudgetError extends Error { name = "BudgetError" }
 
 /** USD for a million tokens, input and output, as in src/providers/anthropic.ts. */
-const PRICES = { [SONNET]: [2, 10], [HAIKU]: [0.1, 0.5] }
+const PRICES = { [SONNET]: [2, 10], [SONNET_55]: [2, 10], [HAIKU]: [0.1, 0.5] }
 const MAX_OUTPUT = 16_000
 
 /** The library's API provider. It stops before a call that could take the total past `maxUsd`. */
