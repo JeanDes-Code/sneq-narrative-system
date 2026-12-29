@@ -549,10 +549,10 @@ export class Table {
     // Answers that were asked for before their turn to be taken.
     const ahead = new Map<Cue, Promise<Line | null>>()
     if (script !== null) {
-      const together = cues.filter(c => heard.includes(c.who))
-      // Out of earshot, nothing of the scene is needed: those calls run beside it.
-      const others = cues.filter(c => !heard.includes(c.who))
-      for (const c of others) ahead.set(c, alone(c, outside))
+      const together = cues.filter(c => script.cues.some(s => s.who === c.who))
+      // Nothing of the scene is needed for who is not in it, out of earshot or not in a confidence: those calls run beside it.
+      const others = cues.filter(c => !together.includes(c))
+      for (const c of others) ahead.set(c, alone(c, heard.includes(c.who) ? now : outside))
       const left = await this.#scene(d, acted, script, together, now, heard, gate)
       if (left !== null) {
         // Whoever the scene left out, also when asked again, is asked alone.

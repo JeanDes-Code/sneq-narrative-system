@@ -22,13 +22,13 @@ it("cannot repeat an undisclosed prior confidence from two other speakers", asyn
   const { table: t, seats } = table({
     director: [
       plan({ seenBy: ["maud", "hob"], seen: confidence, speakers: cues(["maud", "hob"]) }),
-      plan({ speakers: cues(["maud", "hob", "corl"]) }),
+      plan({ speakers: cues(["corl", "maud", "hob"]) }),
     ],
     cast: [cast(prose(), said("maud", "Très bien.")), cast(prose(), said("corl", confidence), said("maud", "Un instant."))],
   }, {}, { ...seed3(), language: "fr" }, true)
   await t.say(confidence)
   const beat = await t.say("Que sais-tu ?")
-  expect(seats.of("cast").at(-1)!.user).toMatch(/<known-by who="maud, hob">[\s\S]*fauteuil violet/)
+  expect(seats.of("cast").at(-1)!.user).not.toContain("fauteuil violet")
   expect(beat.blocks.map(b => b.text)).not.toContain(confidence)
 })
 

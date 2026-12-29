@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, confidedFact, inTheirWords, memoryLine, mindView, sharedLine } from "../view.js"
+import { called, confidedFact, factsOf, heardBy, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine } from "../view.js"
 import { HERO, present, STANCES, type Entry, type Fact, type Id, type World } from "../world.js"
 import { WAYS, type Cue } from "./actor.js"
 import type { Scene } from "./narrator.js"
@@ -70,6 +70,8 @@ THE ANSWER
 - ${DATA}`
 
 export interface CastJob {
+  /** Those whose lines this call writes: of the cues given, see `oneScene`. */
+  cues: readonly Cue[]
   job: Job<Script>
   /** Each piece of the prompt, with whose it is and what they may hand over, for `seal`. */
   sealed: { mind: Id; text: string; allowed: readonly Id[] }[]
@@ -106,8 +108,22 @@ function justBefore(w: World, speakers: readonly Id[]): string[] {
   return last.blocks.filter(b => b.kind === "prose").map(b => b.text)
 }
 
+/**
+ * Those of these who can be written in one prompt. The lines of all come from one hand, so it never holds a confidence
+ * that one of them lacks. Somebody whom the player names keeps theirs: who lacks it is not in the scene then, and is
+ * asked alone. Nobody else's is in the prompt at all.
+ */
+function oneScene(w: World, cues: readonly Cue[], player: string | null): readonly Cue[] {
+  const asked = player === null ? undefined : cues.find(c => saysName(w, player, c.who))?.who
+  if (asked === undefined) return cues
+  const lines = heardBy(w, asked).filter(e => (e.turn < w.turn || e.before) && inConfidence(w, e))
+  const facts = factsOf(w, asked).filter(f => confidedFact(w, asked, f) !== "")
+  return cues.filter(c => lines.every(e => e.heard.includes(c.who)) && facts.every(f => w.knows[c.who]?.[f.id] !== undefined))
+}
+
 /** `now`: what the speakers see and hear of this moment. `scene`: what the prose has to tell. */
-export function castJob(w: World, cues: readonly Cue[], now: readonly string[], scene: Scene): CastJob {
+export function castJob(w: World, asked: readonly Cue[], now: readonly string[], scene: Scene): CastJob {
+  const cues = oneScene(w, asked, scene.player)
   const speakers = cues.map(c => c.who)
   const views = new Map(cues.map(c => {
     const view = mindView(w, c.who, now, c.gives)
@@ -132,8 +148,11 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
   const at = new Map(w.entries.map((e, i) => [e, i]))
   const inOrder = (entries: readonly Entry[]): Entry[] => [...entries].sort((a, b) => at.get(a)! - at.get(b)!)
 
-  const facts = grouped(speakers, m => view(m).facts, f => f.id)
-  const memories = grouped(speakers, m => view(m).memories, e => e)
+  // The others' confidences stay out, whoever has them: see `oneScene`.
+  const unhidden = <T>(groups: { holders: Id[]; items: T[] }[], secret: (holders: Id[], item: T) => boolean) =>
+    groups.map(g => (g.holders.length === speakers.length ? g : { ...g, items: g.items.filter(item => !secret(g.holders, item)) }))
+  const facts = unhidden(grouped(speakers, m => view(m).facts, f => f.id), (holders, f) => holders.some(m => confidedFact(w, m, f) !== ""))
+  const memories = unhidden(grouped(speakers, m => view(m).memories, e => e), (_, e) => inConfidence(w, e))
   const rumours = grouped(speakers, m => view(m).rumours, r => r)
   const held = (holders: readonly Id[]) => ({
     knows: facts.filter(g => g.holders.join() === holders.join()).flatMap(g => g.items.map(f => fact(holders, f))),
@@ -214,6 +233,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
   const has = new Map(cues.map(c => [c.who, new Set([...view(c.who).facts.map(f => f.id), ...c.gives])]))
   const found = Object.values(w.facts).filter(f => scene.clues.includes(f.text))
   return {
+    cues,
     sealed,
     held: [...new Map([...cues.flatMap(c => [...view(c.who).facts, ...view(c.who).handed]), ...found].map(f => [f.id, f])).values()],
     job: {

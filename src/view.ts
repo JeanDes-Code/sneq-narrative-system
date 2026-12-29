@@ -338,6 +338,9 @@ function confided(w: World, e: Entry): string {
   return apart !== undefined && !e.apart && e.place === apart.place && !e.heard.some(h => apart.heard.includes(h)) ? CONFIDENCE : ""
 }
 
+/** Whether this line passed between the hero and only some of those who were there, or from before between them. */
+export const inConfidence = (w: World, e: Entry): boolean => e.before === true || confided(w, e) !== ""
+
 /** A fact noted in a turn that this mind had in confidence. */
 export function confidedFact(w: World, mind: Id, fact: Fact): string {
   const turn = notedIn(fact)
