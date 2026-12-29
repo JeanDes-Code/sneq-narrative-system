@@ -15,6 +15,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - `sneq play`, `sneq check`, `sneq look`.
 - Old memories are found by a ranked search of what the mind heard: whole turns, rare words first, no model call. Actors get up to about 1500 tokens of them and the director 2500.
 - A warden that fails or comes too late no longer loses the turn: every line it had to read is treated as stopped, and `onTrouble` gets the error.
+- A failed narrator no longer loses a turn whose only thing to show is the director's `seen`: it is shown, when the warden passed it.
 - A new fact from the record goes only to those who were there for all of the turn, so a whisper stays private. On a journey it also depends on what the fact is about (somebody met on arrival gets nothing that names what was left behind or a companion who came along), and it stays with the hero when the beat has clues, when a fact of the turn was not told, or the fact quotes something a witness, or a faction they report to, lacks.
 - A fact counts as told when the line holds it word for word, or when the chronicler finds it in the line (`told`). What the director had somebody give is shown as a clue when they did not list it, lied or said nothing.
 - A stopped or blank `seen` or `then` no longer hands the player's own words to other people.

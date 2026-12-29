@@ -329,7 +329,7 @@ export class Table {
     }
     this.#keep(d, acted)
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
-    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null })
+    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null }, null, read === null ? null : seen)
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
@@ -438,7 +438,8 @@ export class Table {
     d.put(...lines.map((text): Event => ({ k: "entry", entry: this.#entry(w, "seen", null, text, near) })))
   }
 
-  async #tell(d: Draft, scene: Scene, roll: string | null = null): Promise<Beat> {
+  /** `seen`: the director's account of the act, once the warden has passed it. It is shown when there is nothing else. */
+  async #tell(d: Draft, scene: Scene, roll: string | null = null, seen: string | null = null): Promise<Beat> {
     const w = d.world
     let told: Telling | null = null
     let failed: unknown
@@ -459,7 +460,11 @@ export class Table {
     // A line that somebody said is heard, even when the narrator forgot it.
     scene.lines.forEach((_, i) => { if (!used.has(i + 1)) blocks.push(...line(i)) })
     // A clue or a moment this turn opened is something to show, too.
-    if (blocks.length === 0 && scene.clues.length === 0 && scene.stopsAt === null) throw failed ?? new SeatError("narrator", "nothing was told")
+    if (blocks.length === 0 && scene.clues.length === 0 && scene.stopsAt === null) {
+      failed ??= new SeatError("narrator", "nothing was told")
+      if (seen === null) throw failed
+      blocks.push({ kind: "prose", text: inTheirWords(w, HERO, seen) })
+    }
     if (failed !== undefined) this.#without(failed)
     const beat: Beat = { turn: w.turn, blocks, answer: null, clues: scene.clues, roll, pending: shownPending(w.pending) }
     d.put({ k: "beat", beat })

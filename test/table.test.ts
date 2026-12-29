@@ -669,7 +669,7 @@ describe("one seat that fails", () => {
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
   })
   it("does not keep a turn for a check that was open already", async () => {
-    const { table: t } = table({ director: [plan({ check: check() }), plan({ seen: "The stranger waits." }), plan({ seen: "The stranger waits." })], narrator: [{ blocks: [{ prose: "He looms.", line: null }] }, boom] })
+    const { table: t } = table({ director: [plan({ check: check() }), plan(), plan({ seen: "The stranger waits." })], narrator: [{ blocks: [{ prose: "He looms.", line: null }] }, boom] })
     await t.say("Talk.")
     await expect(t.say("I sit down and wait.", "r2")).rejects.toThrow("narrator: offline")
     expect((await t.say("I sit down and wait.", "r2")).blocks).not.toEqual([])
@@ -810,5 +810,38 @@ describe("a warden that fails", () => {
     const { table: t, troubles } = table({ director: [plan({ heard: "question-to-gm", answer: "The silver was his price." })], warden: [boom] })
     expect((await t.say("GM, why?")).answer).toBe("That is something to find out in play.")
     expect(troubles).toHaveLength(1)
+  })
+})
+
+describe("a turn with nothing to show but the director's account of the act", () => {
+  const boom = () => { throw new Error("offline") }
+  const waits = plan({ seen: "Corl watches the stranger wait." })
+
+  it("shows it when the narrator fails", async () => {
+    const billed: string[] = []
+    const { table: t, troubles } = table({ director: [waits], narrator: [boom] }, { onCall: c => billed.push(c.role) })
+    const beat = await t.say("I wait.", "r1")
+    expect(beat.blocks).toEqual([{ kind: "prose", text: "The tall watchman watches the stranger wait." }])
+    expect(troubles).toMatchObject([{ role: "narrator" }])
+    expect(billed).toEqual(["director", "warden", "chronicler"])
+    expect(await t.say("I wait.", "r1")).toEqual(beat)
+    expect(t.world.turn).toBe(1)
+    expect(await t.undo()).toBe(true)
+    expect(t.save.events).toEqual([])
+  })
+  it("shows it when the narrator tells nothing", async () => {
+    const { table: t, troubles } = table({ director: [waits], narrator: [{ blocks: [] }, { blocks: [] }] })
+    expect((await t.say("I wait.")).blocks).toHaveLength(1)
+    expect(troubles).toMatchObject([{ message: "narrator: nothing was told" }])
+  })
+  it.each([["stops it", { leaks: [{ line: 1, fact: "quay.bribe" }] }], ["failed too", boom]])("loses the turn when the warden %s", async (_, warden) => {
+    const { table: t } = table({ director: [waits], narrator: [boom], warden: [warden] })
+    await expect(t.say("I wait.")).rejects.toThrow("narrator: offline")
+    expect(t.save.events).toEqual([])
+  })
+  it("loses the turn when the warden failed, although the account was the player's own words", async () => {
+    const { table: t } = table({ director: [plan({ seen: "I wait.", happens: ["A gull lands."] })], narrator: [boom], warden: [boom], actor: [] })
+    const beat = await t.say("I wait.").catch((e: Error) => e)
+    expect(beat).toMatchObject({ message: "narrator: offline" })
   })
 })
