@@ -59,7 +59,7 @@ ALWAYS
 - When the player gives something of themselves (a promise, a gift, a confidence, a joke), somebody is changed by it a little, in plain sight.
 - "Voice" is how a person talks. A saying, stretched word, formula or habit of the mouth that it names comes out once a scene at most, and not at all when that person used it in <just-before> or in the last thing <remembers> has them say: the rest carries the voice.
 - Nobody opens as before. No picture, gesture, number or turn of phrase of <remembers> or <just-before> comes back, unless the point is that it changed.
-- End on something the player can do, ask or decide now, with one open question at most.
+- Nobody asks again for what the player passed over. End on something new to do, ask or decide, one open question at most.
 
 THE ANSWER
 - "blocks", in order. Each is prose, {"prose"}, or one line, {"who", "says"}. Leave out every other field that says nothing.
@@ -171,6 +171,8 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
     ...list("changes-hands", [...(scene.items?.gained ?? []).map(i => `Now carried: ${i}`), ...(scene.items?.lost ?? []).map(i => `No longer carried: ${i}`)]),
     ...list("found", scene.clues),
     ...(scene.stopsAt === null ? [] : [`<stops-at>${eyes(scene.stopsAt)}</stops-at>`]),
+    // Told on an earlier turn: the scene would ask it of the player again, from what the characters know.
+    ...(place.pressing === undefined || place.pressedAt === w.turn ? [] : [`<passed-over>${eyes(place.pressing)} The player has heard it: nobody asks or reminds them of it unless their words turn to it.</passed-over>`]),
   ])
   const shared = seals(speakers, [
     ...list("knows", all.knows),

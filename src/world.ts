@@ -35,6 +35,9 @@ export interface Place {
   id: Id; name: string; look: string; landmarks: Landmark[]; visited: boolean
   /** Where what will not wait stands here, as the director last said it. */
   pressing?: string
+  /** The turn it began to press, and the turn it was last told or ended. */
+  pressedSince?: number
+  pressedAt?: number
 }
 
 export type PersonState = "well" | "hurt" | "dead" | "gone"
@@ -294,10 +297,18 @@ export function applyTo(w: World, e: Event): void {
       return
     }
     case "rumour": w.rumours.push(e.rumour); return
-    case "press":
-      if (e.text === null) delete w.places[e.place]!.pressing
-      else w.places[e.place]!.pressing = e.text
+    case "press": {
+      const place = w.places[e.place]!
+      if (e.text === null) {
+        delete place.pressing
+        delete place.pressedSince
+      } else {
+        if (place.pressing === undefined) place.pressedSince = w.turn
+        place.pressing = e.text
+      }
+      place.pressedAt = w.turn
       return
+    }
     case "claim": w.claims.push({ turn: w.turn, by: e.by, text: e.text }); return
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return

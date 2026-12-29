@@ -67,7 +67,7 @@ THE PLAYER
 WHAT HAPPENS
 - "happens": up to 3 short plain sentences on what the hero can see change because of this, facts with no style. Empty when talk is all and nothing moved. No speech, no clue, no meaning, nothing unseen, nothing <shown-now> tells already.
 - Looking closely at, handling or trying a thing gets one definite, useful finding in "happens": its state, what is missing, what it would take. True to what is known, no clue unless due. An act in several steps has each step in "seen".
-- "pressing": what runs down, comes closer, falls due or is counted goes on by itself when time passes. Under 12 words on where it stands, in the hero's sight, only when it moved past <pressing>; "over" once dealt with or come to pass, the outcome in "happens". It never takes the scene from the player and decides no open question.
+- "pressing": what runs down, comes closer or falls due goes on by itself when time passes. Under 12 words on where it stands, in the hero's sight, only at a real step past <pressing>; "over" once somebody dealt with it or it came to pass, the outcome in "happens". It never takes the scene from the player and decides no open question.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of free clues this act finds, by looking at, searching or handling that very thing. A check clue is won by a check only.
 - "items": what the hero takes, gets, gives, spends or loses by this act itself, not by a result to come. "lost" uses the words of "Carries".
@@ -79,6 +79,7 @@ ${most === MOST_SPEAKERS.apart ? `- "speakers": who answers or reacts aloud or i
 - What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person warm or loyal to the hero with a reason to say it now. Otherwise"} they dodge, refuse or lie.
 - A question put to somebody gets its answer in this turn, from the one asked: they are in "speakers".
 - What a person keeps back is that one thing. A question near it gets "answers": something true that stops short of it. "dodges", "refuses" and "lies" are only for what that very person keeps back, the thing itself, or for a reason the story shows. Somebody with nothing to hide answers.
+- What the player passed over, nobody asks of them again: who cares does it, in "happens", or lets it be.
 - When the player gets wrong something said or done in front of a person, that person puts it right.
 - "moves": people who leave or come along as the story says ("to": a place id, or null). "harmed": changes of state in plain sight.
 
@@ -107,6 +108,18 @@ ${DATA}`
 
 /** What the director is told where nothing presses yet and the scene has gone on. */
 const NONE_YET = "Nothing yet. Give one now, from what is already here (a wish, a fear, a date, a power's scheme, a thing wearing out): no new person or secret. A tender or quiet moment may leave it."
+
+/** Turns of one thing pressing before the director is told to settle it, and turns of rest once it is over. */
+const SETTLE_AFTER = 3
+const REST = 4
+
+/** What the director is told of what presses here. */
+function pressed(w: World, goneOn: boolean): string[] {
+  const place = w.places[w.here]!
+  if (place.pressing === undefined) return goneOn && (place.pressedAt === undefined || w.turn - place.pressedAt >= REST) ? [NONE_YET] : []
+  const turns = w.turn - (place.pressedSince ?? w.turn)
+  return turns < SETTLE_AFTER ? [place.pressing] : [place.pressing, `Passed over for ${turns} turns. Unless the player is at it now: if it is a job, somebody here who can does it this turn with what is here, well or badly, told in "happens", and "pressing" is "over". A time or what only runs its course is left unsaid until it comes.`]
+}
 
 /** Characters of older lines in the director's prompt, about 1750 tokens. */
 const SO_FAR = 7000
@@ -159,7 +172,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
     // Asked only when it is due: a rule to weigh on every turn made every plan longer to think about.
-    ...block("pressing", place.pressing !== undefined ? [place.pressing] : goneOn ? [NONE_YET] : []),
+    ...block("pressing", pressed(w, goneOn)),
     ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
     ...block("so-far", soFar.map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),

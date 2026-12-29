@@ -69,6 +69,8 @@ function plainStops(hidden: readonly Fact[], lines: readonly string[], player: s
 
 /** The director's word for what presses no more. */
 const PRESSED = "over"
+/** Turns between two tellings of what presses, unless time has passed: told on every turn, it nags. */
+const PRESS_EVERY = 3
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -296,7 +298,9 @@ export class Table {
     const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])], most), this.#ask)
     const { plan: vetted } = vet(w, raw, this.#rules, most)
     // What presses has moved: it is one more thing that happens.
-    const moved = vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== w.places[w.here]!.pressing ? vetted.pressing : null
+    const stands = w.places[w.here]!
+    const due = stands.pressing === undefined || vetted.hours >= 1 || w.turn - (stands.pressedAt ?? 0) >= PRESS_EVERY
+    const moved = due && vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== stands.pressing ? vetted.pressing : null
     const plan = moved === null || vetted.happens.includes(moved) ? vetted : { ...vetted, happens: [...vetted.happens, moved] }
     // Somebody whom this very plan makes dead has no more to say.
     const speakers = plan.speakers.filter(c => !plan.harmed.some(h => h.who === c.who && h.state === "dead"))
