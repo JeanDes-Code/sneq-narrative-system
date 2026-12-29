@@ -156,7 +156,8 @@ export type Event =
   | { k: "failed"; on: Id; skill: string | null; learned: number }
   | { k: "place"; seed: PlaceSeed }
   /** What the director answered in the fields of the host. The world does not read it. */
-  | { k: "host"; value: unknown }
+  /** `leaks`: the free lines among them that give a secret away. The host leaves them out. */
+  | { k: "host"; value: unknown; leaks?: string[] }
   | { k: "beat"; beat: Beat }
 
 /** A place as an author or the architect writes it. */

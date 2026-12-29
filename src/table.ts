@@ -226,10 +226,18 @@ export class Table {
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
     const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])]), this.#ask)
     const { plan } = vet(w, raw, this.#rules)
-    if (plan.host !== undefined) d.put({ k: "host", value: plan.host })
+    const hostLines = plan.host === undefined ? [] : (this.#rules.host?.lines?.(plan.host) ?? [])
+    // The event for the host waits for the warden, to carry what was stopped.
+    const tellHost = (bad: readonly string[]): void => {
+      if (plan.host === undefined) return
+      const leaks = hostLines.filter(l => bad.includes(l))
+      d.put({ k: "host", value: plan.host, ...(leaks.length === 0 ? {} : { leaks }) })
+    }
 
     if (plan.heard === "question-to-gm") {
-      const answer = plan.answer !== null && (await this.#leaks(w, [plan.answer])).length === 0 ? plan.answer : UNSAID(w.language)
+      const bad = await this.#leaks(w, [...(plan.answer === null ? [] : [plan.answer]), ...hostLines], text)
+      tellHost(bad)
+      const answer = plan.answer !== null && !bad.includes(plan.answer) ? plan.answer : UNSAID(w.language)
       const beat: Beat = { turn: w.turn, blocks: [], answer, clues: [], roll: null, pending: shownPending(w.pending) }
       d.put({ k: "beat", beat })
       return beat
@@ -237,30 +245,41 @@ export class Table {
 
     const there = present(w).map(p => p.id)
     const near = plan.seenBy ?? there
-    const seen = plan.seen.trim() === "" ? text : plan.seen
-    d.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen, near) })
-    for (const p of present(w)) if (holds(text, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
-    if (holds(seen, w.hero.name)) d.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+    const told = plan.seen.trim() === "" ? text : plan.seen
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
+    // What is there to see and hear of the act, and whose names it says.
+    const act = (to: Draft, seen: string): void => {
+      to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen, near) })
+      for (const p of present(w)) if (holds(text, p.name)) to.put({ k: "name", mind: HERO, of: p.id })
+      if (holds(seen, w.hero.name)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+    }
 
     const clues = this.#findClues(d, plan.clues)
     for (const f of plan.realises) this.#learn(d, HERO, f, "found", null)
 
     // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
     const { check, handoff } = plan
-    const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal])]
+    const then = plan.travel?.then ?? null
+    // Lines that may say the player's words back.
+    const echoes = [...(told === text ? [] : [told]), ...(then === null ? [] : [then])]
+    const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...hostLines, ...echoes]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
     const cues: Cue[] = plan.travel === null ? plan.speakers : []
     const early = new Draft(structuredClone(w))
-    const [bad, spoken] = await Promise.all([this.#leaks(w, free), this.#actors(early, cues, [seen, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
+    act(early, told)
+    const before = early.events.length
+    const [bad, spoken] = await Promise.all([this.#leaks(w, free, text, echoes), this.#actors(early, cues, [told, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
+    const seen = kept(told) || text
+    act(d, seen)
+    tellHost(bad)
     let acted: Acted
-    if (happens.length < plan.happens.length) acted = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
+    if (happens.length < plan.happens.length || seen !== told) acted = await this.#actors(d, cues, [seen, ...signs, ...happens], near)
     else if ("error" in spoken) throw spoken.error
-    else { acted = spoken.v; d.put(...early.events) }
+    else { acted = spoken.v; d.put(...early.events.slice(before)) }
     this.#witness(d, [...signs, ...happens])
 
     d.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
@@ -275,17 +294,17 @@ export class Table {
     if (pending !== null) d.put({ k: "pending", pending })
     if (plan.travel !== null) {
       await this.#travel(d, plan.travel)
-      const { then } = plan.travel
+      const there = then === null ? null : kept(then) || text
       const met = present(w).map(p => p.id)
       signs.push(...dueHere(w))
       quiet.push(...quietHere(w))
       this.#witness(d, signs)
-      if (then !== null) {
-        d.put({ k: "entry", entry: this.#entry(w, "did", HERO, then, met) })
-        for (const p of present(w)) if (holds(then, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
-        if (holds(then, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
+      if (there !== null) {
+        d.put({ k: "entry", entry: this.#entry(w, "did", HERO, there, met) })
+        for (const p of present(w)) if (holds(there, p.name)) d.put({ k: "name", mind: HERO, of: p.id })
+        if (holds(there, w.hero.name)) d.put(...met.map((mind): Event => ({ k: "name", mind, of: HERO })))
       }
-      acted = await this.#actors(d, plan.speakers, [then ?? "The stranger arrives.", ...signs], met)
+      acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met)
     }
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
     return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, arrives: plan.travel !== null })
@@ -303,12 +322,14 @@ export class Table {
   }
 
   /** The lines among these that tell the hero something they have not learned. */
-  async #leaks(w: World, lines: readonly string[]): Promise<string[]> {
+  async #leaks(w: World, lines: readonly string[], player: string | null = null, echoes: readonly string[] = []): Promise<string[]> {
     const hidden = hiddenFacts(w)
     const real = lines.filter(l => l.trim() !== "")
     if (real.length === 0 || hidden.length === 0) return []
-    const plain = plainLeaks(real, hidden).map(i => real[i]!)
-    const { leaks } = await ask(wardenJob(w, real, hidden), this.#ask)
+    // In a line that says the player's words back, a tell the player wrote is no leak.
+    const unsaid = player === null ? hidden : hidden.map(f => ({ ...f, text: holds(player, f.text) ? "" : f.text, tells: f.tells.filter(t => !holds(player, t)) }))
+    const plain = real.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
+    const { leaks } = await ask(wardenJob(w, real, hidden, player), this.#ask)
     return [...plain, ...leaks.flatMap(l => real[l.line - 1] ?? [])]
   }
 

@@ -12,6 +12,7 @@ export const WARDEN_SYSTEM = `You guard the secrets of a story. You get lines th
 - Report a line when a player who reads it would learn one of the facts, or most of it: said in other words, given as a cause, or shown so plainly that no other reading is left.
 - Do not report a line that only makes the player curious, shows something odd without its reason, or says that somebody hides something.
 - Do not report what <already-known> covers.
+- <player-wrote> holds the player's own words. What the player wrote is not a leak, and a line that only says it back is not one.
 - "line" is the number of the line, "fact" the id. Most sets of lines have no leak: then "leaks" is [].
 - ${DATA}`
 
@@ -23,11 +24,12 @@ export const hiddenFacts = (w: World, allowed: readonly Id[] = []): Fact[] =>
 export const plainLeaks = (lines: readonly string[], hidden: readonly Fact[]): number[] =>
   lines.flatMap((l, i) => (hidden.some(f => holds(l, f.text) || f.tells.some(t => holds(l, t))) ? [i] : []))
 
-export const wardenJob = (w: World, lines: readonly string[], hidden: readonly Fact[]): Job<z.infer<typeof Leaks>> => ({
+export const wardenJob = (w: World, lines: readonly string[], hidden: readonly Fact[], player: string | null = null): Job<z.infer<typeof Leaks>> => ({
   role: "warden", as: null, system: WARDEN_SYSTEM, schema: Leaks,
   user: join([
     ...list("secrets", hidden.map(f => `${f.id}: ${f.text}`)),
     ...list("already-known", factsOf(w, HERO).slice(-30).map(f => f.text)),
+    ...(player === null ? [] : [`<player-wrote>\n${player}\n</player-wrote>`]),
     ...block("lines", lines.map((l, i) => `${i + 1}. ${l}`)),
   ]),
   check: r => r.leaks.filter(l => !Number.isInteger(l.line) || l.line < 1 || l.line > lines.length).map(l => `there is no line ${l.line}`),

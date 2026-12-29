@@ -430,3 +430,57 @@ describe("a fact is told only when the words carry it", () => {
     expect(knows(t.world, "corl", "quay.lamp")).toBe(true)
   })
 })
+
+describe("every free line of the director", () => {
+  const said = "The stranger sees the watchman count his silver for looking away."
+  const stops = (needle: string) => (c: { user: string }) => {
+    const found = /<lines>\n([\s\S]*?)\n<\/lines>/.exec(c.user)![1]!.split("\n").findIndex(l => l.includes(needle))
+    return { leaks: found < 0 ? [] : [{ line: found + 1, fact: "quay.bribe" }] }
+  }
+
+  it("has `seen` read by the warden, and the player's own words take its place", async () => {
+    const { table: t, seats } = table({ director: [plan({ seen: said, speakers: [{ who: "maud", does: "reacts", gives: [] }] })], warden: [stops(said)] })
+    await t.say("I watch him.")
+    const [warden] = seats.of("warden")
+    expect(warden!.user).toContain("<player-wrote>\nI watch him.\n</player-wrote>")
+    expect(warden!.system).toContain("not a leak")
+    expect(seats.of("actor")).toHaveLength(2)
+    expect(seats.of("actor")[1]!.user).toContain("I watch him.")
+    expect(seats.of("actor")[1]!.user).not.toContain(said)
+    expect(JSON.stringify(t.world.entries)).not.toContain(said)
+    expect(t.world.entries[0]).toMatchObject({ kind: "did", text: "I watch him." })
+    expect(t.world.entries.filter(e => e.by === "maud")).toHaveLength(1)
+  })
+  it("has `then` read by the warden", async () => {
+    const then = "The stranger tells them the watchman was bought."
+    const { table: t, seats } = table({
+      director: [plan({ seen: "The stranger leaves.", travel: { to: "inn", somewhereNew: null, then }, speakers: [{ who: "ysolde", does: "answers", gives: [] }] })],
+      warden: [stops(then)],
+    })
+    await t.say("I go and ask for a bed.")
+    expect(seats.of("actor", "ysolde")[0]!.user).toContain("I go and ask for a bed.")
+    expect(seats.of("actor", "ysolde")[0]!.user).not.toContain(then)
+    expect(JSON.stringify(t.world.entries)).not.toContain(then)
+  })
+  it("does not count the player's own quoted words as a plain leak", async () => {
+    const seen = 'The stranger asks: "Was he drugged?"'
+    const { table: t } = table({ director: [plan({ seen })] })
+    await t.say("Was he drugged?")
+    expect(t.world.entries[0]!.text).toBe(seen)
+  })
+  it("includes the lines of the host, and says which were stopped", async () => {
+    const rules: Rules = {
+      ...twoDice,
+      host: { fields: z.object({ note: z.string(), other: z.string() }), rules: "- note.", lines: v => Object.values(v as Record<string, string>) },
+    }
+    const value = { note: "The watchman holds spirits for someone.", other: "Fog thickens on the steps." }
+    const second = { note: "He yawns.", other: "The silver was his price." }
+    const { table: t, seats } = table({ director: [plan({ host: value } as Partial<Plan>), plan({ host: second } as Partial<Plan>)], warden: [{ leaks: [] }, stops("price")] }, { rules })
+    await t.say("I wait.")
+    expect(seats.of("warden")[0]!.user).toContain("Fog thickens")
+    expect(t.changes).toContainEqual({ k: "host", value, leaks: [value.note] }) // the plain check
+    await t.say("I wait more.")
+    expect(t.changes).toContainEqual({ k: "host", value: second, leaks: [second.other] })
+    expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+  })
+})
