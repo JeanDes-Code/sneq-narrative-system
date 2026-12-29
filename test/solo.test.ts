@@ -117,16 +117,18 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(JSON.stringify(beat)).not.toContain(bribe.text)
     expect(knows(t.world, HERO, "quay.bribe")).toBe(false)
   })
-  it("when a line gives it and does not say so", async () => { await fallsBack(turn([prose("Fog."), said("corl", bribe.text)])) })
+  it("when a line gives it and does not say so, and again when asked for that line alone", async () => {
+    await fallsBack(turn([prose("Fog."), said("corl", bribe.text)]), { actor: [{ says: bribe.text, does: null, lying: false, tells: [], stance: null }] })
+  })
   it("when the prose gives it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")])) })
-  it("when a line gives what only another one has", async () => { await fallsBack(turn([prose("Fog."), said("corl", lamp.text), said("maud", "Hm.")])) })
   it("when somebody speaks who is not there", async () => { await fallsBack(turn([prose("Fog."), said("maud", "Hm."), said("nobody", "Boo.")])) })
   it("when its check is refused", async () => { await fallsBack(turn(TALK, { check: check({ on: "nowhere" }) })) })
   it("when a clue is refused", async () => { await fallsBack(turn(TALK, { clues: ["no.such"] })) })
 
-  it("when the warden stops a line of it, and what is stopped is nowhere", async () => {
+  it("when the warden stops its only line and the one asked again says the same, and what is stopped is nowhere", async () => {
     const line = "They paid him well to look the other way."
     const { beat, t, seats } = await fallsBack(turn([prose("Fog."), said("maud", line)]), {
+      actor: [{ says: bribe.text, does: null, lying: false, tells: [], stance: null }],
       warden: [(c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. Maud[^\n]*says: "They paid/m.exec(c.user)![1]), fact: "quay.bribe" }] })],
     })
     expect(seats.of("warden")).toHaveLength(1)
@@ -160,8 +162,10 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(heard("Not here.")).not.toContain("maud")
   })
 
-  it("when somebody out of earshot has the words of it", async () => {
-    await fallsBack(turn([prose("Fog."), said("corl", "Hm."), said("maud", "So the red barge sails without her at midnight, does it.")], whisper))
+  it("but not for the line of somebody out of earshot who has the words of it, which is left out", async () => {
+    const { table: t, seats } = alone({ solo: [turn([prose("Fog."), said("corl", "Hm."), said("maud", "So the red barge sails without her at midnight, does it.")], whisper)] })
+    expect(texts(await t.say("I whisper to Corl."))).toEqual(["Fog.", "Hm."])
+    expect(seats.of("cast")).toHaveLength(0)
   })
 
   it("but not when what comes after says it again, by its words for an id", async () => {
@@ -184,18 +188,6 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(JSON.stringify(t.save.events)).not.toContain(line)
   })
 
-  it("when somebody shows a confidence that was not theirs", async () => {
-    const { table: t, seats } = alone({
-      solo: [turn([prose("Low words."), said("maud", "Yes.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry."' }), turn([prose("Fog."), said("corl", "Boats go down, with some folk about.")])],
-      ...again(),
-      warden: [{ leaks: [], apartGivesAway: false }, (c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. Corl/m.exec(c.user)![1]), fact: "private.1" }] })],
-    })
-    await t.say("I whisper to Maud: I sank the ferry.")
-    await t.say("Evening.")
-    expect(seats.of("warden")[1]!.user).toMatch(/private\.1 \(only [^)]*Maud[^)]*\): .*I sank the ferry/)
-    expect(seats.of("cast")).toHaveLength(1)
-  })
-
   it("on a journey, which is no trouble", async () => {
     const { table: t, seats } = alone({ solo: [turn([], { travel: { to: null, somewhereNew: null, then: null } })] })
     await t.say("I wait.")
@@ -210,6 +202,108 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(seats.of("director")).toHaveLength(1)
     expect(String(troubles[0])).toContain("solo")
   })
+})
+
+describe("a line of the scene that can not stand", () => {
+  const SECRET = turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry off Penmarch."', apart: "The stranger leans close to Maud." })
+  const keepers = (seats: ReturnType<typeof alone>["seats"]) => seats.of("warden").filter(c => c.user.includes("<line>"))
+  /** The keeper finds something in the line that holds these words. */
+  const finds = (words: string, gives = "piece") => (c: { user: string }) => (new RegExp(`<line>[^<]*${words}`).test(c.user) ? { leaks: [{ fact: /^- (c\d+)/m.exec(c.user)![1], gives }] } : { leaks: [], apartGivesAway: false })
+  const second = async (text: string, blocks: Solo["blocks"], more: Parameters<typeof table>[0] = {}, find: (c: { user: string }) => unknown = finds("Boats go down")) => {
+    const set = alone({ solo: [SECRET, turn(blocks)], ...again(), warden: Array.from({ length: 12 }, () => find), ...more })
+    await set.table.say("I whisper to Maud: I sank the ferry off Penmarch.")
+    const beat = await set.table.say(text)
+    return { ...set, beat }
+  }
+
+  it("is left out when somebody else has what it gives, and the rest is shown", async () => {
+    const { table: t, seats, troubles } = alone({ solo: [turn([prose("Fog."), said("corl", lamp.text), said("maud", "Hm.")])] })
+    expect(texts(await t.say("What news?"))).toEqual(["Fog.", "Hm."])
+    expect(seats.of("cast")).toHaveLength(0)
+    expect(seats.of("actor")).toHaveLength(0)
+    expect(JSON.stringify(t.save.events)).not.toContain(lamp.text)
+    expect(String(troubles[0])).toContain("solo: a line was left out")
+  })
+
+  it("is left out when somebody shows a confidence that was not theirs", async () => {
+    const { seats, beat } = await second("Evening.", [prose("Fog."), said("corl", "Boats go down, with some folk about."), said("maud", "Tide is late.")])
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
+    expect(seats.of("cast")).toHaveLength(0)
+    const asked = keepers(seats).find(c => c.user.includes("Boats go down"))!.user
+    expect(asked).toMatch(/<not-told>\n- c1: "I sank the ferry off Penmarch\."\n<\/not-told>/)
+  })
+
+  it("is left out when its holder hints at it before somebody who lacks it, and each is asked about by itself", async () => {
+    const { seats, beat } = await second("Evening.", [prose("Fog."), said("maud", "Boats go down, some nights."), said("corl", "Tide is late.")])
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
+    expect(keepers(seats)).toHaveLength(2)
+    expect(keepers(seats).find(c => c.user.includes("Boats go down"))!.user).toMatch(/<keeps>\n- c1 \(not told: Corl[^)]*\): "I sank the ferry/)
+  })
+
+  it("stands when the words fit much else, unless its holder cut a word short", async () => {
+    const shown = async (words: string) => texts((await second("Evening.", [prose("Fog."), said("maud", words), said("corl", "Tide is late.")], {}, finds("Boats go", "faint"))).beat)
+    expect(await shown("Boats go down.")).toHaveLength(3)
+    expect(await shown("Boats go do... late, tonight.")).toHaveLength(2)
+  })
+
+  it("is held against the words of a note that all saw go by", async () => {
+    const note = turn([prose("Her fist closes on it."), said("maud", "Hm.")], { seen: "The stranger pushes a scrap of paper into the dockhand's glove.", shared: [{ who: "maud", what: "The stranger slipped her a note about plum brandy behind the brick." }] })
+    const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Something warm in the wall.")], { solo: [note, turn([prose("Fog."), said("corl", "Something warm in the wall.")])] })
+    expect(keepers(seats).at(-1)!.user).toMatch(/<not-told>\n- c1: The stranger slipped her a note about plum brandy/)
+  })
+
+  it("is read with what its speaker has from elsewhere of the same words", async () => {
+    const { table: t, seats } = alone({ solo: [turn([prose("Fog."), said("corl", "The ferry runs late.")], { seen: 'The stranger says: "I came on the ferry."' }), SECRET, turn([prose("Fog."), said("corl", "The ferry again.")])] })
+    for (const text of ["I came on the ferry.", "I whisper to Maud: I sank the ferry off Penmarch.", "Evening."]) await t.say(text)
+    expect(keepers(seats).at(-1)!.user).toMatch(/<knows>\n(- .*\n)*- .*I came on the ferry/)
+  })
+
+  it("needs no model when it has a name out of the confidence", async () => {
+    const { seats, beat } = await second("Evening.", [prose("Fog."), said("corl", "Cold as Penmarch tonight."), said("maud", "Tide is late.")])
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
+    expect(keepers(seats).some(c => /<line>[^<]*Penmarch/.test(c.user))).toBe(false)
+  })
+
+  it("takes with it a later line that says its words again", async () => {
+    const { beat } = await second("Evening.", [prose("Fog."), said("corl", "Boats go down, with a ferryman drunk."), said("maud", "Tide is late."), said("corl", "The ferryman, then?")])
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
+  })
+
+  it("is asked for again, alone, when it was the answer", async () => {
+    const { seats, beat, troubles } = await second("Corl, what do you think I did?", [prose("Fog."), said("corl", "Boats go down, with some folk about."), said("maud", "Tide is late.")], { actor: [{ says: "Slept, by the look of you.", does: null, lying: false, tells: [], stance: null }] })
+    expect(texts(beat)).toEqual(["Fog.", "Slept, by the look of you.", "Tide is late."])
+    expect(seats.of("actor")).toHaveLength(1)
+    expect(seats.of("actor")[0]!.user).not.toContain("sank the ferry")
+    expect(seats.of("cast")).toHaveLength(0)
+    expect(String(troubles[0])).toContain("solo: a line was asked for again")
+  })
+
+  it("sends the turn down the ordinary road when nobody could read it", async () => {
+    const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Tide is late.")], {}, c => (c.user.includes("<line>") ? "nothing" : { leaks: [], apartGivesAway: false }))
+    expect(seats.of("cast")).toHaveLength(1)
+  })
+
+  it("is not asked about when nothing was told in confidence, or all who hear it have it", async () => {
+    const { table: t, seats } = alone({ solo: [turn(TALK)] })
+    await t.say("What news?")
+    expect(keepers(seats)).toHaveLength(0)
+  })
+})
+
+describe("what the one call gets of a confidence", () => {
+  const told = async (...says: string[]) => {
+    const { table: t, seats } = alone({ solo: [turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry."' }), ...says.map(() => turn([prose("Fog.")]))] })
+    await t.say("I whisper to Maud: I sank the ferry.")
+    for (const s of says) await t.say(s)
+    return seats.of("solo").at(-1)!.user
+  }
+  it("is nothing when nobody is spoken to and the words do not touch it", async () => {
+    const user = await told("Corl, evening.", "I do three push-ups.")
+    expect(user).not.toContain("sank the ferry")
+    expect(user).toContain("maud: has something from the player's character in confidence. It does not come up here")
+  })
+  it("is all of it when the words touch it", async () => { expect(await told("Corl, evening.", "Does the ferry still run?")).toContain("sank the ferry") })
+  it("is all of it while the talk with its holder goes on", async () => { expect(await told("And what do you say to that?")).toContain("sank the ferry") })
 })
 
 describe("a check in the one call", () => {

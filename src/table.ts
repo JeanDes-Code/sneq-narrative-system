@@ -9,9 +9,10 @@ import { castJob, MOST_LINES, MOST_PROSE, Script, type CastJob, type ToPlay } fr
 import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob, MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
+import { atRisk, confidences, keeperJob, letsOut, namesIt, type Spoken } from "./agents/keeper.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
-import { apartFrom, planOf, soloJob, type Solo } from "./agents/solo.js"
-import { hiddenFacts, plainLeaks, wardenJob, type Aside, type SceneToRead } from "./agents/warden.js"
+import { apartFrom, askedFirst, planOf, soloJob, type Solo } from "./agents/solo.js"
+import { hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
@@ -19,7 +20,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, heardBy, inConfidence, inTheirWords, keptBack, repeats, saysName, seal, sharedWords } from "./view.js"
+import { called, carries, factsOf, heardBy, inTheirWords, keptBack, repeats, saysName, seal, sharedWords } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -72,8 +73,6 @@ function plainStops(hidden: readonly Fact[], lines: readonly string[], player: s
 const PRESSED = "over"
 /** Turns between two tellings of what presses, unless time has passed: told on every turn, it nags. */
 const PRESS_EVERY = 3
-/** Lines said in confidence that the warden compares a scene with, the newest. */
-const MOST_OWNED = 40
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -414,7 +413,7 @@ export class Table {
     const hushed = by.length === 0 ? [] : [HUSHED]
     // The scene that came with the plan, when it can stand. If not, the plan is there, and the scene is written from it.
     const one = answer === null || plan.travel !== null ? null
-      : await this.#standing(early.world, answer.blocks, withIds(w, raw), vetted, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, blocks => this.#leaks(w, free, text, echoes, aloof, blocks))
+      : await this.#standing(early.world, answer.blocks, withIds(w, raw), vetted, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, text, blocks => this.#leaks(w, free, text, echoes, aloof, blocks))
     const warden = one?.read === undefined ? this.#leaks(w, free, text, echoes, aloof) : Promise.resolve(one.read)
     // With a cast seat, the scene of those who hear is one call. `from`: a world that has had the act.
     const together = one?.kept === undefined ? this.#together(cues, near) : []
@@ -515,32 +514,94 @@ export class Table {
 
   /**
    * Whether the scene that was written with the plan can be shown: it tells the plan as it was allowed, every block
-   * passes the walls, and the warden finds nothing. `kept`: its lines and what they did. `read`: what the warden stopped
+   * passes the walls, and neither the warden nor the keeper finds anything. A spoken line that can not stand is left out,
+   * or asked for again when it was the answer. `kept`: its lines and what they did. `read`: what the warden stopped
    * among the free lines of the plan, when it was asked.
    */
   async #standing(
-    w: World, blocks: Script["blocks"], asked: Plan, plan: Plan, cues: readonly Cue[], now: readonly string[], near: readonly Id[],
+    w: World, blocks: Script["blocks"], asked: Plan, plan: Plan, cues: readonly Cue[], now: readonly string[], near: readonly Id[], player: string,
     warden: (scene: { blocks: Script["blocks"]; mine: (who: Id) => Id[] }) => Promise<string[] | null>,
   ): Promise<{ kept?: { acted: Acted; events: Event[] }; read?: string[] | null }> {
-    const no = (why: string): void => { this.options.onTrouble?.(new SeatError("solo", `the scene is written again: ${why}`)) }
+    const tell = (what: string): void => { this.options.onTrouble?.(new SeatError("solo", what)) }
+    const no = (why: string): void => tell(`the scene is written again: ${why}`)
     const why = apartFrom(w, blocks, asked, plan)
     if (why !== null) { no(why); return {} }
-    const trial = new Draft(structuredClone(w))
-    const acted: Acted = { stopped: [], lines: [], shows: [], unsure: [], troubles: [] }
-    const script: ToPlay = { job: null, answer: { blocks }, sealed: [], held: Object.values(w.facts), minds: present(w).map(p => p.id) }
-    const left = await this.#scene(trial, acted, script, cues, now, near)
-    if (left === null || acted.stopped.length > 0) { no(`a wall stopped ${acted.stopped.length === 0 ? "it" : `"${acted.stopped[0]}"`}`); return {} }
     const gives = new Map(cues.map(c => [c.who, c.gives]))
     const mine = (who: Id): Id[] => {
       const back = keptBack(w, w.people[who]!, gives.get(who))
       return [...factsOf(w, who).map(f => f.id).filter(f => !back.includes(f)), ...(gives.get(who) ?? [])]
     }
-    const read = await warden({ blocks, mine })
-    if (read === null) { no("the warden did not read it"); return { read } }
+    const textOf = (b: Script["blocks"][number]): string => (b.who ? b.says : b.prose)?.trim() ?? ""
+    const play = async (written: Script["blocks"]) => {
+      const trial = new Draft(structuredClone(w))
+      const acted: Acted = { stopped: [], lines: [], shows: [], unsure: [], troubles: [] }
+      const script: ToPlay = { job: null, answer: { blocks: written }, sealed: [], held: Object.values(w.facts), minds: present(w).map(p => p.id) }
+      return { trial, acted, left: await this.#scene(trial, acted, script, cues, now, near) }
+    }
+    /** What can not stand of these blocks, by its text. Null: somebody failed to read them. */
+    const stopped = async (written: Script["blocks"], first: Awaited<ReturnType<typeof play>>, only: Script["blocks"] = written) => {
+      const walls = first.acted.stopped.map(t => t.trim())
+      const [read, slips] = await Promise.all([warden({ blocks: only, mine }), this.#slips(w, written, only.filter(b => !walls.includes(textOf(b))), near, player)])
+      return { read, bad: read === null || slips === null ? null : [...walls, ...read, ...slips].filter(l => written.some(b => textOf(b) === l)) }
+    }
+
+    const first = await play(blocks)
     // A stopped line of the plan is only left out of what is kept: the scene was read for itself.
-    const bad = read.filter(l => blocks.some(b => (b.who ? b.says : b.prose)?.trim() === l))
-    if (bad.length > 0) { no(`the warden stopped "${bad[0]}"`); return { read } }
-    return { kept: { acted, events: trial.events }, read }
+    const { read, bad } = await stopped(blocks, first)
+    if (bad === null) { no("it was not read"); return { read } }
+    if (bad.length === 0) {
+      if (first.left === null) { no("a wall stopped it"); return { read } }
+      return { kept: { acted: first.acted, events: first.trial.events }, read }
+    }
+    const lost = blocks.find(b => bad.includes(textOf(b)) && (!b.who || !cues.some(c => c.who === idOf(w, b.who!))))
+    if (lost !== undefined) { no(`"${textOf(lost)}" was stopped`); return { read } }
+    // What repeats the words of a stopped line goes with it.
+    const out = blocks.filter((b, i) => bad.includes(textOf(b)) || (b.who && blocks.slice(0, i).some((x, at) => bad.includes(textOf(x))
+      && sharedWords(textOf(b), [textOf(x)], [...inSight(w), player, ...blocks.slice(0, at).map(textOf)]).some(t => t.length >= 5))))
+    const rest = blocks.filter(b => !out.includes(b))
+    const speaks = (who: Id): boolean => rest.some(b => b.who && idOf(w, b.who) === who)
+    // Whoever was asked, or had something to give, still has to say something; so has somebody when nobody is left.
+    const owed = cues.filter(c => out.some(b => idOf(w, b.who!) === c.who) && !speaks(c.who) && (c.who === askedFirst(w, player) || c.gives.length > 0))
+    const silent = rest.some(b => b.who) ? undefined : cues.find(c => c.who === idOf(w, out[0]!.who!))
+    const [cue, more] = owed.length > 0 ? owed : silent === undefined ? [] : [silent]
+    if (more !== undefined) { no("two of its answers were stopped"); return { read } }
+    let written = rest
+    let fresh: Script["blocks"] = []
+    if (cue !== undefined) {
+      const at = blocks.findIndex(b => out.includes(b) && idOf(w, b.who!) === cue.who)
+      const hears = near.includes(cue.who)
+      const heard = hears ? rest.filter(b => b.who && blocks.indexOf(b) < at).map(b => `${called(w, cue.who, idOf(w, b.who!))}: "${textOf(b)}"`) : []
+      const line = await this.#as(w, cue.who, actorJob(w, cue, [...(hears ? now : now.slice(1)), ...heard], false), cue.gives).catch((e: unknown) => { if (!(e instanceof SeatError)) throw e; return null })
+      if (!line?.says?.trim()) { no(`"${textOf(blocks[at]!)}" was stopped, and nothing came for it`); return { read } }
+      fresh = [{ who: cue.who, says: line.says, lying: line.lying, tells: line.tells, stance: line.stance }]
+      written = blocks.flatMap((b, i) => (i === at ? fresh : out.includes(b) ? [] : [b]))
+    }
+    const second = await play(written)
+    if (second.left === null || second.acted.stopped.length > 0) { no(`it does not stand without "${textOf(out[0]!)}"`); return { read } }
+    if (fresh.length > 0) {
+      const again = await stopped(written, second, fresh)
+      if (again.bad === null || again.bad.length > 0) { no(`"${textOf(fresh[0]!)}" was stopped too`); return { read } }
+    }
+    tell(`${fresh.length > 0 ? "a line was asked for again" : "a line was left out"}: "${textOf(out[0]!)}"`)
+    return { kept: { acted: second.acted, events: second.trial.events }, read }
+  }
+
+  /** The spoken lines among `only` that let a confidence out, in the scene `blocks`. Each is read by itself, all at once. Null: one was not read. */
+  async #slips(w: World, blocks: Script["blocks"], only: Script["blocks"], near: readonly Id[], player: string): Promise<string[] | null> {
+    const all = confidences(w)
+    if (all.length === 0) return []
+    const spoken = blocks.flatMap((b): (Spoken & { block: Script["blocks"][number] })[] => { const text = b.says?.trim(); return b.who && text ? [{ who: idOf(w, b.who), text, block: b }] : [] })
+    const found = await Promise.all(spoken.map(async (line, i): Promise<string | false | null> => {
+      if (!only.includes(line.block)) return false
+      const ears = near.includes(line.who) ? near : present(w).map(p => p.id)
+      const risk = atRisk(w, all, line, ears, player)
+      if (risk.length === 0) return false
+      const before = spoken.slice(0, i)
+      if (namesIt(w, risk, line, ears, [player, ...before.map(b => b.text)])) return line.text
+      const answer = await ask(keeperJob(w, risk, line, ears, player, before), this.#ask).catch((e: unknown) => { this.#without(e); return null })
+      return answer === null ? null : letsOut(risk, line, answer) && line.text
+    }))
+    return found.includes(null) ? null : found.filter(f => typeof f === "string")
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {
@@ -570,22 +631,15 @@ export class Table {
       return text ? [{ text, who: b.who ? idOf(w, b.who) : null }] : []
     })
     const real = [...free, ...told.map(b => b.text)]
-    const here = present(w).map(p => p.id)
-    const owned = scene === null ? [] : w.entries.filter(e => inConfidence(w, e) && here.some(id => !e.heard.includes(id))).slice(-MOST_OWNED).map((e, i) => ({ id: `private.${i + 1}`, text: e.text, by: e.heard.filter(h => h !== HERO) }))
-    const read: SceneToRead | null = scene === null ? null : {
-      says: [...free.map(() => null), ...told.map(b => b.who && w.people[b.who]!.name)],
-      owned: owned.map(o => ({ ...o, by: o.by.map(id => w.people[id]?.name ?? id) })),
-    }
-    if (real.length === 0 || (hidden.length === 0 && aside === null && owned.length === 0)) return []
+    const says = scene === null ? null : [...free.map(() => null), ...told.map(b => b.who && w.people[b.who]!.name)]
+    if (real.length === 0 || (hidden.length === 0 && aside === null)) return []
     const plain = plainStops(hidden, free, player, echoes)
-    const answer = await ask(wardenJob(w, real, hidden, player, aside, read), this.#ask).catch((e: unknown) => { this.#without(e); return null })
+    const answer = await ask(wardenJob(w, real, hidden, player, aside, says), this.#ask).catch((e: unknown) => { this.#without(e); return null })
     if (answer === null) return null
     const theirs = (l: { line: number; fact: string }): boolean => {
       const at = l.line - 1 - free.length
       const b = told[at]
       if (b === undefined) return false
-      const secret = owned.find(o => o.id === l.fact || o.text === l.fact)
-      if (secret !== undefined) return b.who === null || secret.by.includes(b.who)
       // A small model at times gives the words of a fact for its id.
       const fact = hidden.find(f => f.id === l.fact || f.text === l.fact)?.id
       const may = (who: Id | null): boolean => fact !== undefined && who !== null && scene!.mine(who).includes(fact)

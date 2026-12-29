@@ -71,7 +71,7 @@ ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinki
 const SO_FAR = 5000
 
 /** The one the player's words turn to: who is named first of those here. */
-const askedFirst = (w: World, text: string): Id | null => {
+export const askedFirst = (w: World, text: string): Id | null => {
   const at = (name: string): number => Math.min(...name.toLowerCase().split(/\s+/).map(n => text.toLowerCase().indexOf(n)).filter(i => i >= 0), text.length)
   const named = present(w).filter(p => saysName(w, text, p.id)).sort((a, b) => at(a.name) - at(b.name))
   return named[0]?.id ?? null
@@ -94,16 +94,24 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length),
     ...[...views.values()].flatMap(v => v.memories),
   ])
-  // What only others were told is not in sight when somebody else is asked: a writer who has it can not guess without it.
+  // A confidence is in sight only when the turn can need it: its holder is spoken to, or the words touch it. What is not here can not slip.
   const asked = askedFirst(w, text)
-  const closed = (e: Entry): boolean => asked !== null && inConfidence(w, e) && !e.heard.includes(asked)
+  const last = w.entries.findLast(e => e.by === HERO && e.turn < w.turn)
+  const spokenTo = asked ?? (last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text))
+  const sight = [w.hero.name, ...here.flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
+  const closed = (e: Entry): boolean => {
+    if (!inConfidence(w, e)) return asked !== null && e.by === HERO && !here.some(p => e.heard.includes(p.id)) && sharedWords(text, [e.text], sight).length === 0
+    if (spokenTo !== null && e.heard.includes(spokenTo)) return false
+    return asked !== null || sharedWords(text, [e.text], sight).length === 0
+  }
   const all = w.entries.filter(e => back.has(e))
   const memory = all.filter(e => !closed(e))
-  const quiet = [...new Set(all.filter(closed).flatMap(e => e.heard))].filter(id => id !== HERO && here.some(p => p.id === id))
+  const quiet = [...new Set(all.filter(e => closed(e) && inConfidence(w, e)).flatMap(e => e.heard))].filter(id => id !== HERO && here.some(p => p.id === id))
   const facts = new Map(relevantFacts(w, text, new Set(memory.map(e => e.turn))).map(f => [f.id, f]))
   for (const v of views.values()) for (const f of v.facts) facts.set(f.id, f)
-  if (asked !== null) for (const f of facts.values()) {
-    if (here.some(p => confidedFact(w, p.id, f) !== "") && !factsOf(w, asked).some(x => x.id === f.id)) facts.delete(f.id)
+  for (const f of facts.values()) {
+    if (!here.some(p => confidedFact(w, p.id, f) !== "") || (spokenTo !== null && factsOf(w, spokenTo).some(x => x.id === f.id))) continue
+    if (asked !== null || sharedWords(text, [f.text], sight).length === 0) facts.delete(f.id)
   }
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
@@ -140,7 +148,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...block("pressing", pressed(w, goneOn(w))),
     // Nobody has been told of these yet: the scene is where they show.
     ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
-    ...block("memory", [...memory.map(line), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here, and ${asked} knows nothing of it.`])]),
+    ...block("memory", [...memory.map(line), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${asked === null ? "" : `, and ${asked} knows nothing of it`}.`])]),
     ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
