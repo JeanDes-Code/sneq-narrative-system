@@ -18,7 +18,7 @@ Here the code runs the turn, and each agent gets a prompt built only from what i
 | **narrator** | writes what the player reads | what the hero sees and knows |
 | **chronicler** | keeps the details the prose showed, so they stay true | what the player read |
 | **faction**, one each | takes a step of its plan, spreads talk, or holds, as hours pass | its own plan, and its members' reports once they arrive |
-| **architect** | writes a place the hero goes to and nobody wrote | what is true, secrets included, the hero, the people met, the open questions and the tone |
+| **architect** | writes a place the hero goes to and nobody wrote | what is true, secrets included, the hero, the name of everyone, the open questions and the tone |
 
 An actor that hides something isn't told "do not reveal X". It is told only how the character behaves around the subject. X is not in the prompt, and `seal()` throws if a fact's text ever gets into the prompt of a mind that lacks it.
 
