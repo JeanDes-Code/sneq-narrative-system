@@ -51,21 +51,21 @@ describe("the blocks of a turn as they are written", () => {
   })
 
   it("never hold what a wall stops", async () => {
-    const run = streaming({ director: [plan({ speakers: both })], cast: [{ blocks: [prose("The rope stops."), prose(lamp.text), said("maud", "Hm.")] }] })
+    const run = streaming({ director: [plan({ speakers: both })], cast: [{ blocks: [prose("The rope stops."), prose(lamp.text), said("maud", "Hm."), said("corl", "Aye.")] }] })
     const beat = await run.t.say("Evening.")
-    expect(texts(run.handed)).toEqual(["The rope stops.", "Hm."])
+    expect(texts(run.handed)).toEqual(["The rope stops.", "Hm.", "Aye."])
     expect(run.handed).toEqual(beat.blocks)
   })
 
   it("wait for the warden, and come from the run that is kept", async () => {
     const run = streaming({
       director: [plan({ speakers: both, happens: ["A crate falls."] })],
-      cast: [{ blocks: [prose("Early."), said("maud", "Early line.")] }, { blocks: [prose("Late."), said("maud", "Late line.")] }],
+      cast: [{ blocks: [prose("Early."), said("maud", "Early line."), said("corl", "Aye.")] }, { blocks: [prose("Late."), said("maud", "Late line."), said("corl", "Aye.")] }],
       warden: [(c: { user: string }) => ({ leaks: [{ line: Number(/(\d+)\. A crate falls\./.exec(c.user)![1]), fact: "quay.lamp" }] })],
     })
     const beat = await run.t.say("Evening.")
     expect(run.seats.of("cast")).toHaveLength(2)
-    expect(texts(run.handed)).toEqual(["Late.", "Late line."])
+    expect(texts(run.handed)).toEqual(["Late.", "Late line.", "Aye."])
     expect(run.handed).toEqual(beat.blocks)
   })
 
@@ -80,10 +80,10 @@ describe("the blocks of a turn as they are written", () => {
   })
 
   it("are not asked for again once one was shown", async () => {
-    const run = streaming({ director: [plan({ speakers: both })], cast: [{ blocks: [prose("The rope stops."), said("nobody", "Hm."), said("maud", "No.")] }] })
+    const run = streaming({ director: [plan({ speakers: both })], cast: [{ blocks: [prose("The rope stops."), said("nobody", "Hm."), said("maud", "No."), said("corl", "Aye.")] }] })
     const beat = await run.t.say("Evening.")
     expect(run.seats.of("cast")).toHaveLength(1)
-    expect(texts(beat.blocks)).toEqual(["The rope stops.", "No."])
+    expect(texts(beat.blocks)).toEqual(["The rope stops.", "No.", "Aye."])
   })
 
   it("are all handed over at the end by a seat that does not stream", async () => {

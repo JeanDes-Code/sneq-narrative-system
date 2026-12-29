@@ -224,6 +224,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
           ...(lines.length > MOST_LINES ? [`${MOST_LINES} lines at most`] : []),
           ...(prose.length > MOST_PROSE ? [`${MOST_PROSE} blocks of prose at most`] : []),
           ...(a.blocks[0]?.who || prose.length === 0 ? ["open with a block of prose"] : []),
+          ...cues.filter(c => !lines.some(l => l.who === c.who && l.says?.trim())).map(c => `${c.who} has no line: everybody with an order speaks`),
           ...lines.flatMap(l => {
             const mine = has.get(l.who!)
             if (mine === undefined) return [`"who" holds "${l.who}", which is no speaker: ${speakers.join(", ")}`]

@@ -543,8 +543,10 @@ export class Table {
       // Out of earshot, nothing of the scene is needed: those calls run beside it.
       const others = cues.filter(c => !heard.includes(c.who))
       for (const c of others) ahead.set(c, alone(c, outside))
-      if (await this.#scene(d, acted, script, together, now, heard, gate)) {
-        rest = []
+      const left = await this.#scene(d, acted, script, together, now, heard, gate)
+      if (left !== null) {
+        // Whoever the scene left out, also when asked again, is asked alone.
+        rest = left
         for (const cue of others) take(cue, await ahead.get(cue)!)
       }
     }
@@ -562,10 +564,10 @@ export class Table {
   }
 
   /**
-   * Plays the scene that one call writes. False: it gave none. With `onBlock`, each block is played and handed over as
+   * Plays the scene that one call writes. Gives those it has no line of, or null when it gave no scene. With `onBlock`, each block is played and handed over as
    * soon as it is written, once `gate` says that this run is the one that is kept.
    */
-  async #scene(d: Draft, acted: Acted, { job, sealed, held }: CastJob, cues: readonly Cue[], now: readonly string[], heard: readonly Id[], gate?: Promise<boolean>): Promise<boolean> {
+  async #scene(d: Draft, acted: Acted, { job, sealed, held }: CastJob, cues: readonly Cue[], now: readonly string[], heard: readonly Id[], gate?: Promise<boolean>): Promise<Cue[] | null> {
     const w = d.world
     for (const piece of sealed) seal(w, piece.mind, piece.text, piece.allowed)
     const blocks: Telling["blocks"] = []
@@ -662,7 +664,7 @@ export class Table {
     const died = failed ?? (broken as SeatError | undefined) ?? null
     if (died !== null) {
       acted.troubles.push(died)
-      if (!live) return false
+      if (!live) return null
     }
     // Nothing was played on the way: the whole answer at once, with what it gives by its end allowed in its prose.
     if (!live) {
@@ -674,11 +676,13 @@ export class Table {
     // No line that counts: no scene, and nothing of the call is kept. What the host has already is not taken back.
     if (count === 0 && d.handed.length === 0) {
       if (died === null) acted.troubles.push(new SeatError("cast", "no line of the scene could be used"))
-      return false
+      return null
     }
-    for (const cue of cues) this.#handOver(d, acted, cue, said.get(cue.who) ?? [], heard)
+    // A line that a wall stopped was written: that one is not asked again.
+    const wrote = new Set((answer?.blocks ?? played).flatMap(b => (spoken(b) ? [cueOf(b)!] : [])))
+    for (const cue of cues) if (wrote.has(cue)) this.#handOver(d, acted, cue, said.get(cue.who) ?? [], heard)
     acted.written = { blocks, ...(live ? { cut: died !== null } : {}) }
-    return true
+    return cues.filter(c => !wrote.has(c))
   }
 
   /** Gives a block to the host. A host that throws does not take the turn with it. */

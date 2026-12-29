@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Plan } from "../src/agents/director.js"
 import { castJob } from "../src/agents/cast.js"
 import { found, HERO, knows } from "../src/world.js"
-import { check, plan, quay, table } from "./helpers.js"
+import { check, line, plan, quay, table } from "./helpers.js"
 
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
 const lamp = quay().places[0]!.facts.find(f => f.id === "quay.lamp")!
@@ -33,6 +33,21 @@ describe("those who speak together", () => {
     expect(t.world.entries.filter(e => e.kind === "said").map(e => e.by)).toEqual(["maud", "corl", "maud"])
     expect(t.world.names[HERO]).toContain("maud")
     expect(t.world.people["maud"]!.stance).toBe("warm")
+  })
+
+  it("are asked again when one with an order gets no line, and that one alone should the answer still leave them out", async () => {
+    const half = { blocks: [prose("The rope stops."), said("maud", "You again.")] }
+    const full = { blocks: [...half.blocks, said("corl", "Leave it, Maud.")] }
+    const again = table({ director: [plan({ speakers: both })], cast: [half, full] }, {}, quay(), true)
+    expect((await again.table.say("Evening.")).blocks.map(b => b.text)).toEqual(["The rope stops.", "You again.", "Leave it, Maud."])
+    expect(again.seats.of("cast")).toHaveLength(2)
+    expect(again.seats.of("actor")).toHaveLength(0)
+
+    const alone = table({ director: [plan({ speakers: both })], cast: [half, half], actor: [line({ says: "Not my watch." })] }, {}, quay(), true)
+    const beat = await alone.table.say("Evening.")
+    expect(beat.blocks.map(b => b.text)).toEqual(["The rope stops.", "You again.", "Not my watch."])
+    expect(alone.seats.of("actor").map(c => c.as)).toEqual(["corl"])
+    expect(alone.seats.of("actor")[0]!.user).toContain("You again.")
   })
 
   it("write once what all have, and in a part what only one has, without the secret that one keeps", () => {
@@ -97,7 +112,7 @@ describe("those who speak together", () => {
   it("keep out of the prose what only a part holds, and the names that the hero lacks", async () => {
     const { table: t } = table({
       director: [plan({ speakers: both })],
-      cast: [{ blocks: [prose("Maud coils the rope."), prose("She thinks how Arno went to the green lamp at dawn."), said("corl", "Hm.")] }],
+      cast: [{ blocks: [prose("Maud coils the rope."), prose("She thinks how Arno went to the green lamp at dawn."), said("corl", "Hm."), said("maud", "Aye.")] }],
     }, {}, quay(), true)
     const beat = await t.say("Well?")
     expect(beat.blocks.filter(b => b.kind === "prose").map(b => b.text)).toEqual(["The dockhand coils the rope."])
@@ -106,10 +121,10 @@ describe("those who speak together", () => {
   it("still tell what happened when no prose is left", async () => {
     const { table: t } = table({
       director: [plan({ happens: ["A gull lands."], speakers: both })],
-      cast: [{ blocks: [said("corl", "Hm.")] }, { blocks: [said("corl", "Hm.")] }],
+      cast: [{ blocks: [said("corl", "Hm."), said("maud", "Aye.")] }, { blocks: [said("corl", "Hm."), said("maud", "Aye.")] }],
     }, {}, quay(), true)
     const beat = await t.say("Well?")
-    expect(beat.blocks.map(b => b.text)).toEqual(["A gull lands.", "Hm."])
+    expect(beat.blocks.map(b => b.text)).toEqual(["A gull lands.", "Hm.", "Aye."])
   })
 
   it("ask again for the scene when the warden stops something that it was given", async () => {
