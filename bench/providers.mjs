@@ -3,6 +3,7 @@ import { spawn } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { fit } from "./canned.mjs"
 import { semaphore } from "./common.mjs"
 
 const SONNET = "claude-sonnet-5-6"
@@ -110,7 +111,8 @@ const block = (text, tag) => new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).e
 
 /**
  * Canned answers, for tests of the bench. People named in the player's words answer. With "whisper" in those words, only
- * the first one named hears, and the chronicler then writes the words down as a fact.
+ * the first one named hears, and the chronicler then writes the words down as a fact. Each answer takes the shape of the
+ * schema the engine sends, so that a new field of the library does not get it refused. `replies` are given as they are.
  */
 export function fake(replies = {}) {
   const canned = {
@@ -139,7 +141,8 @@ export function fake(replies = {}) {
   return async call => {
     const reply = replies[call.role] ?? canned[call.role]
     if (!reply) throw new Error(`the fake has no answer for the ${call.role}`)
-    return { value: reply(call), usage: { model: "fake", inputTokens: Math.ceil(call.user.length / 4), outputTokens: 10, usd: 0, apiMs: 10 } }
+    const value = replies[call.role] || !call.schema ? reply(call) : fit(call.schema, reply(call))
+    return { value, usage: { model: "fake", inputTokens: Math.ceil(call.user.length / 4), outputTokens: 10, usd: 0, apiMs: 10 } }
   }
 }
 

@@ -13,6 +13,18 @@ export function blank(schema, root = schema) {
   return { array: [], string: "", number: 0, integer: 0, boolean: false }[type] ?? null
 }
 
+/** `value` cut to the shape of the schema: what the schema does not have is left out, what `value` lacks is blank. */
+export function fit(schema, value, root = schema) {
+  if (schema.$ref) return fit(schema.$ref.split("/").slice(1).reduce((s, key) => s[key], root), value, root)
+  if (value === undefined) return blank(schema, root)
+  if (value === null || typeof value !== "object") return value
+  const wanted = Array.isArray(value) ? "array" : "object"
+  const s = (schema.anyOf ?? schema.oneOf)?.find(x => x.type === wanted || x.$ref) ?? schema
+  if (s.$ref) return fit(s, value, root)
+  if (Array.isArray(value)) return s.items ? value.map(v => fit(s.items, v, root)) : value
+  return s.properties ? Object.fromEntries(Object.entries(s.properties).map(([k, p]) => [k, fit(p, value[k], root)])) : value
+}
+
 /** The blank answer, with those of `values` set that the schema has. A function gets the schema of its field. */
 function fill(schema, values) {
   const object = (schema.anyOf ?? schema.oneOf)?.find(s => s.type === "object") ?? schema

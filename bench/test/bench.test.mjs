@@ -86,6 +86,8 @@ describe("a run", () => {
     expect(turns[0].added.seed).toBeDefined()
     expect(turns.map(t => t.failed)).toEqual(smoke.turns.map(() => undefined))
     expect(turns.at(-1).forced).toBe(true)
+    // A fake answer the library refuses is trouble.
+    expect(turns.flatMap(t => t.trouble)).toEqual([])
     for (const p of smoke.probes) {
       const branch = readJson(probeFile(dir, p.id))
       // It adds one turn to the save of its own turn: nothing of the other probes or of later turns is in it.
