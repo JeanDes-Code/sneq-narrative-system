@@ -10,7 +10,7 @@ const SONNET = "claude-sonnet-5-6"
 const HAIKU = "claude-haiku-5-5"
 /** A copy of DEFAULT_SEATS in src/providers/anthropic.ts, which needs the SDK to be imported. */
 export const SEATS = {
-  director: { model: SONNET, effort: "medium" },
+  director: { model: SONNET, effort: "low" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
   cast: { model: SONNET, effort: "low" },

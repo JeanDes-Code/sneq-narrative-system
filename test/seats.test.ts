@@ -96,7 +96,7 @@ process.stdin.resume().on("end", () => console.log("a notice\\n{not json either\
     expect(JSON.parse(after("--settings")!)).toEqual({ outputStyle: "default" })
     expect(after("--effort")).toBe("low")
     expect(got.usage!.apiMs).toBe(1234)
-    expect((await claudeCli({ command: fake })({ ...call(), role: "director" })).value).toContain("medium")
+    expect((await claudeCli({ command: fake })({ ...call(), role: "architect" })).value).toContain("medium")
     const high = (await claudeCli({ command: fake, efforts: { warden: "high" } })(call())).value as string[]
     expect(high[high.indexOf("--effort") + 1]).toBe("high")
   })

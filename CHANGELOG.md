@@ -41,6 +41,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - The bench counts the wait until the first words from the request, not from the time the call waits for a free place in the bench.
 - A scene written in one call keeps more walls: a line does not repeat what only others remember, prose does not run ahead of the line that gives, somebody made dead says nothing, and a scene with no usable line is told the other way. A fact said by words counts as told, listed or not. The player's words are kept in the save as typed (`Entry.typed`).
 - The scene seat may show small matter that is plainly there (a sound, a smell, wear), as long as it changes nothing. It gives one looks-or-pause gesture a scene at most.
+- The director runs at low effort by default. In the bench it answers about a second sooner, and gets as many probes right.
 
 ## 0.6.2 (2026-09-08)
 

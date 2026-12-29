@@ -12,7 +12,7 @@ const HAIKU = "claude-haiku-5-5"
 
 /** The director and the writers get the stronger model. The jobs that only read and sort get the small one. */
 export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
-  director: { model: SONNET, effort: "medium" },
+  director: { model: SONNET, effort: "low" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
   cast: { model: SONNET, effort: "low" },
