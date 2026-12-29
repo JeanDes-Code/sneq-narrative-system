@@ -42,7 +42,7 @@ ${speech}
 
 export const NARRATOR_SYSTEM = system("- <lines> are spoken by the characters. Place each one by its number in a block of its own, where it belongs. Never write speech yourself, and never repeat or describe in prose what a line says. What a character does goes in your prose, around the line.")
 
-const BESIDE_SYSTEM = system("- The people in <about-to-speak> speak right after your prose. What they say and do then is shown by itself: do not write, guess or announce any of it, nor how they feel about it, and do not end on somebody about to talk. Never say that anybody stays silent or does not answer. When nothing changes but their talk, one short sentence about the hero's act or the place is enough.")
+const BESIDE_SYSTEM = system("- The people in <about-to-speak> speak right after your prose. What they say and do then is shown by itself, after your prose: write nothing of theirs, no words, gesture, look, face or feeling, beyond what <happened> says, and do not end on somebody about to talk. In a language with two forms of \"you\", use the familiar one (French \"tu\") unless <tone> asks otherwise. Never say that anybody stays silent or does not answer. When nothing changes but their talk, one short sentence about the hero's act or the place is enough.")
 
 export function narratorPrompt(w: World, s: Scene): string {
   const place = w.places[w.here]!

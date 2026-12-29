@@ -66,7 +66,7 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[], shown = 
     ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
     ...block("now", now.map(theirs)),
     WAYS[cue.does],
-    ...(shown ? ['The player reads "does" as you write it, right after your name: start with the verb, in the third person, and speak of the stranger as "you" when the act is aimed at them.'] : []),
+    ...(shown ? ['The player reads "does" as you write it, right after your name: start with the verb, in the third person, and speak of the stranger as "you" when the act is aimed at them, in the familiar form where the language has two (French "tu"). null when <now> already tells that act.'] : []),
   ])
 }
 
