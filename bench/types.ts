@@ -62,6 +62,10 @@ export interface CallLog {
   /** Which request of the turn it belongs to: 0 for the words, 1 for the roll of a check they opened. */
   beat: number
   error?: string
+  /** Its answer was read while it was written. */
+  streamed?: boolean
+  /** An early call that the turn did not need in the end. */
+  dropped?: boolean
 }
 
 export interface Shown {

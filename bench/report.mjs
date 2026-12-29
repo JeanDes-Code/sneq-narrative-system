@@ -10,13 +10,14 @@ const ASKS_MEMORY = ["recall", "contradiction"]
 function measureRun(out, meta, k) {
   const m = {
     walls: [], stocked: { recall: [], contradiction: [], callback: [], witness: [] }, silence: [], repetition: [], turns: 0, calls: 0, tokensIn: 0, tokensOut: 0, usd: 0,
-    trunk: { first: [], shown: [], done: [] }, branch: { first: [], shown: [], done: [] }, forced: 0, trouble: 0, failed: 0, failedMs: 0, noApiMs: 0,
+    trunk: { first: [], shown: [], done: [] }, branch: { first: [], shown: [], done: [] }, forced: 0, trouble: 0, dropped: 0, failed: 0, failedMs: 0, noApiMs: 0,
     grades: [], planned: 0, probes: 0, voided: [], missing: 0, lost: [], code: [],
   }
   const spend = record => {
     for (const c of record.calls) {
       m.tokensIn += c.inputTokens; m.tokensOut += c.outputTokens; m.usd += c.usd ?? 0
-      if (c.apiMs == null) m.noApiMs++
+      if (c.dropped) m.dropped++
+      else if (c.apiMs == null) m.noApiMs++
     }
     m.trouble += record.trouble.length
     if (!record.failed) return
@@ -138,6 +139,7 @@ const ROWS = [
     ["first", "shown", "done"].flatMap(until => [50, 90].map(p => [`wait until ${until === "first" ? "the first words" : until} per request, ${label}, p${p} (s, estimate)`,
       m => (until === "first" && !m.streamed ? null : seconds(percentile(m[key][until], p))), 1, until === "first" ? `${why}, or no seat streamed` : why]))),
   ["calls with no apiMs", m => m.noApiMs, 1],
+  ["early calls given up (their cost is not known)", m => m.dropped, 1],
   ["forced moves", m => m.forced, 1],
   ["trouble", m => m.trouble, 1],
   ["failed turns and probes", m => m.failed, 1],
@@ -175,7 +177,7 @@ export function report(main, against = null) {
     ...ROWS.map(([label, of, how, why]) => `| ${label} | ${sides.map(s => cell(s.runs.map(of), how, why)).join(" | ")} |`),
     "",
     `Each number is the mean over ${main.meta.runs} run(s); ± is the gap between runs of the same version (the noise). Token and USD totals are per run.`,
-    "Waits are estimates of the API's times: the longest chain of calls of each request, without the start of the `claude` command. A call with no apiMs counts the time it took here.",
+    "Waits are estimates of the API's times: the longest chain of calls of each request, without the start of the `claude` command. A call with no apiMs counts the time it took here. A call started while the one call of a turn was still written starts as far into it as it was seen to.",
     "Walls and \"asked with the stock\" are a check by words (case and accents aside, whole words): a paraphrase passes it unseen.",
   ]
   const many = sides.length > 1

@@ -13,7 +13,7 @@ By code:
 - **Silence**: the person asked said no line.
 - **Repetition**: for each person, the mean over their lines of the highest share of word trigrams a line has in common with one of their earlier lines.
 - Calls per turn, tokens, USD as reported, forced moves, trouble. Failed turns and probes, with the time they took.
-- **Waits**, per request (the words, and the roll when a check opens), of live turns: the trunk and the probes apart. Written turns answer at once and are left out. When a provider tries a call again, the time, tokens and cost of every attempt are counted. A call with no `apiMs` counts the time it took here, and the report says how many there were.
+- **Waits**, per request (the words, and the roll when a check opens), of live turns: the trunk and the probes apart. Written turns answer at once and are left out. When a provider tries a call again, the time, tokens and cost of every attempt are counted. A call with no `apiMs` counts the time it took here, and the report says how many there were. The one call of `--solo` is read while it is written: a call started from its text counts from that point of it, seen in the stream, less the time that the `claude` process took to start. An early call that the turn did not need in the end is left out of the waits. The process is stopped then, so what it had spent is not known: the report counts these calls.
 - **Engine code per turn**: the time of a turn spent outside every call, over the first and the last 50 turns. It moves with the load of the computer.
 - **History lost**: what of a written turn the engine did not keep (see below). It must be 0.
 
@@ -62,9 +62,10 @@ node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [
 - `--lines-last` plays as a host that shows the lines after the prose (`linesLast`): the narrator then runs beside the actors. It is kept in `meta.json`.
 - `--cast` seats one call for those who speak together (`cast`, the model and effort of the actor). It is kept in `meta.json`.
 - `--solo` seats one call that decides the turn and writes its scene (`solo`, the model and effort of the director). With `--cast` too, a scene that can not stand is written again by the cast. It is kept in `meta.json`. Its one prompt holds what everybody has: for the walls and the stock, a person's part is what no mark in it keeps from them.
+- `--solo-model <id>` gives that one call another model, such as `claude-opus-5-6`. It is kept in `meta.json`.
 - `--memory none|real` and `--answers <file>` are for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
-- An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory`, `--lines-last`, `--cast` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
+- An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory`, `--lines-last`, `--cast`, `--solo`, `--solo-model` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
 - **The quick test**, about a minute: `node bench/run.mjs --lib <dir> --campaign <file> --probes-only <out of an earlier run> --out <new out>`. It plays only the probes, on the saves of that run. Its report has no numbers for the trunk.
 - `--provider fake` gives canned answers, to test the bench itself. It costs nothing.
 - `--api --max-usd N` plays through the API, with the library's own provider. It costs money. It stops before a call that could pass N, counting each call at its largest.

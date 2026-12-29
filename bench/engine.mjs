@@ -46,6 +46,8 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
     } catch (e) {
       spent(e.usage)
       log.error = e.message
+      // An early call that the turn turned out not to need. Nobody waited for it.
+      if (call.signal?.reason?.message === "no longer needed") log.dropped = true
       throw e
     } finally { log.endedAt = now() }
   }

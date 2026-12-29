@@ -7,7 +7,7 @@ import * as lib from "../../src/index.ts"
 import { writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
 import { waitChain, waits } from "../metrics.mjs"
-import { claudeRunner, fake } from "../providers.mjs"
+import { claudeRunner, fake, follower } from "../providers.mjs"
 import { otherRun } from "../run.mjs"
 import { smoke } from "./written.mjs"
 
@@ -64,6 +64,41 @@ describe("calls that overlap", () => {
   })
 })
 
+describe("a turn that is read while it is written", () => {
+  // The process took 500 ms to start: the answer ran from 500 to 8500. The first line was closed at 5500, the scene at 7500.
+  const solo = { role: "solo", streamed: true, startedAt: 0, endedAt: 8500, apiMs: 8000 }
+  const reads = [{ role: "warden", startedAt: 5500, endedAt: 7500, apiMs: 1500 }, { role: "warden", startedAt: 7500, endedAt: 10000, apiMs: 2000 }]
+  it("waits for the readers from where they were started in it", () => {
+    expect(waitChain([solo, reads[0]])).toBe(8000)
+    expect(waitChain([solo, ...reads])).toBe(9000)
+    expect(waitChain([solo, ...reads, { role: "warden", startedAt: 10000, endedAt: 11500, apiMs: 1000 }])).toBe(10000)
+  })
+  it("does not wait for an early call that was given up", () => {
+    expect(waitChain([solo, { role: "warden", startedAt: 5000, endedAt: 20000, apiMs: null, dropped: true }])).toBe(8000)
+  })
+  it("logs which call was given up", async () => {
+    const seats = fake()
+    const provider = call => {
+      call.onText?.(JSON.stringify({ blocks: [{ prose: "The fog moves." }, { who: "maud", says: "Never." }] }).slice(0, -1) + ",")
+      return call.role === "solo" || !call.user.includes("Never.") ? seats(call) : new Promise((_, no) => call.signal.addEventListener("abort", () => no(new Error("stopped"))))
+    }
+    const engine = sneqEngine({ lib, provider, solo: true })
+    const played = await engine.play(await engine.start(smoke), { say: "Maud: what news?" })
+    expect(played.calls.filter(c => c.dropped).map(c => c.role)).toEqual(["warden"])
+    expect(played.calls.find(c => c.role === "solo").streamed).toBe(true)
+  })
+  it("is followed by the text of its one tool", () => {
+    const seen = []
+    const line = follower(t => seen.push(t))
+    const event = e => line(JSON.stringify({ type: "stream_event", event: e }))
+    line("a notice")
+    event({ type: "content_block_start", content_block: { type: "tool_use" } })
+    for (const partial_json of ['{"a"', ":1}"]) event({ type: "content_block_delta", delta: { type: "input_json_delta", partial_json } })
+    line(JSON.stringify({ type: "result", structured_output: {} }))
+    expect(seen).toEqual(["", '{"a"', '{"a":1}'])
+  })
+})
+
 describe("--lines-last", () => {
   const meta = { libHash: "a", provider: "fake", memory: "none", probesOnly: null }
   const out = mkdtempSync(join(tmpdir(), "bench-lines-"))
@@ -75,6 +110,10 @@ describe("--lines-last", () => {
     writeJson(join(out, "meta.json"), { ...meta, linesLast: true })
     expect(otherRun(out, meta)).toEqual(["--lines-last being given or not"])
     expect(otherRun(out, { ...meta, linesLast: true })).toEqual([])
+  })
+  it("nor is a run with another model for the one call", () => {
+    writeJson(join(out, "meta.json"), { ...meta, solo: true })
+    expect(otherRun(out, { ...meta, solo: true, soloModel: "claude-opus-5-6" })).toEqual(["another --solo-model"])
   })
   it("has the table put the lines last", async () => {
     const seats = fake()

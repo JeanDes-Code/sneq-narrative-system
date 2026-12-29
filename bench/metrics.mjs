@@ -3,13 +3,15 @@ import { holds } from "./common.mjs"
 
 /**
  * The longest chain of calls, in ms of the API's own time: a call counts its `apiMs` and starts after the calls that had
- * ended when it started. A call with no `apiMs` counts the time it took here.
+ * ended when it started. A call with no `apiMs` counts the time it took here. A call that was started from what the one
+ * call of a turn had written so far starts that far into it. One that was given up kept nobody waiting.
  */
 export function waitChain(calls) {
   const done = []
-  for (const c of [...calls].sort((a, b) => a.startedAt - b.startedAt)) {
-    const before = Math.max(0, ...done.filter(d => d.endedAt <= c.startedAt).map(d => d.wait))
-    done.push({ endedAt: c.endedAt, wait: before + (c.apiMs ?? c.endedAt - c.startedAt) })
+  for (const c of calls.filter(c => !c.dropped).sort((a, b) => a.startedAt - b.startedAt)) {
+    const before = Math.max(0, ...done.map(d => (d.endedAt <= c.startedAt ? d.wait : d.read ? d.before + Math.max(0, c.startedAt - d.from) : 0)))
+    const own = c.apiMs ?? c.endedAt - c.startedAt
+    done.push({ endedAt: c.endedAt, wait: before + own, before, from: c.endedAt - own, read: c.role === "solo" && c.streamed === true })
   }
   return Math.max(0, ...done.map(d => d.wait))
 }

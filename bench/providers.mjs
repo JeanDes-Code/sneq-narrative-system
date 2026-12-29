@@ -8,6 +8,7 @@ import { semaphore } from "./common.mjs"
 
 const SONNET = "claude-sonnet-5-6"
 const HAIKU = "claude-haiku-5-5"
+const OPUS = "claude-opus-5-6"
 /** A copy of DEFAULT_SEATS in src/providers/anthropic.ts, which needs the SDK to be imported. */
 export const SEATS = {
   director: { model: SONNET, effort: "low" },
@@ -21,13 +22,20 @@ export const SEATS = {
   faction: { model: HAIKU, effort: "low" },
 }
 
-/** Runs a command with `input` on stdin, and gives its stdout. */
-function run(command, argv, { input, cwd, signal }) {
+/** The seats of a run: `soloModel` changes the model of the one that writes the turn. */
+const seatsWith = soloModel => (soloModel === undefined ? SEATS : { ...SEATS, solo: { ...SEATS.solo, model: soloModel } })
+
+/** Runs a command with `input` on stdin, and gives its stdout. `onLine` gets each whole line as it comes. */
+function run(command, argv, { input, cwd, signal, onLine }) {
   return new Promise((done, fail) => {
     const child = spawn(command, argv, { cwd, signal, stdio: ["pipe", "pipe", "pipe"] })
     let out = ""
     let err = ""
-    child.stdout.setEncoding("utf8").on("data", s => { out += s })
+    let from = 0
+    child.stdout.setEncoding("utf8").on("data", s => {
+      out += s
+      if (onLine) for (let end; (end = out.indexOf("\n", from)) >= 0; from = end + 1) onLine(out.slice(from, end))
+    })
     child.stderr.setEncoding("utf8").on("data", s => { err += s })
     child.on("error", fail)
     child.on("close", code => done({ out, err, code }))
@@ -35,16 +43,27 @@ function run(command, argv, { input, cwd, signal }) {
   })
 }
 
+/** What the lines of a `stream-json` output add to the answer, for `onText`. The answer is the input of the one tool there is. */
+export function follower(onText) {
+  let soFar = ""
+  return line => {
+    let e
+    try { e = JSON.parse(line).event } catch { return }
+    if (e?.type === "content_block_start" && e.content_block?.type === "tool_use") onText(soFar = "")
+    else if (e?.delta?.type === "input_json_delta") onText(soFar += e.delta.partial_json ?? "")
+  }
+}
+
 async function once(job) {
   const argv = [
     "-p", "--safe-mode", "--no-chrome", "--permission-mode", "default", "--disable-slash-commands", "--setting-sources", "",
     "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--settings", JSON.stringify({ outputStyle: "default" }),
-    "--output-format", "json", "--json-schema", JSON.stringify(job.schema), "--system-prompt", job.system, "--model", job.model, "--effort", job.effort,
+    ...(job.onText ? ["--output-format", "stream-json", "--include-partial-messages", "--verbose"] : ["--output-format", "json"]), "--json-schema", JSON.stringify(job.schema), "--system-prompt", job.system, "--model", job.model, "--effort", job.effort,
   ]
-  const { out, err, code } = await run("claude", argv, { input: job.user, cwd: job.cwd, signal: job.signal })
+  const { out, err, code } = await run("claude", argv, { input: job.user, cwd: job.cwd, signal: job.signal, ...(job.onText ? { onLine: follower(job.onText) } : {}) })
   let r
   // The command can print other lines before its answer.
-  try { r = JSON.parse(out.slice(Math.max(0, out.search(/^\{"/m)))) }
+  try { r = JSON.parse(job.onText ? out.split("\n").find(l => l.startsWith('{"type":"result"')) : out.slice(Math.max(0, out.search(/^\{"/m)))) }
   catch { throw new Error(`the claude command gave no answer (exit ${code}): ${(err || out).slice(0, 300)}`) }
   const u = r.usage ?? {}
   const usage = {
@@ -88,24 +107,27 @@ export function claudeRunner({ jobs, cwd, attempt = once }) {
   })
 }
 
-export function claude(options) {
+export function claude({ soloModel, ...options }) {
   const ask = claudeRunner(options)
-  return call => ask({ ...SEATS[call.role], system: call.system, user: call.user, schema: call.schema, signal: call.signal })
+  const seats = seatsWith(soloModel)
+  // Only the call that others are started from while it is written is followed.
+  return call => ask({ ...seats[call.role], system: call.system, user: call.user, schema: call.schema, signal: call.signal, ...(call.role === "solo" && call.onText ? { onText: call.onText } : {}) })
 }
 
 export class BudgetError extends Error { name = "BudgetError" }
 
 /** USD for a million tokens, input and output, as in src/providers/anthropic.ts. */
-const PRICES = { [SONNET]: [2, 10], [HAIKU]: [0.1, 0.5] }
+const PRICES = { [SONNET]: [2, 10], [HAIKU]: [0.1, 0.5], [OPUS]: [4, 20] }
 const MAX_OUTPUT = 16_000
 
 /** The library's API provider. It stops before a call that could take the total past `maxUsd`. */
-export async function api({ lib, maxUsd, jobs, provider }) {
-  const inner = provider ?? (await import(pathToFileURL(join(resolve(lib), "dist", "providers", "anthropic.js")).href)).anthropic({ seats: SEATS })
+export async function api({ lib, maxUsd, jobs, provider, soloModel }) {
+  const seats = seatsWith(soloModel)
+  const inner = provider ?? (await import(pathToFileURL(join(resolve(lib), "dist", "providers", "anthropic.js")).href)).anthropic({ seats })
   const slot = semaphore(jobs)
   const money = { spent: 0, held: 0, stopped: false }
   const call = c => slot(async () => {
-    const [input, output] = PRICES[SEATS[c.role].model]
+    const [input, output] = PRICES[seats[c.role].model]
     // Two characters a token is more than any text takes.
     const worst = (((c.system.length + c.user.length + JSON.stringify(c.schema).length) / 2) * input + MAX_OUTPUT * output) / 1e6
     if (money.stopped || money.spent + money.held + worst > maxUsd) {
