@@ -243,6 +243,69 @@ function between(w: World, mind: Id, heard: readonly Entry[], size: (e: Entry) =
   return out
 }
 
+/** Characters kept for what the hero has said of themselves, about 2300 tokens. Only when they speak of themselves again. */
+const SELF = 9000
+// English and French only: in another language code cannot tell, and what was said of oneself is looked at each time.
+const KNOWN = /^\s*(en|fr)(\b|g|a)/i
+const ONESELF = /(?<!\p{L})(i|me|my|mine|myself|je|moi|mon|ma|mes|mien|mienne)(?!\p{L})|(?<!\p{L})[jm]['’]/iu
+/** Whether the player now speaks of themselves: the first of the cue, or what they typed this turn. */
+function ofThemselves(w: World, cue: string | readonly string[]): boolean {
+  if (!KNOWN.test(w.language)) return true
+  if (ONESELF.test(typeof cue === "string" ? cue : cue[0] ?? "")) return true
+  for (let i = w.entries.length - 1; i >= 0 && w.entries[i]!.turn === w.turn; i--) {
+    const e = w.entries[i]!
+    if (e.kind === "did" && ONESELF.test(e.typed ?? e.text)) return true
+  }
+  return false
+}
+
+// One line for one piece of one entry, so that all who have it have the same line.
+const pieces = new WeakMap<Entry, Map<string, Entry>>()
+const wholes = new WeakMap<Entry, Entry>()
+/** The entry a memory is a piece of, or the memory itself. */
+export const wholeOf = (e: Entry): Entry => wholes.get(e) ?? e
+
+/**
+ * The hero's line cut to the piece that says something of them, as it was said. A director's account can put it in other
+ * words: the piece counts only when what was heard holds each of its words, and else the whole line stands.
+ */
+function piece(e: Entry, text: string): Entry {
+  const held = new Set(terms(e.text))
+  if (!terms(text).every(t => held.has(t))) return e
+  let of = pieces.get(e)
+  if (of === undefined) pieces.set(e, of = new Map())
+  let out = of.get(text)
+  if (out === undefined) {
+    of.set(text, out = { turn: e.turn, time: e.time, place: e.place, kind: "said", by: HERO, text, heard: e.heard })
+    wholes.set(out, e)
+  }
+  return out
+}
+
+/**
+ * What the hero has said of themselves to this mind, on turns that `memories` does not hold already. No word of it needs
+ * to be said again. When it does not all fit: what shares words with the cue, then the oldest, which nothing else brings back.
+ */
+function ofSelf(w: World, heard: readonly Entry[], cue: string | readonly string[], recalled: ReadonlySet<number>, size: (e: Entry) => number): Entry[] {
+  const wanted = (w.selves ?? []).filter(s => s.turn < w.turn && !recalled.has(s.turn))
+  if (wanted.length === 0 || !ofThemselves(w, cue)) return []
+  const did = new Map<number, Entry>()
+  for (const e of heard) if (e.kind === "did" && !did.has(e.turn)) did.set(e.turn, e)
+  const lines = [...new Set(wanted.flatMap(s => {
+    const e = did.get(s.turn)
+    return e === undefined ? [] : [piece(e, s.text)]
+  }))]
+  const first = search(lines.map((e, i) => ({ turn: i, text: e.text, heard: [] })), cue, []).map(t => lines[t.turn]!)
+  const out: Entry[] = []
+  let room = SELF
+  for (const e of new Set([...first, ...lines])) {
+    if (size(e) + 1 > room) continue
+    room -= size(e) + 1
+    out.push(e)
+  }
+  return out
+}
+
 /** What a prompt for this mind is built from. `factsOf` has all that it knows: here are those there is room for. */
 export function mindView(w: World, mind: Id, cue: string | readonly string[] = "", allowed: readonly Id[] = []): MindView {
   const person = w.people[mind]
@@ -260,7 +323,11 @@ export function mindView(w: World, mind: Id, cue: string | readonly string[] = "
   const alone = person === undefined ? new Set<Entry>() : between(w, mind, heard, size)
   const own = (e: Entry): boolean => apart.has(e) || alone.has(e)
   const recalled = new Set(recall(heard.filter(e => !own(e)), cue, RECENT, OLDER, [], size))
-  const memories = heard.filter(e => own(e) || recalled.has(e))
+  const kept = heard.filter(e => own(e) || recalled.has(e))
+  const said = person === undefined ? [] : ofSelf(w, heard, cue, new Set(kept.map(e => e.turn)), size)
+  // In the order it all happened: a piece stands where its line did.
+  const at = new Map(heard.map((e, i) => [e, i]))
+  const memories = said.length === 0 ? kept : [...kept, ...said].sort((a, b) => at.get(wholeOf(a))! - at.get(wholeOf(b))!)
   return {
     facts: pickFacts(factsOf(w, mind).filter(f => !back.includes(f.id)), cue, f => notedIn(f) === null || allowed.includes(f.id), new Set(memories.map(e => e.turn))),
     covers: back.map(f => person!.covers[f]!),

@@ -872,6 +872,9 @@ export class Table {
     }))
     const met = present(w).map(p => p.id)
     d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))
+    // Only words that the player did write, and short, so that a model that writes at length cannot fill the save.
+    const selves = [...new Set(c.self.map(s => s.trim()))].filter(s => player !== null && s.length <= 160 && holds(player, s))
+    d.put(...selves.slice(0, 2).map((text): Event => ({ k: "self", text })))
     const lost = c.lost.filter(i => w.hero.items.includes(i))
     if (c.gained.length + lost.length > 0) d.put({ k: "items", gained: c.gained, lost })
   }

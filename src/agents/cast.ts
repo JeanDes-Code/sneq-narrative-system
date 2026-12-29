@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
-import { called, confidedFact, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine } from "../view.js"
+import { called, confidedFact, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine, wholeOf } from "../view.js"
 import { HERO, present, STANCES, type Entry, type Fact, type Id, type World } from "../world.js"
 import { WAYS, type Cue } from "./actor.js"
 import type { Scene } from "./narrator.js"
@@ -146,7 +146,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
   }
   const fact = (minds: readonly Id[], f: Fact): string => `${f.id}: ${minds.map(m => confidedFact(w, m, f)).find(mark => mark !== "") ?? ""}${theirs(minds, f.text)}`
   const at = new Map(w.entries.map((e, i) => [e, i]))
-  const inOrder = (entries: readonly Entry[]): Entry[] => [...entries].sort((a, b) => at.get(a)! - at.get(b)!)
+  const inOrder = (entries: readonly Entry[]): Entry[] => [...entries].sort((a, b) => at.get(wholeOf(a))! - at.get(wholeOf(b))!)
 
   // One hand writes all the lines. A confidence that not all have stays out, unless it is that of the one spoken to.
   const to = addressed(w, cues, scene.player)
