@@ -1,9 +1,9 @@
 // What the prompts of a saved run hold of what a probe asks for. No model call.
-//   node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--probes <file>] [--quiet] [--no-keys] [--no-facts]
+//   node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--probes <file>] [--quiet] [--no-facts]
 // For each recall, contradiction and callback probe: the world at turn `after`, the prompt of who is asked (an
 // "answers" cue, the player's words as the moment) and of the director, and whether a token of the plant's newest
-// state is in them. `--quiet`: counts only. `--no-keys`: the same save with the search words of its turns left out.
-// `--no-facts`: with the facts of the chronicler left out, which shows what the search alone brings back.
+// state is in them. `--quiet`: counts only. `--no-facts`: the same save
+// with the facts of the chronicler left out, which shows what the search alone brings back.
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { args, holds, isMain, loadLib, newest, readIf, readJson, turnFile } from "./common.mjs"
@@ -11,7 +11,7 @@ import { args, holds, isMain, loadLib, newest, readIf, readJson, turnFile } from
 const BUCKETS = [["<25", 0, 24], ["25-100", 25, 100], ["101-300", 101, 300], ["301-600", 301, 600], [">600", 601, Infinity]]
 const bucket = delay => BUCKETS.find(([, from, to]) => delay >= from && delay <= to)[0]
 
-export async function measure({ lib, run, campaign, extra = [], noKeys = false, noFacts = false }) {
+export async function measure({ lib, run, campaign, extra = [], noFacts = false }) {
   const { replay, applyTo, present } = await loadLib(lib)
   const agent = async name => import(pathToFileURL(join(resolve(lib), "dist", "agents", `${name}.js`)).href)
   const [{ actorPrompt }, { directorPrompt }] = await Promise.all([agent("actor"), agent("director")])
@@ -29,7 +29,7 @@ export async function measure({ lib, run, campaign, extra = [], noKeys = false, 
       w ??= replay(record.added.seed, [])
       for (const e of record.added.events) {
         // The chronicler names its facts after their turn. They are in every prompt, whatever a search would find.
-        if ((noKeys && e.k === "keys") || (noFacts && e.k === "fact" && /^turn\d+\./.test(e.fact.id))) continue
+        if (noFacts && e.k === "fact" && /^turn\d+\./.test(e.fact.id)) continue
         applyTo(w, e)
       }
     }
@@ -78,8 +78,8 @@ export function report({ rows, unplayed }, quiet) {
 }
 
 if (isMain(import.meta)) {
-  const { values } = args({ lib: { type: "string" }, run: { type: "string" }, campaign: { type: "string" }, probes: { type: "string" }, quiet: { type: "boolean", default: false }, "no-keys": { type: "boolean", default: false }, "no-facts": { type: "boolean", default: false } })
+  const { values } = args({ lib: { type: "string" }, run: { type: "string" }, campaign: { type: "string" }, probes: { type: "string" }, quiet: { type: "boolean", default: false }, "no-facts": { type: "boolean", default: false } })
   if (!values.lib || !values.run || !values.campaign) throw new Error("usage: node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--probes <file>] [--quiet]")
-  const result = await measure({ lib: values.lib, run: values.run, campaign: readJson(values.campaign), extra: values.probes ? readJson(values.probes) : [], noKeys: values["no-keys"], noFacts: values["no-facts"] })
+  const result = await measure({ lib: values.lib, run: values.run, campaign: readJson(values.campaign), extra: values.probes ? readJson(values.probes) : [], noFacts: values["no-facts"] })
   console.log(report(result, values.quiet))
 }

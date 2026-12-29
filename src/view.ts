@@ -69,13 +69,8 @@ function terms(text: string): string[] {
 const AROUND = 0.1
 /** How much the rare words of the best hits count in the second search, and how many hits and words. */
 const AGAIN = { weight: 0.5, hits: 3, words: 8 }
-/**
- * What a word in the keys of a turn counts, beside 1 for each time the turn holds it: a turn that says it comes first.
- * Keys answer the player's own words only. On what goes on around, they push turns that say the words down.
- */
-const KEY = 0.25
 
-interface Turn { turn: number; entries: Entry[]; terms: string[][]; keys: string[]; length: number; near: boolean }
+interface Turn { turn: number; entries: Entry[]; terms: string[][]; length: number; near: boolean }
 
 /** How often each turn holds each word asked for, and in how many turns each of those words is. */
 function count(turns: readonly Turn[], asked: ReadonlyMap<string, unknown>) {
@@ -83,7 +78,6 @@ function count(turns: readonly Turn[], asked: ReadonlyMap<string, unknown>) {
   const found = turns.map(turn => {
     const counts = new Map<string, number>()
     for (const list of turn.terms) for (const t of list) if (asked.has(t)) counts.set(t, (counts.get(t) ?? 0) + 1)
-    for (const t of turn.keys) if (asked.has(t) && !counts.has(t)) counts.set(t, KEY)
     for (const t of counts.keys()) held.set(t, (held.get(t) ?? 0) + 1)
     return { turn, counts }
   })
@@ -109,18 +103,17 @@ function rank(turns: readonly Turn[], wanted: ReadonlyMap<string, number>): Turn
  * answer are two entries. The rare words of the best turns are then searched too, which reaches what was said about the
  * same thing in other words.
  */
-function search(entries: readonly Entry[], cue: string | readonly string[], near: readonly Id[], keys: World["keys"]): Turn[] {
+function search(entries: readonly Entry[], cue: string | readonly string[], near: readonly Id[]): Turn[] {
   const [first = "", ...around] = typeof cue === "string" ? [cue] : cue
   const wanted = new Map<string, number>()
   for (const t of around.flatMap(terms)) wanted.set(t, AROUND)
   for (const t of terms(first)) wanted.set(t, 1)
   if (wanted.size === 0) return []
-  const own = new Set(terms(first))
 
   const turns = new Map<number, Turn>()
   for (const e of entries) {
     let turn = turns.get(e.turn)
-    if (turn === undefined) turns.set(e.turn, turn = { turn: e.turn, entries: [], terms: [], keys: [...new Set((keys?.[e.turn] ?? []).flatMap(terms))].filter(t => own.has(t)), length: 0, near: false })
+    if (turn === undefined) turns.set(e.turn, turn = { turn: e.turn, entries: [], terms: [], length: 0, near: false })
     const list = terms(e.text)
     turn.entries.push(e)
     turn.terms.push(list)
@@ -137,14 +130,13 @@ function search(entries: readonly Entry[], cue: string | readonly string[], near
 /**
  * The last things, and the older turns that the cue brings back, in the order it all happened. `cue`: the player's words,
  * then whatever else is going on. `older`: how many characters of older lines there is room for, each as long as `size`
- * says. `near`: whoever is here, whose turns win a tie. `keys`: the search words of the world, by turn: they are searched
- * with the turns that these entries are of, and never returned.
+ * says. `near`: whoever is here, whose turns win a tie.
  */
-export function recall(entries: readonly Entry[], cue: string | readonly string[], recent = RECENT, older = OLDER, near: readonly Id[] = [], size = (e: Entry): number => e.text.length, keys?: World["keys"]): Entry[] {
+export function recall(entries: readonly Entry[], cue: string | readonly string[], recent = RECENT, older = OLDER, near: readonly Id[] = [], size = (e: Entry): number => e.text.length): Entry[] {
   const cut = Math.max(0, entries.length - recent)
   const back = new Set<Entry>()
   let room = older
-  for (const turn of search(entries.slice(0, cut), cue, near, keys)) {
+  for (const turn of search(entries.slice(0, cut), cue, near)) {
     // Each line has its break too.
     const length = turn.entries.reduce((sum, e) => sum + size(e) + 1, 0)
     if (length > room) continue
@@ -160,7 +152,7 @@ export function mindView(w: World, mind: Id, cue: string | readonly string[] = "
   return {
     facts: factsOf(w, mind).filter(f => !back.includes(f.id)),
     covers: back.map(f => person!.covers[f]!),
-    memories: recall(heardBy(w, mind), cue, RECENT, OLDER, [], e => memoryLine(w, mind, e).length, w.keys),
+    memories: recall(heardBy(w, mind), cue, RECENT, OLDER, [], e => memoryLine(w, mind, e).length),
     rumours: w.rumours.filter(r => r.arrives <= w.time && (mind === HERO ? r.place === w.here : person !== undefined && person.place === r.place)).map(r => r.text),
   }
 }

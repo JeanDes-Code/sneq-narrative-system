@@ -48,7 +48,7 @@ mkdir -p $OLD && git archive <commit> | tar -x -C $OLD && (cd $OLD && pnpm insta
 ```bash
 node bench/check.mjs bench/campaigns/smoke.json
 node bench/memory.mjs --lib <dir> --campaign <file> --from <out of a --memory none run> --out <answers.json> [--jobs 8]
-node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--no-keys] [--no-facts]
+node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--no-facts]
 node bench/run.mjs --lib <dir with dist/> --campaign <file> [--campaign <file>...] --out <out> [--runs 2] [--jobs 8]
 node bench/grade.mjs --run <out>
 node bench/report.mjs --run <out> [--against <other out>]
@@ -88,7 +88,7 @@ Every other seat an engine asks (today the chronicler) follows `--memory`: `real
 
 The answers come from saves without a memory, so no answer knows what an earlier one kept.
 
-`stock.mjs` counts, without a model, how often the prompts of a saved run hold what a probe asks for. `--no-keys` leaves the search words of the chronicler out of the save, and `--no-facts` leaves out its facts. Facts are in the prompts whatever a search finds, so only `--no-facts` shows what the search brings back.
+`stock.mjs` counts, without a model, how often the prompts of a saved run hold what a probe asks for. `--no-facts` leaves the facts of the chronicler out of the save. Facts are in the prompts whatever a search finds, so only `--no-facts` shows what the search brings back.
 
 A plant with `replaces` names an older plant that it changes. A probe on either is graded on the newest state at its turn, and the older one is a wrong answer. Ignorance and witness probes, and the walls, keep to the plant named.
 

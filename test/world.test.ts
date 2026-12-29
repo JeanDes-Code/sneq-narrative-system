@@ -90,3 +90,10 @@ describe("a world before play", () => {
   })
   it("takes the world it ships", () => { expect(seedProblems(quay())).toEqual([]) })
 })
+
+describe("a save from another build", () => {
+  it("replays with events of a kind this one does not write", () => {
+    const before = found(quay())
+    expect(apply(before, [{ k: "keys", words: ["gloves"] } as unknown as Event])).toEqual(before)
+  })
+})

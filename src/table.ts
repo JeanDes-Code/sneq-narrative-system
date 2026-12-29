@@ -517,9 +517,6 @@ export class Table {
     d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))
     const lost = c.lost.filter(i => w.hero.items.includes(i))
     if (c.gained.length + lost.length > 0) d.put({ k: "items", gained: c.gained, lost })
-    // Short, so that a model that writes at length cannot fill the save.
-    const keys = [...new Set(c.keys.map(k => k.trim().slice(0, 40)).filter(k => k !== ""))].slice(0, 10)
-    if (keys.length > 0) d.put({ k: "keys", words: keys })
   }
 
   async #factions(d: Draft): Promise<void> {

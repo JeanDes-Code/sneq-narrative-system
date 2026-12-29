@@ -132,7 +132,7 @@ describe("a written run", () => {
 describe("answers of the chronicler, kept", () => {
   const out = join(scratch, "kept")
   const from = join(out, "none", "run1")
-  const answer = say => ({ facts: [], claims: [{ by: "nobody-here", text: "x" }], told: [], gained: [], lost: ["a thing not carried"], keys: [say] })
+  const answer = say => ({ facts: [{ text: say, about: [] }], claims: [{ by: "nobody-here", text: "x" }], told: [], gained: [], lost: ["a thing not carried"] })
 
   it("are asked once a turn, on the save the earlier run had before it, and played again", async () => {
     await playRun({ engine: sneqEngine({ lib, provider: fake() }), campaign: written, dir: from })
@@ -150,7 +150,7 @@ describe("answers of the chronicler, kept", () => {
     const dir = join(out, "again", "run1")
     await playRun({ engine: sneqEngine({ lib, memory: "kept", kept, provider: fake() }), campaign: written, dir })
     const turns = written.turns.map((_, i) => readJson(turnFile(dir, i)))
-    expect(turns.flatMap(t => t.added.events).filter(e => e.k === "keys")).toHaveLength(3)
+    expect(turns.flatMap(t => t.added.events).filter(e => e.k === "fact" && /^turn\d+\./.test(e.fact.id))).toHaveLength(3)
     expect(turns.map(t => t.trouble)).toEqual([[], [], []])
   })
   // Both scripts load a built library. CI builds before it tests.
@@ -163,7 +163,7 @@ describe("answers of the chronicler, kept", () => {
     const again = join(out, "cli")
     execFileSync("node", [join(root, "bench", "run.mjs"), "--lib", root, "--campaign", campaign, "--out", again, "--answers", file, "--provider", "fake", "--runs", "1"], { stdio: "pipe" })
     expect(readJson(join(again, "meta.json"))).toMatchObject({ memory: "kept", trunkMemory: "kept", answers: { turns: 3, cut: 3 } })
-    const { rows } = await stocked({ lib: root, run: join(again, "written", "run1"), campaign: written, noKeys: true, noFacts: true })
+    const { rows } = await stocked({ lib: root, run: join(again, "written", "run1"), campaign: written, noFacts: true })
     expect(rows).toHaveLength(1)
   })
   it("are given again without what fails their check", async () => {
