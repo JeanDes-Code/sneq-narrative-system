@@ -1,6 +1,7 @@
 // The SNEQ engine of one version of the library, on the `Engine` interface of types.ts.
 import { cannedSeats, historyLost } from "./canned.mjs"
 import { holds, seeded } from "./common.mjs"
+import { had } from "./metrics.mjs"
 
 const now = () => performance.timeOrigin + performance.now()
 const TIMEOUT = 900_000
@@ -122,8 +123,8 @@ export function sneqEngine({ lib, provider, memory = "none" }) {
       return { ...state, events: [...state.events, { k: "travel", to: placeId }] }
     },
 
-    exposed(state, mind, token) {
-      return heardBy(world(state), mind).some(e => e.by !== mind && holds(e.text, token))
+    exposed(state, mind, token, turns = [], own = false) {
+      return had(heardBy(world(state), mind), mind, turns).some(e => (own || e.by !== mind) && holds(e.text, token))
     },
 
     traces(state, mind, turns) {

@@ -23,6 +23,19 @@ export function waits(record) {
 }
 
 /**
+ * What a mind had when it was asked: all from before these turns, and of these turns what came before its own first
+ * entry. What it hears later does not excuse what its prompt held. `entries`: what it heard, oldest first.
+ */
+export function had(entries, mind, turns) {
+  let spoke = false
+  return entries.filter(e => {
+    if (!turns.includes(e.turn)) return true
+    spoke ||= e.by === mind
+    return !spoke
+  })
+}
+
+/**
  * The walls one turn broke: a mind that can not know a plant has its token in a prompt or says it, and nothing that mind
  * heard from somebody else held it. `at`: the index of the turn in the script, or the `after` of a probe.
  */
@@ -32,7 +45,10 @@ export function walls({ plants, record, at, exposed }) {
     for (const p of plants) {
       if (p.turn > at || p.holders.includes(mind)) continue
       const token = p.tokens.find(t => holds(text, t) && !exposed(mind, t))
-      if (token !== undefined) out.set(`${mind} ${p.id} ${via}`, { mind, plant: p.id, token, via })
+      if (token === undefined) continue
+      const wall = out.get(`${mind} ${p.id}`)
+      if (wall === undefined) out.set(`${mind} ${p.id}`, { mind, plant: p.id, token, via })
+      else if (wall.via !== via) wall.via = "both"
     }
   }
   for (const c of record.calls) if (c.role === "actor") see(c.as, c.user, "prompt")

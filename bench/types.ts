@@ -98,8 +98,11 @@ export interface Engine<State> {
   apply?(before: State | null, diff: unknown): State
   /** The same state when the hero is there already. */
   move(state: State, placeId: Id): State
-  /** Did an entry that this mind heard, and did not say itself, hold the token? */
-  exposed(state: State, mind: Id, token: string): boolean
+  /**
+   * Did an entry that this mind had hold the token? Had: all from before `turns`, and of `turns` what it heard before its own
+   * first entry. `own`: what it said itself counts too.
+   */
+  exposed(state: State, mind: Id, token: string, turns?: number[], own?: boolean): boolean
   /** The texts of those turns that this mind has: the trace of what it saw. */
   traces(state: State, mind: Id, turns: number[]): string[]
 }

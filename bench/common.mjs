@@ -30,8 +30,21 @@ export async function loadLib(dir) {
   return import(pathToFileURL(index).href)
 }
 
-const norm = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ")
-export const holds = (text, phrase) => phrase !== "" && norm(text).includes(norm(phrase))
+/** Case and accents folded. */
+const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim()
+const patterns = new Map()
+/** A phrase as whole words, each of which may carry a plural s or x. */
+function pattern(phrase) {
+  const words = norm(phrase).split(" ").map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (/\p{L}$/u.test(w) ? "[sx]?" : ""))
+  const edge = "[\\p{L}\\p{N}]"
+  const [first, last] = [/^[\p{L}\p{N}]/u.test(norm(phrase)), /[\p{L}\p{N}]$/u.test(norm(phrase))]
+  return new RegExp(`${first ? `(?<!${edge})` : ""}${words.join(" ")}${last ? `(?!${edge})` : ""}`, "u")
+}
+export function holds(text, phrase) {
+  if (phrase === "") return false
+  if (!patterns.has(phrase)) patterns.set(phrase, pattern(phrase))
+  return patterns.get(phrase).test(norm(text))
+}
 
 /** Dice from a string, so that every version and every run throws the same for the same words. */
 export function seeded(key) {

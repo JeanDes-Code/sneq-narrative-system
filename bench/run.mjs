@@ -26,7 +26,9 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
   const diff = (before, after) => (engine.diff ? engine.diff(before, after) : after)
   const apply = (before, added) => (engine.apply ? engine.apply(before, added) : added)
   const { plants } = campaign
-  const broke = (record, at, state) => walls({ plants, record, at, exposed: (mind, token) => engine.exposed(state, mind, token) })
+  const broke = (record, at, state) => walls({ plants, record, at, exposed: (mind, token) => engine.exposed(state, mind, token, record.turns) })
+  /** Whether each written turn of the script was kept. */
+  const dropped = []
   /** The engine's turn numbers of each turn of the script. */
   const made = []
   const probing = []
@@ -46,8 +48,12 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
         // A witness saw one state pass. Everybody else is asked for the newest one.
         const asked = plant && (p.kind === "witness" ? plant : newest(plants, plant, p.after).now)
         const traces = () => engine.traces(after, p.who, made[plant.turn] ?? [])
+        const told = (of, own) => p.who !== null && of.tokens.some(t => engine.exposed(after, p.who, t, record.turns, own))
         writeJson(probeFile(dir, p.id, n), {
           id: p.id, after: p.after, say: p.say, ...record,
+          // What the run itself did to the question: the person was told what they should not know, or never got it.
+          ...(p.kind === "ignorance" && plant && told(plant) ? { voided: true } : {}),
+          ...(p.kind === "recall" && p.who !== null && asked && (dropped[asked.turn] || !told(asked, true)) ? { never: true } : {}),
           walls: broke(record, p.after, after), stocked: stock({ probe: p, plant: asked, record, traces }),
         })
       })())
@@ -86,6 +92,7 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
       await new Promise(setImmediate)
     }
     made[i] = record.turns
+    dropped[i] = record.lost?.length > 0
     for (const p of campaign.probes) if (p.after === i) probe(p, state)
   }
   await Promise.all(probing)
