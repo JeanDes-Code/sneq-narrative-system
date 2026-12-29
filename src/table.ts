@@ -289,7 +289,10 @@ export class Table {
     const early = new Draft(structuredClone(w))
     act(early, told)
     const before = early.events.length
-    const [bad, spoken] = await Promise.all([warden, this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))])
+    const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near).then(v => ({ v }), (error: unknown) => ({ error }))
+    // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
+    const bad = await warden.finally(() => speaking)
+    const spoken = await speaking
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
     const seen = told === null || bad.includes(told) ? null : told

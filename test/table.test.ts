@@ -7,6 +7,7 @@ import { twoDice } from "../src/rules.js"
 import { Table, replay } from "../src/table.js"
 import { apply, found, HERO, knows, truth, type Pending } from "../src/world.js"
 import { carries, playerView } from "../src/view.js"
+import type { Provider } from "../src/seat.js"
 import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
@@ -752,5 +753,19 @@ describe("what changes hands by the act", () => {
       await t.say("I grab the hook and go at him.")
       expect(t.world.hero.items).toContain("a boat hook")
     }
+  })
+})
+
+describe("a turn that is thrown away", () => {
+  it("waits for the actors still running, so that the host has their usage", async () => {
+    const seats = script({ director: [plan({ happens: ["A gull lands."], speakers: [{ who: "maud", does: "answers", gives: [] }] })] })
+    const slow: Provider = async call => {
+      if (call.role === "actor") await new Promise(done => setTimeout(done, 20))
+      return seats.provider(call)
+    }
+    const billed: string[] = []
+    const t = Table.create(quay(), { seats: slow, onCall: c => { billed.push(c.role); if (c.role === "warden") throw new Error("the host failed") } })
+    await expect(t.say("I wait.")).rejects.toThrow("the host failed")
+    expect(billed).toContain("actor")
   })
 })
