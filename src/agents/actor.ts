@@ -45,7 +45,7 @@ export interface Cue { who: Id; does: Intent; gives: Id[] }
 
 export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string {
   const p = w.people[cue.who]!
-  const view = mindView(w, p.id, now.join(" "), cue.gives)
+  const view = mindView(w, p.id, now, cue.gives)
   const handed = view.facts.filter(f => cue.gives.includes(f.id))
   // An insider gives what has just become true: it is not among what they know yet.
   for (const id of cue.gives) if (!handed.some(f => f.id === id)) handed.push(w.facts[id]!)

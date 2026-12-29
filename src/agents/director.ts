@@ -81,6 +81,8 @@ ${rules.host === undefined ? "" : `THIS GAME\n"host" holds what this game asks f
 ${DATA}`
 
 const RELEVANT = 40
+/** Characters of older lines in the director's prompt, about 2500 tokens. */
+const SO_FAR = 10_000
 
 /** The facts that bear on this moment first, so that a long campaign still fits. */
 export function relevantFacts(w: World, cue: string): Fact[] {
@@ -117,7 +119,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
     ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
-    ...block("so-far", recall(heardBy(w, HERO), text, 14).map(e => memoryLineFor(w, e))),
+    ...block("so-far", recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length).map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
     `<player>\n${text}\n</player>`,

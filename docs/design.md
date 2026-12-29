@@ -48,6 +48,14 @@ A secret comes out in two ways: a check won against its holder, or a holder who 
 
 The director is the one seat that sees everything. It returns mostly ids. Its free lines that can reach a reader go to the warden, and to a plain search for the phrases listed in `tells`. That includes `seen`, `travel.then`, the items gained and the free text of the host's own fields. The player's own words are no leak, and they are for the hero alone: with a stopped or blank `seen` the others only learn that the stranger did or said something, and with a stopped or blank `then` the stranger simply arrives.
 
+## Memory
+
+A prompt cannot hold a long campaign, so a mind gets its last 12 entries and the older turns that this moment brings back, up to about 1500 tokens for an actor and 2500 for the director. Code picks them, with no model call (`recall` in `src/view.ts`). It searches only what that mind heard, so a whisper never comes back for somebody who was not there. The director's search is over what the hero heard.
+
+It is a search by words (BM25, so that a rare word weighs more than a common one). Case, accents and a plural "s" are ignored, words are cut to five letters, and a short list of English and French function words is left out. A turn is found and given whole, because a question and its answer are two entries. The rare words of the best turns are then searched as well. The first line of the cue, the player's words, weighs ten times more than what goes on around: the director's lines about the room are many and drown the question.
+
+Words are all it has. It does not find a memory that the question names only in other words, such as "that fox" for a vixen, or a purse for a debt of fourteen pence. `bench/stock.mjs` measures how often the prompts of a saved run hold what is asked for.
+
 ## Truth
 
 A `Question` holds two or more facts, none of them decided. When the hero learns one, it is settled, and its insiders have known from the start. A found clue strikes out the options it doesn't fit. This lets the story follow the player without contradicting itself: only what nobody has seen can still change.
