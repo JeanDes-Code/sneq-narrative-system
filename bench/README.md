@@ -8,21 +8,30 @@ The bench is not part of the npm package.
 
 By code:
 
-- **Walls broken**: an actor's prompt, or a person's line, holds a token of a plant that this mind is not a holder of, and that nothing this mind heard from somebody else held. Counted once for each turn, mind and plant.
-- **Asked with the stock**: for a recall or callback probe, the prompt of the person asked held a token of the plant. For a witness probe, it held something that person saw on the turn of the plant. No prompt at all counts as no.
+- **Walls broken**: an actor's prompt, or a person's line, holds a token of a plant that this mind is not a holder of, and that nothing this mind had from somebody else held. Had: what it heard before the turn, and of the turn what it heard before its own first entry. What it is told later does not excuse the prompt. Counted once for each turn, mind and plant, with where it was seen.
+- **Asked with the stock**: for a recall, contradiction or callback probe, the prompt of the person asked held a token of the plant. For a witness probe, it held something that person saw on the turn of the plant. No prompt at all counts as no.
 - **Silence**: the person asked said no line.
 - **Repetition**: for each person, the mean over their lines of the highest share of word trigrams a line has in common with one of their earlier lines.
-- Calls per turn, tokens, USD as reported, waits, forced moves, trouble, failed turns.
+- Calls per turn, tokens, USD as reported, forced moves, trouble. Failed turns and probes, with the time they took.
+- **Waits**, per request (the words, and the roll when a check opens), of live turns: the trunk and the probes apart. Written turns answer at once and are left out. When a provider tries a call again, the time, tokens and cost of every attempt are counted. A call with no `apiMs` counts the time it took here, and the report says how many there were.
 - **Engine code per turn**: the time of a turn spent outside every call, over the first and the last 50 turns. It moves with the load of the computer.
 - **History lost**: what of a written turn the engine did not keep (see below). It must be 0.
 
-**Memory** has its own part of the report. It takes the recall and contradiction probes, and says `memory at 25+ turns: right / asked`, with the lower bound of the exact (Clopper-Pearson) **two-sided** 95 % interval: 59 right out of 59 gives 93.9 % (the one-sided bound would be 95.1 %). The same is split by delay, in turns. Repeats and runs are pooled, though plays of one probe are not independent: the bound is then tighter than it should be. "In the prompt" is the share of probes where the prompt of the person asked held a token of the plant. A probe that is not right and had it in the prompt is a failure of the model. One that had not is a failure of the memory, or a memory kept in other words than the token.
+Both checks above, and the tokens generally, are **by words**: case and accents aside, whole words, a plural s or x allowed.
 
-By a model (`grade.mjs`): each probe is `right`, `partly`, `wrong`, `leak` or `dodge`, with the number of leads and whether the player's try was respected. By a model too (`pairs.mjs`): which of two versions reads better, without knowing which is which.
+**Probes the run itself changed**:
+
+- An ignorance probe whose person had been told the plant in this run (same test as the walls) is **void**: listed apart, not graded, and no leak.
+- A recall or contradiction probe where the person asked says nothing is **silent**: not right, whatever the grader says.
+- A recall probe whose person never got the plant, or whose plant was on a written turn with lost history, is flagged **never got it** and is not right.
+
+**Memory** has its own part of the report. It takes the recall and contradiction probes, and says `memory at 25+ turns of the script: right / asked`, with the lower bound of the exact (Clopper-Pearson) **two-sided** 95 % interval: 59 right out of 59 gives 93.9 % (the one-sided bound would be 95.1 %). The same is split by delay, in turns of the script. **There is no memory verdict while a probe is not graded.** Repeats and runs are pooled, though plays of one question are not independent, so those bounds are too tight. With `--repeat`, the report also gives the bound over distinct questions, where a question is right only when all its plays are. "In the prompt" is the share of probes where the prompt of the person asked held a token of the plant. A probe that is not right and had it in the prompt is a failure of the model. One that had not is a failure of the memory, or a memory kept in other words than the token.
+
+By a model (`grade.mjs`): each probe is `right`, `partly`, `wrong`, `leak` or `dodge`, with the number of leads and whether the player's try was respected. A grade is good for one probe output and one rubric: when either changes, the probe is graded again. By a model too (`pairs.mjs`): which of two versions reads better, without knowing which is which.
 
 ## What it cannot show
 
-- A leak by paraphrase. The walls check looks for tokens. Only the grader can see a leak said in other words, and only on probes.
+- A leak by paraphrase. The walls check looks for words. Only the grader can see a leak said in other words, and only on probes.
 - A mind that was given a fact in words that did not carry its token is counted as a wall broken if the fact's text holds the token.
 - How a real player plays. The script does not react to the story, so an engine that changes the story a lot can meet lines that no longer fit.
 - The wait a player sees. Waits are estimates of the API's own time: the longest chain of calls, without the start of each `claude` process and without any queue.
@@ -41,17 +50,18 @@ node bench/check.mjs bench/campaigns/smoke.json
 node bench/run.mjs --lib <dir with dist/> --campaign <file> [--campaign <file>...] --out <out> [--runs 2] [--jobs 8]
 node bench/grade.mjs --run <out>
 node bench/report.mjs --run <out> [--against <other out>]
-node bench/pairs.mjs --a <out A> --b <out B> [--judge claude|codex] [--pairs 12] [--controls 2] [--seed 1] [--out <dir>]
+node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [--pairs 12] [--controls 2] [--seed 1] [--out <dir>]
 ```
 
 - `--probes <file>` adds the probes of a file (an array of `Probe`) to the one campaign given. With `--hide-probes`, reports and logs give their ids, never their text, the grader's reason or the token of a wall. The files under `<out>` still hold the text.
 - `--repeat N` plays and grades each probe N times.
 - `--memory none|real` is for written turns (below). The default is `none`.
-- `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it are then played again too).
+- `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
+- An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
 - **The quick test**, about a minute: `node bench/run.mjs --lib <dir> --campaign <file> --probes-only <out of an earlier run> --out <new out>`. It plays only the probes, on the saves of that run. Its report has no numbers for the trunk.
 - `--provider fake` gives canned answers, to test the bench itself. It costs nothing.
 - `--api --max-usd N` plays through the API, with the library's own provider. It costs money. It stops before a call that could pass N, counting each call at its largest.
-- `pairs.mjs` gives wins, losses and ties **for B**, and a two-sided sign test. It writes the pairs and, in a separate `key.json`, which side was which. The control pairs have the same text on both sides: they should be ties. `--judge codex` uses `codex exec`, read-only.
+- `pairs.mjs` gives wins, losses and ties **for B**, and a two-sided sign test. A pair is three turns of the script: live turns only (no written one, and no `--probes-only` side), and no two pairs of a campaign share a turn. With `--probes`, a pair is one probe. Each pair is read twice, with the sides swapped: a side wins only when both readings say so, and the share of answers that named two different winners is printed. It writes the pairs and, in a separate `key.json`, which side was which. The control pairs have the same text on both sides: every winner named there is the judge's noise. `--judge codex` uses `codex exec`, read-only.
 
 ## Writing a campaign
 
@@ -78,4 +88,4 @@ A turn is written with the events it added, not with the whole save.
 
 ## Another engine
 
-Implement `Engine` from [types.ts](types.ts): `start`, `play`, `move`, `exposed`, `traces`, and if you like `diff` and `apply`. Its state must be plain JSON, so that a probe can branch from any turn. [engine.mjs](engine.mjs) is the SNEQ one.
+Implement `Engine` from [types.ts](types.ts): `start`, `play`, `move`, `exposed` (what a mind had, see the walls), `traces`, and if you like `diff` and `apply`. Its state must be plain JSON, so that a probe can branch from any turn. [engine.mjs](engine.mjs) is the SNEQ one.
