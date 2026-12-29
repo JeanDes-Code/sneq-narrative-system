@@ -410,6 +410,14 @@ describe("what the chronicler keeps", () => {
       expect(knows(t.world, "corl", "turn2.1")).toBe(got)
     }
   })
+  it.each([["a companion who came along", ["corl"]], ["a companion and the place", ["corl", "inn"]]])("of what was done before leaving does not reach the people met when it is about %s", async (_, ids) => {
+    const { table: t } = table({
+      director: [plan({ moves: [{ who: "corl", to: null, follows: true }] }), plan({ seen: "The stranger hits Corl behind the crates.", seenBy: ["corl"], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
+      chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, about(...ids)],
+    })
+    await t.say("Come."); await t.say("I break his hand, then we go to the inn.")
+    expect(["hero", "corl", "ysolde"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "corl"])
+  })
 })
 
 describe("a new fact that could say too much", () => {

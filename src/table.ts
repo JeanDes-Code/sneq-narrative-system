@@ -484,14 +484,15 @@ export class Table {
     const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text))
       && !unsaid.some(u => [w.facts[u]!.text, ...w.facts[u]!.tells].some(t => holds(f.text, t))))
     // Who was there for all of it: a whisper or an unseen act stays with those who got it. On a journey, somebody who came
-    // along had to get both ends, and somebody met on arrival only gets what is about something there.
+    // along had to get both ends, and somebody met on arrival only gets what is about
+    // something there, and nothing else but the hero.
     const turn = w.entries.filter(e => e.turn === w.turn)
     const here = turn.filter(e => e.place === w.here)
     const travelled = here.length < turn.length
-    const there = new Set([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).map(p => p.id)])
+    const there = new Set([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).filter(p => !p.follows).map(p => p.id)])
     const witnesses = (about: readonly Id[]): Id[] => present(w)
       .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
-      .filter(p => !travelled || p.follows || about.some(a => there.has(a)))
+      .filter(p => !travelled || p.follows || (about.some(a => there.has(a)) && about.every(a => a === HERO || there.has(a))))
       .map(p => p.id)
     // A fact that quotes what one of them does not have would break the seal on each of their later turns.
     const quotes = (text: string, who: Id): boolean => {
