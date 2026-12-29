@@ -37,15 +37,28 @@ export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<
     const { model, effort } = seats[call.role]
     // `transform` turns the schema into what the API takes.
     const { type, schema } = jsonSchemaOutputFormat(call.schema as { type: "object" })
-    const message = await client.beta.messages.create({
+    const params = {
       model, max_tokens: 16_000,
       // The system prompt of a role never changes, so it is read from the cache from the second call on.
-      system: [{ type: "text", text: call.system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: call.user }],
+      system: [{ type: "text" as const, text: call.system, cache_control: { type: "ephemeral" as const } }],
+      messages: [{ role: "user" as const, content: call.user }],
       output_config: { effort, format: { type, schema } },
       // A request the model declines is tried on the fallback the API picks.
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-    }, { signal: call.signal })
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const,
+    }
+    const { onText } = call
+    let message
+    if (onText === undefined) message = await client.beta.messages.create(params, { signal: call.signal })
+    else {
+      const stream = client.beta.messages.stream(params, { signal: call.signal })
+      let soFar = ""
+      stream.on("streamEvent", e => {
+        // A new text block starts the answer over. So does a model that declined mid-way: what it wrote does not stay.
+        if (e.type === "content_block_start" && (e.content_block.type === "text" || e.content_block.type === "fallback")) onText(soFar = "")
+        else if (e.type === "content_block_delta" && e.delta.type === "text_delta") onText(soFar += e.delta.text)
+      })
+      message = await stream.finalMessage()
+    }
     if (message.stop_reason !== "end_turn") throw new Error(`${model} stopped with "${message.stop_reason}"`)
     const text = message.content.findLast(b => b.type === "text")?.text ?? ""
     const u = message.usage

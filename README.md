@@ -105,6 +105,6 @@ const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbo
 
 - One hero. No fights: hand them to a screen of your own.
 - The seal compares text. It stops a fact from reaching the wrong prompt. It can't stop the director from hinting at one in new words, which is the warden's job, and the warden is a model.
-- A turn is about 4 calls, up to 7 or so with two speakers and a new place. The beat can be shown before the last ones (`onBeat`).
+- A turn is about 4 calls, up to 7 or so with two speakers and a new place. The beat can be shown before the last ones (`onBeat`), and each block of a scene as soon as it has passed the walls (`onBlock`).
 
 MIT

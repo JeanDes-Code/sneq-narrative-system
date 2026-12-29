@@ -37,6 +37,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - With `linesLast`, the narrator works beside the actors, not after them: it is told who is about to speak, and code writes what they do before their line.
 - The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.
 - `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
+- `TableOptions.onBlock` hands over each block of the scene as soon as it has passed the warden and the walls. The API seat streams for it (`Call.onText`), and the bench reports the wait until the first words.
 
 ## 0.6.2 (2026-09-08)
 

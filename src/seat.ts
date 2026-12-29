@@ -17,6 +17,11 @@ export interface Call {
   /** JSON Schema of the answer. */
   schema: Record<string, unknown>
   signal: AbortSignal
+  /**
+   * Given when the answer can be used while it is written: a provider that can stream calls it with the text so far. A
+   * provider that does not know it changes nothing.
+   */
+  onText?: (soFar: string) => void
 }
 export interface Usage { model: string; inputTokens: number; outputTokens: number; usd: number | null; /** Time spent in the model's API, when the provider knows it. */ apiMs?: number }
 export interface Answer { value: unknown; usage?: Usage }
@@ -34,6 +39,9 @@ export interface Job<T> {
   empty?: Record<string, unknown>
   /** Problems the answer has, in words its writer can act on. None: it is taken. */
   check?: (value: T) => string[]
+  onText?: (soFar: string) => void
+  /** True once a part of an answer was shown to the player: the call is then not made again. */
+  shown?: () => boolean
 }
 export interface CallRecord { role: Role; as: string | null; ms: number; attempt: 1 | 2; problems: string[]; usage: Usage | null }
 
@@ -81,7 +89,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     let answer: Answer
     try {
       answer = await Promise.race([
-        provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal }),
+        provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal, ...(job.onText === undefined ? {} : { onText: job.onText }) }),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${ms} ms`)) }, ms)
         }),
@@ -97,6 +105,11 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     if (parsed.success) {
       if (problems.length === 0) return parsed.data
       kept = { value: parsed.data }
+    }
+    // What was shown can not be written again.
+    if (job.shown?.()) {
+      if (kept !== null) return kept.value
+      throw new SeatError(job.role, problems.join("; "), { as: job.as })
     }
     user = `${job.user}\n\n<check>\nYour last answer was not taken. Write the whole answer again without these faults:\n${problems.map(p => `- ${p}`).join("\n")}\n</check>`
   }

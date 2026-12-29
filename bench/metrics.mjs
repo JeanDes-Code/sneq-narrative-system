@@ -18,7 +18,10 @@ export function waitChain(calls) {
 export function waits(record) {
   return record.beats.map((b, i) => {
     const own = record.calls.filter(c => c.beat === i)
-    return { shown: waitChain(own.filter(c => c.endedAt <= b.shownAt)), done: waitChain(own) }
+    const at = b.firstAt ?? b.shownAt
+    // A call that still runs at the first words counts up to them.
+    const until = own.filter(c => c.startedAt < at).map(c => (c.endedAt <= at ? c : { ...c, endedAt: at, apiMs: at - c.startedAt }))
+    return { first: waitChain(until), shown: waitChain(own.filter(c => c.endedAt <= b.shownAt)), done: waitChain(own) }
   })
 }
 

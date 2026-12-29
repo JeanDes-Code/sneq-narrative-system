@@ -7,7 +7,7 @@ import * as lib from "../../src/index.ts"
 import { probeFile, readJson, turnFile, writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
 import { gradeRun } from "../grade.mjs"
-import { signTest } from "../metrics.mjs"
+import { signTest, waits } from "../metrics.mjs"
 import { fake } from "../providers.mjs"
 import { measure, report } from "../report.mjs"
 import { playRun } from "../run.mjs"
@@ -21,6 +21,15 @@ describe("sign test", () => {
     expect(signTest(550, 550)).toBeCloseTo(1, 2)
     expect(signTest(600, 500)).toBeCloseTo(0.0028, 3)
     expect(signTest(9, 1)).toBeCloseTo(22 / 1024)
+  })
+})
+
+describe("the wait until the first words", () => {
+  const call = (startedAt, endedAt) => ({ beat: 0, startedAt, endedAt, apiMs: endedAt - startedAt })
+
+  it("counts a call that still runs up to the first block, and none that starts after it", () => {
+    const record = { beats: [{ shownAt: 9000, firstAt: 3000 }], calls: [call(0, 1000), call(1000, 8000), call(8000, 9000)] }
+    expect(waits(record)).toEqual([{ first: 3000, shown: 9000, done: 9000 }])
   })
 })
 
@@ -78,6 +87,7 @@ describe("the report", () => {
   it("keeps the waits of the trunk and of the probes apart, live turns only, and counts what failed", () => {
     expect(row("wait until shown per request, trunk, p50 (s, estimate)")).toContain("– (no live turn")
     expect(row("wait until shown per request, probes, p50 (s, estimate)")).toBe("0.0")
+    expect(row("wait until the first words per request, probes, p50 (s, estimate)")).toContain("or no seat streamed")
     expect(row("failed turns and probes")).toBe("0")
     writeJson(turnFile(dir, 1), { ...readJson(turnFile(dir, 1)), failed: "no", ms: 2500, calls: [{ role: "actor", apiMs: null, inputTokens: 0, outputTokens: 0, startedAt: 0, endedAt: 1, beat: 0 }] })
     expect(row("failed turns and probes")).toBe("1")

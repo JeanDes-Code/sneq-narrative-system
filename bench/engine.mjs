@@ -39,7 +39,8 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       ...(u.attempts ? { attempts: u.attempts } : {}),
     })
     try {
-      const answer = await seats(call)
+      // A call that was read while it was written: the wait until the first words ends inside it.
+      const answer = await seats(call.onText ? { ...call, onText: soFar => { log.streamed = true; call.onText(soFar) } } : call)
       spent(answer.usage)
       return answer
     } catch (e) {
@@ -73,6 +74,7 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
         timeoutMs: TIMEOUT,
         linesLast,
         onBeat: b => { told.push(b); beats[beat].shownAt = now() },
+        onBlock: () => { beats[beat].firstAt ??= now() },
         onTrouble: e => trouble.push(e instanceof Error ? e.message : String(e)),
       })
       // Not `table.world`: that is one more copy of the whole world.

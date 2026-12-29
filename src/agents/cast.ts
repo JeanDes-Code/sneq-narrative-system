@@ -27,7 +27,7 @@ export type Script = z.infer<typeof Script>
 
 /** How many lines and how many blocks of prose a scene holds at most. */
 export const MOST_LINES = 5
-const MOST_PROSE = 3
+export const MOST_PROSE = 3
 
 export const CAST_SYSTEM = `You write one moment of a tabletop role-playing story for its player: the prose, and the lines of everybody who speaks now. You decide nothing.
 

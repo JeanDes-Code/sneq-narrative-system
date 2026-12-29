@@ -10,7 +10,7 @@ const ASKS_MEMORY = ["recall", "contradiction"]
 function measureRun(out, meta, k) {
   const m = {
     walls: [], stocked: { recall: [], contradiction: [], callback: [], witness: [] }, silence: [], repetition: [], turns: 0, calls: 0, tokensIn: 0, tokensOut: 0, usd: 0,
-    trunk: { shown: [], done: [] }, branch: { shown: [], done: [] }, forced: 0, trouble: 0, failed: 0, failedMs: 0, noApiMs: 0,
+    trunk: { first: [], shown: [], done: [] }, branch: { first: [], shown: [], done: [] }, forced: 0, trouble: 0, failed: 0, failedMs: 0, noApiMs: 0,
     grades: [], planned: 0, probes: 0, voided: [], missing: 0, lost: [], code: [],
   }
   const spend = record => {
@@ -25,7 +25,8 @@ function measureRun(out, meta, k) {
     m.failedMs += record.ms ?? (record.calls.length === 0 ? 0 : Math.max(...record.calls.map(c => c.endedAt)) - Math.min(...record.calls.map(c => c.startedAt)))
   }
   const wait = (into, record) => {
-    for (const w of waits(record)) { into.shown.push(w.shown); into.done.push(w.done) }
+    if (record.calls.some(c => c.streamed)) m.streamed = true
+    for (const w of waits(record)) { into.first.push(w.first); into.shown.push(w.shown); into.done.push(w.done) }
   }
   for (const id of meta.campaigns) {
     const campaign = readJson(join(out, id, "campaign.json"))
@@ -134,7 +135,8 @@ const ROWS = [
   ["output tokens", m => m.tokensOut, 0],
   ["USD as reported", m => m.usd, 4],
   ...[["trunk", "trunk", NO_LIVE], ["probes", "branch", "no probe was played"]].flatMap(([label, key, why]) =>
-    ["shown", "done"].flatMap(until => [50, 90].map(p => [`wait until ${until} per request, ${label}, p${p} (s, estimate)`, m => seconds(percentile(m[key][until], p)), 1, why]))),
+    ["first", "shown", "done"].flatMap(until => [50, 90].map(p => [`wait until ${until === "first" ? "the first words" : until} per request, ${label}, p${p} (s, estimate)`,
+      m => (until === "first" && !m.streamed ? null : seconds(percentile(m[key][until], p))), 1, until === "first" ? `${why}, or no seat streamed` : why]))),
   ["calls with no apiMs", m => m.noApiMs, 1],
   ["forced moves", m => m.forced, 1],
   ["trouble", m => m.trouble, 1],
