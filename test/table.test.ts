@@ -509,6 +509,11 @@ describe("a fact told in other words", () => {
     expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
     expect(troubles).toHaveLength(1)
   })
+  it("costs no second call when the chronicler names something it was not asked about", async () => {
+    const { table: t, seats } = table({ chronicler: [heard(["maud"])] })
+    await t.say("I wait.")
+    expect(seats.of("chronicler")).toHaveLength(1)
+  })
   it("is not kept again as a new fact, told or not", async () => {
     for (const told of [["quay.lamp"], []]) {
       const { table: t } = table({

@@ -42,7 +42,6 @@ export function chroniclerJob(w: World, beat: Beat, player: string | null, perha
     ]),
     check: c => [
       ...c.claims.filter(x => !present(w).some(p => p.id === x.by)).map(x => `"${x.by}" is nobody here who could claim something`),
-      ...c.told.filter(id => !perhaps.some(p => p.id === id)).map(id => `"${id}" is not in <perhaps-told>`),
       ...c.lost.filter(i => !w.hero.items.includes(i)).map(i => `the hero does not carry "${i}"`),
     ],
   }
