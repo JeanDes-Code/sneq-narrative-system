@@ -9,11 +9,14 @@ import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
 import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
-import { MOST_LINES, Script } from "./cast.js"
+import { Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
 import { block, DATA, hour, join, list } from "./shared.js"
 
 export type Solo = Plan & Script
+
+/** Fewer than a cast has: the prose and the lines gain by it, and the wait is shorter. */
+export const MOST_LINES = 3
 
 /** The scene comes first, so that a host that reads along has words early. */
 const soloFor = (rules: Rules) => {
@@ -65,7 +68,13 @@ ${rules.screens.length === 0 ? "" : `- "handoff": opens a screen, and the scene 
 ${rules.host === undefined ? "" : `\nTHIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n`}
 Write in the language of the story, ids as they are. ${DATA}
 
-ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinking before it: not a plan, not a draft, not a check of these rules.`
+THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over.`
+
+/** The scene without the lines past the last that there is room for. */
+export const atMost = (blocks: Script["blocks"]): Script["blocks"] => {
+  let lines = 0
+  return blocks.filter(b => !b.who || !b.says?.trim() || ++lines <= MOST_LINES)
+}
 
 /** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
 const SO_FAR = 5000

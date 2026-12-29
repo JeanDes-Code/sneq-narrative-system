@@ -11,7 +11,7 @@ import { directorJob, MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { atRisk, confidences, keeperJob, letsOut, namesIt, saidAloud, type Spoken } from "./agents/keeper.js"
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
-import { apartFrom, askedFirst, closedTo, planOf, soloJob, type Solo } from "./agents/solo.js"
+import { apartFrom, askedFirst, atMost, closedTo, planOf, soloJob, type Solo } from "./agents/solo.js"
 import { hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
@@ -303,15 +303,10 @@ export class Table {
     const most = this.#cast || answer !== null ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
     const hosted = (p: Plan): string[] => this.#rules.host?.problems?.(withIds(w, p), w) ?? []
     const raw = answer !== null ? planOf(answer, s => idOf(w, s), text) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
-    const { plan: vetted } = vet(w, raw, this.#rules, most)
-    // What presses has moved: it is one more thing that happens.
-    const stands = w.places[w.here]!
-    const due = stands.pressing === undefined || vetted.hours >= 1 || w.turn - (stands.pressedAt ?? 0) >= PRESS_EVERY
-    const moved = due && vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== stands.pressing ? vetted.pressing : null
-    const plan = moved === null || vetted.happens.includes(moved) ? vetted : { ...vetted, happens: [...vetted.happens, moved] }
+    const { plan, vetted, moved } = this.#allowed(w, raw, most)
     // Somebody whom this very plan makes dead has no more to say.
     const speakers = plan.speakers.filter(c => !plan.harmed.some(h => h.who === c.who && h.state === "dead"))
-    const hostLines = plan.host === undefined ? [] : (this.#rules.host?.lines?.(plan.host) ?? [])
+    const hostLines = this.#hostLines(plan)
     // The event for the host waits for the warden, to carry what was stopped.
     const tellHost = (bad: readonly string[]): void => {
       if (plan.host === undefined) return
@@ -329,47 +324,9 @@ export class Table {
       return beat
     }
 
-    const there = present(w).map(p => p.id)
-    // Who walks in this turn has it too, unless it was private.
-    const near = plan.seenBy ?? [...there, ...plan.moves.filter(m => (m.follows || m.to === w.here) && !there.includes(m.who)).map(m => m.who)]
-    // Who watched somebody else be taken aside.
-    const by = near.length === 0 ? [] : there.filter(id => !near.includes(id))
-    // Nobody at the other end of a journey was there for a private leaving, whatever a fact of the turn is about.
-    if (plan.travel !== null && there.some(id => !near.includes(id))) d.seenBy = near
-    const line = (s: string | null): string | null => (s === null || s.trim() === "" ? null : s)
-    const told = line(plan.seen)
-    if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
-    // What they saw of it goes to them as the director put it, or as code can: it is never left out.
-    const offered = by.length === 0 ? null : line(plan.apart)
-    // The words themselves: what `seen` quotes, and what the player quoted. The rest is the act, which others may have watched.
-    const whispered = [told ?? "", text].flatMap(s => [...s.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!))
-    // A line that shares a word with the whisper or with the answer to it may carry it, in words the warden has no reason to stop.
-    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...whispered, ...answers], inSight(w)).length > 0
-    const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
-    const fallback = by.length === 0 ? null : wentApart(w, near, by)
-    // What is there to see and hear of the act, and whose names it says.
-    const act = (to: Draft, seen: string | null, bad: readonly string[]): void => {
-      // Before the act: they had it already.
-      for (const { who, what } of plan.shared) {
-        if (bad.includes(what) || w.entries.some(e => e.before && e.text === what && e.heard.includes(who))) continue
-        to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, what, [who]), before: true } })
-      }
-      // Where the director's account stands for the player's words, the words as typed are kept beside it.
-      to.put({ k: "entry", entry: { ...this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near), ...(seen === null || seen === text ? {} : { typed: text }) } })
-      if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
-      for (const p of present(w)) if (saysName(w, text, p.id)) to.put({ k: "name", mind: HERO, of: p.id })
-      if (seen !== null && saysName(w, seen, HERO)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
-    }
-
-    const clues = this.#findClues(d, plan.clues)
-    for (const f of plan.realises) this.#learn(d, HERO, f, "found", null)
-
+    const { near, by, told, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure } = this.#opening(d, plan, text, hostLines)
     // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
     const { check, handoff } = plan
-    const then = line(plan.travel?.then ?? null)
-    // Lines that may say the player's words back.
-    const echoes = [...(told === null || told === text ? [] : [told]), ...(then === null ? [] : [then])]
-    const free = [...plan.happens, ...plan.shared.map(s => s.what), ...(safe === null ? [] : [safe]), ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
@@ -403,9 +360,6 @@ export class Table {
       player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues], lines: [], items, arrives: plan.travel !== null,
       stopsAt: pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why,
     })
-    const aloof: Aside | null = safe === null ? null : { line: safe, act: [text, ...(told === null || told === text ? [] : [told])] }
-    // What code can see by itself needs no wait: no prompt of this turn gets it.
-    const sure = plainStops(hiddenFacts(w), free, text, echoes)
     const early = new Draft(structuredClone(w))
     const seenFirst = told === null || sure.includes(told) ? null : told
     const happensFirst = plan.happens.filter(h => !sure.includes(h))
@@ -504,12 +458,75 @@ export class Table {
     return this.#tell(d, { ...scene, clues: [...scene.clues, ...acted.shows], lines: acted.lines }, null, read === null ? null : seen, bet, acted.written)
   }
 
+  /** The plan as it is allowed. `vetted`: before what presses was put with what happens. `moved`: what presses now, when that is told. */
+  #allowed(w: World, raw: Plan, most: number): { plan: Plan; vetted: Plan; moved: string | null } {
+    const { plan: vetted } = vet(w, raw, this.#rules, most)
+    // What presses has moved: it is one more thing that happens.
+    const stands = w.places[w.here]!
+    const due = stands.pressing === undefined || vetted.hours >= 1 || w.turn - (stands.pressedAt ?? 0) >= PRESS_EVERY
+    const moved = due && vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== stands.pressing ? vetted.pressing : null
+    return { plan: moved === null || vetted.happens.includes(moved) ? vetted : { ...vetted, happens: [...vetted.happens, moved] }, vetted, moved }
+  }
+
+  #hostLines(plan: Plan): string[] {
+    return plan.host === undefined ? [] : (this.#rules.host?.lines?.(plan.host) ?? [])
+  }
+
+  /** What a plan opens with, before anybody is asked: who gets the act, how it is written down, and the lines that the warden has to read. */
+  #opening(d: Draft, plan: Plan, text: string, hostLines: readonly string[]) {
+    const w = d.world
+    const there = present(w).map(p => p.id)
+    // Who walks in this turn has it too, unless it was private.
+    const near = plan.seenBy ?? [...there, ...plan.moves.filter(m => (m.follows || m.to === w.here) && !there.includes(m.who)).map(m => m.who)]
+    // Who watched somebody else be taken aside.
+    const by = near.length === 0 ? [] : there.filter(id => !near.includes(id))
+    // Nobody at the other end of a journey was there for a private leaving, whatever a fact of the turn is about.
+    if (plan.travel !== null && there.some(id => !near.includes(id))) d.seenBy = near
+    const line = (s: string | null): string | null => (s === null || s.trim() === "" ? null : s)
+    const told = line(plan.seen)
+    if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
+    // What they saw of it goes to them as the director put it, or as code can: it is never left out.
+    const offered = by.length === 0 ? null : line(plan.apart)
+    // The words themselves: what `seen` quotes, and what the player quoted. The rest is the act, which others may have watched.
+    const whispered = [told ?? "", text].flatMap(s => [...s.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!))
+    // A line that shares a word with the whisper or with the answer to it may carry it, in words the warden has no reason to stop.
+    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...whispered, ...answers], inSight(w)).length > 0
+    const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
+    const fallback = by.length === 0 ? null : wentApart(w, near, by)
+    // What is there to see and hear of the act, and whose names it says.
+    const act = (to: Draft, seen: string | null, bad: readonly string[]): void => {
+      // Before the act: they had it already.
+      for (const { who, what } of plan.shared) {
+        if (bad.includes(what) || w.entries.some(e => e.before && e.text === what && e.heard.includes(who))) continue
+        to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, what, [who]), before: true } })
+      }
+      // Where the director's account stands for the player's words, the words as typed are kept beside it.
+      to.put({ k: "entry", entry: { ...this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near), ...(seen === null || seen === text ? {} : { typed: text }) } })
+      if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
+      for (const p of present(w)) if (saysName(w, text, p.id)) to.put({ k: "name", mind: HERO, of: p.id })
+      if (seen !== null && saysName(w, seen, HERO)) to.put(...near.map((mind): Event => ({ k: "name", mind, of: HERO })))
+    }
+
+    const clues = this.#findClues(d, plan.clues)
+    for (const f of plan.realises) this.#learn(d, HERO, f, "found", null)
+
+    const { check, handoff } = plan
+    const then = line(plan.travel?.then ?? null)
+    // Lines that may say the player's words back.
+    const echoes = [...(told === null || told === text ? [] : [told]), ...(then === null ? [] : [then])]
+    const free = [...plan.happens, ...plan.shared.map(s => s.what), ...(safe === null ? [] : [safe]), ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
+    const aloof: Aside | null = safe === null ? null : { line: safe, act: [text, ...(told === null || told === text ? [] : [told])] }
+    // What code can see by itself needs no wait: no prompt of this turn gets it.
+    const sure = plainStops(hiddenFacts(w), free, text, echoes)
+    return { near, by, told, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure }
+  }
+
   /** The turn from the one call that decides and writes. Null without its seat, or when it fails: then the director is asked. */
   async #decide(w: World, text: string): Promise<Solo | null> {
     if (!this.#solo) return null
     // What is wrong with the plan is taken out of it, and the scene is then written from the rest: asking again costs more.
     const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(a, s => idOf(w, s), text)), w) ?? [])
-    return ask(job, this.#ask).catch((e: unknown) => { this.#without(e); return null })
+    return ask(job, this.#ask).then(a => ({ ...a, blocks: atMost(a.blocks) }), (e: unknown) => { this.#without(e); return null })
   }
 
   /**

@@ -41,6 +41,13 @@ describe("a turn that one call decides and writes", () => {
     expect(troubles).toEqual([])
   })
 
+  it("has three lines at most, and nobody is asked about a fourth", async () => {
+    const { table: t, seats } = alone({ solo: [turn([...TALK, said("maud", "Three."), said("corl", "Four."), prose("The rope runs on.")])] })
+    expect(texts(await t.say("What news?")).slice(1)).toEqual(["You again.", "Leave it, Maud.", "Three.", "The rope runs on."])
+    expect(seats.of("warden").every(c => !c.user.includes("Four."))).toBe(true)
+    expect(seats.of("solo")[0]!.system).toContain("1 to 3 lines")
+  })
+
   it("can be prose alone, and is saved and opened again as it was", async () => {
     const { table: t } = alone({ solo: [turn([prose("Nobody looks up.")]), turn(TALK)] })
     expect(texts(await t.say("I sit down."))).toEqual(["Nobody looks up."])
