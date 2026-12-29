@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Solo } from "../src/agents/solo.js"
 import { Table } from "../src/table.js"
 import { HERO, knows } from "../src/world.js"
-import { check, plan, quay, script, table } from "./helpers.js"
+import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
 const lamp = quay().places[0]!.facts.find(f => f.id === "quay.lamp")!
@@ -298,6 +298,14 @@ describe("a line of the scene that can not stand", () => {
   const line = (says: string) => ({ says, does: null, lying: false, tells: [], stance: null })
   const HINT = [prose("Fog."), said("maud", "Boats go down, some nights."), said("corl", "Tide is late.")]
 
+  it("takes with it the reply that names who now said nothing", async () => {
+    const reply = [prose("Fog."), said("maud", "Tide is late."), said("corl", "Boats go down, they do."), said("maud", "Then keep it, Corl."), prose("The rope creaks.")]
+    expect(texts((await second("Evening.", reply)).beat)).toEqual(["Fog.", "Tide is late.", "The rope creaks."])
+    // Not when they still say something before it, nor what the player asked for.
+    expect(texts((await second("Evening.", [prose("Fog."), said("corl", "Cold."), said("corl", "Boats go down, they do."), said("maud", "Then keep it, Corl.")])).beat)).toEqual(["Fog.", "Cold.", "Then keep it, Corl."])
+    expect(texts((await second("Maud, evening.", [prose("Fog."), said("corl", "Boats go down, they do."), said("maud", "Then keep it, Corl.")])).beat)).toEqual(["Fog.", "Then keep it, Corl."])
+  })
+
   it("is asked for again, alone, when it was the answer", async () => {
     const { seats, beat, troubles } = await second("Maud, how was the night?", HINT, { actor: [line("Long.")] })
     expect(texts(beat)).toEqual(["Fog.", "Long.", "Tide is late."])
@@ -322,6 +330,45 @@ describe("a line of the scene that can not stand", () => {
     const { table: t, seats } = alone({ solo: [turn(TALK)] })
     await t.say("What news?")
     expect(keepers(seats)).toHaveLength(0)
+  })
+})
+
+describe("the ordinary road of a table with a solo seat", () => {
+  const whispered = turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry off Penmarch."', apart: "The stranger leans close to Maud." })
+  const finds = (c: { user: string }) => (/<line>[^<]*Boats go down/.test(c.user) ? { leaks: [{ fact: "c1", gives: "piece" }] } : { leaks: [], apartGivesAway: false })
+  /** The one call fails, so the director and the cast play the turn. */
+  const played = async (cast: Solo["blocks"], actor: unknown[] = [], seat: "solo" | true = "solo", options: Parameters<typeof table>[1] = {}) => {
+    const director = plan({ seen: "The stranger greets them.", speakers: [{ who: "corl", does: "answers", gives: [] }, { who: "maud", does: "answers", gives: [] }] })
+    const secret = plan({ seen: whispered.seen, seenBy: ["maud"], apart: whispered.apart! })
+    const set = table({ solo: [whispered, "nothing", "nothing"], director: seat === "solo" ? [director] : [secret, director], cast: [{ blocks: cast }], actor, warden: Array.from({ length: 12 }, () => finds) }, options, quay(), seat)
+    await set.table.say("I whisper to Maud: I sank the ferry off Penmarch.")
+    return { ...set, beat: await set.table.say("Evening.") }
+  }
+  const SCENE = [prose("Fog."), said("corl", "Boats go down, they do."), said("maud", "Tide is late.")]
+
+  it("has its lines read by the keeper too: one that lets a confidence out is asked for alone", async () => {
+    const handed: string[] = []
+    const { beat, seats, troubles } = await played(SCENE, [line({ says: "Cold night." })], "solo", { onBlock: b => handed.push(b.text) })
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late.", "Cold night."])
+    expect(handed.slice(-3)).toEqual(texts(beat))
+    expect(seats.of("actor")).toHaveLength(1)
+    expect(troubles.map(String).join()).toContain("cast: a line was left out")
+  })
+
+  it("asks for a dodge when that one does too, and then leaves them silent", async () => {
+    const boats = line({ says: "Boats go down." })
+    const once = await played(SCENE, [boats, line({ says: "Ask the gulls." })])
+    expect(texts(once.beat)).toEqual(["Fog.", "Tide is late.", "Ask the gulls."])
+    expect(once.seats.of("actor")[1]!.user).toContain("Do not answer. Slip away from it")
+    const twice = await played(SCENE, [boats, boats])
+    expect(texts(twice.beat)).toEqual(["Fog.", "Tide is late."])
+    expect(JSON.stringify(twice.table.save.events)).not.toContain("Boats go down")
+  })
+
+  it("is as it was at a table without that seat", async () => {
+    const { beat, seats } = await played(SCENE, [], true)
+    expect(texts(beat)).toEqual(["Fog.", "Boats go down, they do.", "Tide is late."])
+    expect(seats.of("warden").filter(c => c.user.includes("<line>"))).toHaveLength(0)
   })
 })
 

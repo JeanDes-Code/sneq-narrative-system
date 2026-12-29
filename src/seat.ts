@@ -47,6 +47,8 @@ export interface Job<T> {
 export interface CallRecord { role: Role; as: string | null; ms: number; attempt: 1 | 2; problems: string[]; usage: Usage | null }
 
 export const DEFAULT_TIMEOUT = 90_000
+/** Why the signal of a call fires when nobody waits for its answer any more. */
+export const NOT_NEEDED = "no longer needed"
 
 export class SeatError extends Error {
   /** Whose seat it was, for an actor or a faction. */
@@ -67,13 +69,13 @@ export function seatFor(seats: Seats, role: Role, as: string | null): Provider {
 /** How long one call may take: the same for every seat, or by role, with `default` for the others. */
 export type Timeouts = number | (Partial<Record<Role, number>> & { default?: number })
 
-export interface AskOptions { seats: Seats; timeoutMs: Timeouts; onCall?: ((r: CallRecord) => void) | undefined }
+export interface AskOptions { seats: Seats; timeoutMs: Timeouts; onCall?: ((r: CallRecord) => void) | undefined; /** Gives the call up: it was made on a guess. */ signal?: AbortSignal }
 
 /**
  * Asks once, and once more with the problems when there are some. The second answer is taken as it is if its shape is
  * right: the caller drops what is still not allowed, so a stubborn model costs one more call and never a turn.
  */
-export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptions): Promise<T> {
+export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall, signal }: AskOptions): Promise<T> {
   const provider = seatFor(seats, job.role, job.as)
   const ms = typeof timeoutMs === "number" ? timeoutMs : (timeoutMs[job.role] ?? timeoutMs.default ?? DEFAULT_TIMEOUT)
   const schema = z.toJSONSchema(job.schema) as Record<string, unknown>
@@ -88,18 +90,26 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let answer: Answer
+    let quit: (() => void) | undefined
     try {
+      signal?.throwIfAborted()
       answer = await Promise.race([
         provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal, ...(job.onText === undefined ? {} : { onText: job.onText }) }),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => { abort.abort(); reject(new Error(`no answer in ${ms} ms`)) }, ms)
+          const stop = (why: Error): void => { abort.abort(why); reject(why) }
+          timer = setTimeout(() => stop(new Error(`no answer in ${ms} ms`)), ms)
+          quit = () => stop(new Error(NOT_NEEDED))
+          signal?.addEventListener("abort", quit)
         }),
       ])
     } catch (e) {
       // A first answer that only had problems is still an answer.
       if (kept !== null) return kept.value
       throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e, as: job.as })
-    } finally { clearTimeout(timer) }
+    } finally {
+      clearTimeout(timer)
+      if (quit !== undefined) signal?.removeEventListener("abort", quit)
+    }
     const parsed = job.schema.safeParse(whole(answer.value))
     const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
     onCall?.({ role: job.role, as: job.as, ms: Date.now() - started, attempt, problems, usage: answer.usage ?? null })
