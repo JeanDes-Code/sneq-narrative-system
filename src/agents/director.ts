@@ -62,7 +62,8 @@ THE PLAYER
 - A vague act gets a small, honest result, not an act you chose for them.
 
 WHAT HAPPENS
-- "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
+- "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is and nothing else moved. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
+- What was running down, coming closer or being counted goes on by itself when time passes: say its new state in "happens". Not every turn, and never back to where it was.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
 - "items": what the hero takes, gets, gives away, spends or loses by this act itself, not by a result still to come. "lost" uses the words of "Carries".
@@ -72,7 +73,8 @@ PEOPLE
 ${most === MOST_SPEAKERS.apart ? `- "speakers": who answers or reacts out loud or in plain sight, ${most} at most, in order. Often one. Nobody when nobody would.` : `- "speakers": who answers or reacts out loud or in plain sight, ${most} at most: the one spoken to first, then those who hear it and would not keep quiet. In company that is most of the time 2 or 3; a whisper or a word alone has one. Nobody when nobody would.`}
 - "does" is what they do about it. "gives" is the facts, by id, that they hand over now. A person gives only what they know.
 - What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise"} they dodge, refuse or lie.
-- "dodges", "refuses" and "lies" are only for what that very person keeps back, or for a reason the story shows. Somebody with nothing to hide about a question answers it.
+- A question put to somebody gets its answer in this turn, from the one asked: they are in "speakers".
+- What a person keeps back is that one thing. A question near it gets "answers": something true that stops short of it. "dodges", "refuses" and "lies" are only for what that very person keeps back, the thing itself, or for a reason the story shows. Somebody with nothing to hide about a question answers it.
 - When the player gets wrong something that was said or done in front of a person, that person puts it right.
 - "moves": people who leave or come along because the story says so. "to" is a place id, or null for nowhere known. "harmed": people whose state changes in plain sight.
 

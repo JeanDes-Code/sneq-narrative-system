@@ -12,6 +12,15 @@ describe("the rules of the seats", () => {
     expect(system).toContain("their own past stands")
   })
 
+  it("has the director let the world move and people answer", () => {
+    const system = directorSystem(twoDice)
+    expect(system).toContain("goes on by itself when time passes")
+    expect(system).toContain('A question near it gets "answers"')
+    expect(system).toContain("gets its answer in this turn, from the one asked")
+  })
+
+  it("has a lone actor drop its tics", () => expect(ACTOR_SYSTEM).toContain("Do not start as you started before"))
+
   it("has an actor stay with its lies", () => expect(ACTOR_SYSTEM).toContain('"(you lied)"'))
 
   it.each([false, true])("has the narrator not say the act back (lines last: %s)", async linesLast => {
