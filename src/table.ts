@@ -479,6 +479,8 @@ export class Table {
     this.#tellUnsure(d, open.filter(u => c.told.includes(u.fact)))
     // What the chronicler was asked about is kept as that fact or not at all.
     const unsaid = open.map(u => u.fact)
+    // A new fact of this turn can hold one that was not told, in other words.
+    const untold = unsaid.some(u => !c.told.includes(u))
     const ids = new Set([...Object.keys(w.people), ...Object.keys(w.places), HERO, ...w.places[w.here]!.landmarks.map(l => l.id)])
     const known = Object.values(w.facts)
     const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text))
@@ -505,8 +507,8 @@ export class Table {
     }
     d.put(...fresh.map((f, i): Event => {
       const about = f.about.filter(a => ids.has(a))
-      // With clues in the beat, what it shows may be theirs alone: only the hero is known to have it.
-      let others = beat.clues.length > 0 ? [] : witnesses(about)
+      // With clues or an untold fact in the beat, what it shows may be theirs alone: only the hero is known to have it.
+      let others = beat.clues.length > 0 || untold ? [] : witnesses(about)
       const theirs = Object.values(w.factions).filter(x => x.members.some(m => others.includes(m))).map(x => x.id)
       if ([...others, ...theirs].some(who => quotes(f.text, who))) others = []
       return { k: "fact", how: "saw", knownBy: [HERO, ...others], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }

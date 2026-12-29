@@ -539,6 +539,14 @@ describe("a fact told in other words", () => {
     await t.say("I wait.")
     expect(seats.of("chronicler")).toHaveLength(1)
   })
+  it("keeps the new facts of that turn to the hero when it was not told", async () => {
+    const { table: t } = table({
+      director: [plan({ seen: "The stranger asks her.", speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })],
+      chronicler: [heard([], [{ text: "A boy left for a lantern.", about: [] }])],
+    })
+    await t.say("Where is the boy?")
+    expect([HERO, "maud", "corl"].filter(m => knows(t.world, m, "turn1.1"))).toEqual([HERO])
+  })
   it("is not kept again as a new fact, told or not", async () => {
     for (const told of [["quay.lamp"], []]) {
       const { table: t } = table({
