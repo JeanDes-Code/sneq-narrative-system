@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { replay } from "../src/table.js"
 import { mindView } from "../src/view.js"
-import { found, HERO, type Entry, type Seed } from "../src/world.js"
+import { found, HERO, knows, type Entry, type Seed } from "../src/world.js"
 import { check, line, plan, quay, table } from "./helpers.js"
 
 const WHISPER = 'I whisper to her: "Meet me under the pier."'
@@ -111,6 +111,15 @@ describe("a word apart", () => {
     const { table: t } = table({ director: [whisper(SEEN)], chronicler: [{ facts: [{ text: "A lid is broken.", about: [] }], claims: [], told: [], gained: [], lost: [] }] })
     await t.say(WHISPER)
     expect(["hero", "maud", "corl"].filter(m => t.world.knows[m]?.["turn1.1"])).toEqual(["hero", "maud"])
+  })
+  it("does not teach the words of a note to those who only saw it go by", async () => {
+    const note = plan({ seen: "The stranger pushes a scrap of paper into the dockhand's glove.", shared: [{ who: "maud", what: 'The stranger slipped her a note reading "PLUM BRANDY BEHIND THE LOOSE BRICK".' }] })
+    for (const [text, corl] of [["The scrap of paper that told Maud of the plum brandy was burned.", false], ["The scrap of paper was burned.", true]] as const) {
+      const { table: t } = table({ director: [note], chronicler: [{ facts: [{ text, about: [] }], claims: [], told: [], gained: [], lost: [] }] })
+      await t.say("I push a scrap of paper into her glove. It says: PLUM BRANDY BEHIND THE LOOSE BRICK.")
+      const kept = Object.values(t.world.facts).find(f => f.text === text)!
+      expect(["maud", "corl"].map(m => knows(t.world, m, kept.id))).toEqual([true, corl])
+    }
   })
   it("survives undo and replay, and a save without it still opens", async () => {
     const { table: t } = table({ director: [whisper(SEEN), whisper(SEEN, { check: check({ on: "maud", wins: [] }) })] })

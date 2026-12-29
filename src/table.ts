@@ -945,7 +945,7 @@ export class Table {
     // What passed between the hero and somebody and stands as from before, a note's words for one: it tells nothing about who
     // was there, but a fact in its words is not for who only saw the paper go by.
     const now = w.entries.filter(e => e.turn === w.turn)
-    const notTheirs = (id: Id, text: string): boolean => this.#solo && now.some(e => e.before && !e.heard.includes(id)
+    const notTheirs = (id: Id, text: string): boolean => now.some(e => e.before && !e.heard.includes(id)
       && sharedWords(text, [e.text], [...inSight(w), ...now.filter(x => x.heard.includes(id)).map(x => x.text)]).length > 0)
     const witnesses = (about: readonly Id[]): Id[] => present(w)
       .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
