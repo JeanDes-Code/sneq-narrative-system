@@ -1,8 +1,14 @@
 // Every attempt of a call is in the log. No model.
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import * as lib from "../../src/index.ts"
+import { writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
+import { waitChain } from "../metrics.mjs"
 import { claudeRunner, fake } from "../providers.mjs"
+import { otherRun } from "../run.mjs"
 import { smoke } from "./written.mjs"
 
 const usage = (usd, apiMs) => ({ model: "m", inputTokens: 100, outputTokens: 10, usd, ...(apiMs === undefined ? {} : { apiMs }) })
@@ -33,5 +39,39 @@ describe("a retry", () => {
     const state = await engine.start(smoke)
     const played = await engine.play(state, smoke.turns[0]).catch(e => e)
     expect(played.calls.find(c => c.role === "actor")).toMatchObject({ usd: 1, apiMs: 20, inputTokens: 100, error: "no" })
+  })
+})
+
+describe("calls that overlap", () => {
+  const call = (startedAt, endedAt) => ({ startedAt, endedAt, apiMs: endedAt - startedAt })
+  it("wait for the longest chain, not for their sum", () => {
+    // Director, then the narrator beside two actors in a row.
+    const actors = [call(0, 100), call(100, 130), call(130, 160)]
+    expect(waitChain([...actors, call(100, 150)])).toBe(160)
+    expect(waitChain([...actors, call(100, 190)])).toBe(190)
+  })
+  it("chain a narrator that was started over after the one that was dropped", () => {
+    expect(waitChain([call(0, 100), call(100, 140), call(140, 170), call(140, 180)])).toBe(180)
+  })
+})
+
+describe("--lines-last", () => {
+  const meta = { libHash: "a", provider: "fake", memory: "none", probesOnly: null }
+  const out = mkdtempSync(join(tmpdir(), "bench-lines-"))
+  writeJson(join(out, "meta.json"), meta)
+  writeJson(join(out, "c", "run1", "turn-000.json"), {})
+  it("is not mixed with a run without it, either way", () => {
+    expect(otherRun(out, { ...meta, linesLast: true })).toEqual(["--lines-last being given or not"])
+    expect(otherRun(out, meta)).toEqual([])
+    writeJson(join(out, "meta.json"), { ...meta, linesLast: true })
+    expect(otherRun(out, meta)).toEqual(["--lines-last being given or not"])
+    expect(otherRun(out, { ...meta, linesLast: true })).toEqual([])
+  })
+  it("has the table put the lines last", async () => {
+    const seats = fake()
+    const asked = []
+    const engine = sneqEngine({ lib, provider: call => (asked.push(call), seats(call)), linesLast: true })
+    await engine.play(await engine.start(smoke), smoke.turns[0])
+    expect(asked.find(c => c.role === "narrator" && c.user.includes("<about-to-speak>"))).toBeDefined()
   })
 })

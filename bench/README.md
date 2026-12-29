@@ -58,9 +58,10 @@ node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [
 
 - `--probes <file>` adds the probes of a file (an array of `Probe`) to the one campaign given. With `--hide-probes`, reports and logs give their ids, never their text, the grader's reason or the token of a wall. The files under `<out>` still hold the text.
 - `--repeat N` plays and grades each probe N times.
+- `--lines-last` plays as a host that shows the lines after the prose (`linesLast`): the narrator then runs beside the actors. It is kept in `meta.json`.
 - `--memory none|real` and `--answers <file>` are for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
-- An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
+- An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory`, `--lines-last` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
 - **The quick test**, about a minute: `node bench/run.mjs --lib <dir> --campaign <file> --probes-only <out of an earlier run> --out <new out>`. It plays only the probes, on the saves of that run. Its report has no numbers for the trunk.
 - `--provider fake` gives canned answers, to test the bench itself. It costs nothing.
 - `--api --max-usd N` plays through the API, with the library's own provider. It costs money. It stops before a call that could pass N, counting each call at its largest.
