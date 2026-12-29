@@ -354,7 +354,6 @@ export class Table {
     const early = new Draft(structuredClone(w))
     const seenFirst = told === null || sure.includes(told) ? null : told
     const happensFirst = plan.happens.filter(h => !sure.includes(h))
-    const first = safe === null || sure.includes(safe) ? fallback : safe
     act(early, seenFirst)
     // With the lines last, the narrator starts now too, on the same bet as the actors: that the warden stops nothing more.
     let bet: Bet | null = null
@@ -365,10 +364,10 @@ export class Table {
     }
     const before = early.events.length
     const hushed = by.length === 0 ? [] : [HUSHED]
-    // Somebody out of earshot gets what there is to see from where they stand. `answers`: what was said back so far.
-    const outside = (aside: string | null, happens: readonly string[]) => (answers: readonly string[]): string[] =>
-      (aside === null ? [...signs, ...happens] : [tellsOf(aside, answers) ? fallback! : aside, ...signs])
-    const speaking = this.#actors(early, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, outside(first, happensFirst)).then(v => ({ v }), (error: unknown) => ({ error }))
+    // Somebody out of earshot gets the public signs, and that the stranger went apart, in the words of code: the answers
+    // that could betray the director's line are not all there yet. Of an act that nobody saw there is no account.
+    const outside = [...(fallback === null ? [] : [fallback]), ...signs]
+    const speaking = this.#actors(early, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, outside).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
     const read = await warden.finally(() => Promise.all([speaking, bet?.answer]))
     // Unread lines count as stopped.
@@ -388,8 +387,7 @@ export class Table {
     act(d, seen)
     tellHost(bad)
     let acted: Acted
-    const unheard = cues.some(c => !near.includes(c.who))
-    if (happens.length < happensFirst.length || seen !== seenFirst || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside(aside, happens)).finally(() => bet?.answer)
+    if (happens.length < happensFirst.length || seen !== seenFirst) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside).finally(() => bet?.answer)
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     // The line is kept when the answers are in: one of them may be what it says.
@@ -441,7 +439,7 @@ export class Table {
   }
 
   /** `outside`: what somebody who can not hear gets instead of `now`. */
-  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null, outside: (answers: readonly string[]) => readonly string[] = () => now.slice(1)): Promise<Acted> {
+  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null, outside: readonly string[] = now.slice(1)): Promise<Acted> {
     const out: Scene["lines"] = []
     const shows: string[] = []
     const unsure: Unsure[] = []
@@ -454,8 +452,7 @@ export class Table {
       const aware = heard.includes(p.id)
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
       // Without an actor the others still speak, and what was to be given is still shown.
-      const answered = out.flatMap(l => (l.says === null || !heard.includes(l.by) ? [] : [l.says]))
-      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside(answered), this.options.linesLast === true), cue.gives)
+      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside, this.options.linesLast === true), cue.gives)
         .catch((e: unknown) => {
           if (!(e instanceof SeatError)) throw e
           troubles.push(e)

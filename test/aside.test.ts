@@ -33,15 +33,15 @@ describe("a word apart", () => {
     expect(seats.of("actor", "maud")[0]!.user).not.toContain(SEEN)
     expect(seats.of("warden")[0]!.user).toContain(SEEN)
   })
-  it("is what those out of earshot get when they react at once", async () => {
+  it("waits for the end of the turn: those out of earshot who react at once get the plain line", async () => {
     const { table: t, seats } = table({
       director: [whisper(SEEN, { happens: ["Maud slides a folded chart into your hand."], speakers: [{ who: "maud", does: "answers", gives: [] }, { who: "corl", does: "reacts", gives: [] }] })],
       actor: [line({ says: "Under the pier, at dusk." })],
     })
     await t.say(WHISPER)
     const user = seats.of("actor", "corl")[0]!.user
-    expect(user).toContain(SEEN)
-    expect(user).not.toMatch(/under the pier|at dusk|folded chart/i)
+    expect(user).toMatch(PLAIN)
+    expect(user).not.toMatch(/under the pier|at dusk|folded chart|to the crates/i)
     expect(t.world.entries.filter(e => e.text.includes("folded chart"))[0]!.heard).toEqual([HERO, "maud"])
   })
   it.each([

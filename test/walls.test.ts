@@ -51,3 +51,24 @@ describe("what somebody does", () => {
     expect(seats.of("chronicler")).toHaveLength(1)
   })
 })
+
+describe("somebody out of earshot who speaks up", () => {
+  it("gets the public signs and nothing of an act that nobody saw", async () => {
+    const found = "The stranger finds a copper whistle inside the lining."
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger searches a coat.", seenBy: [], happens: [found], speakers: [cue("corl")] })] })
+    await t.say("I turn away and search the lining.")
+    expect(seats.of("actor", "corl")[0]!.user).not.toContain("copper whistle")
+    expect(seats.of("actor", "corl")[0]!.user).not.toContain("searches a coat")
+  })
+  it("gets the account that code writes, though no answer so far betrays the director's", async () => {
+    const apart = "The stranger and the dockhand confer about an amethyst."
+    const { table: t, seats } = table({
+      director: [plan({ seenBy: ["maud"], apart, speakers: [cue("corl"), cue("maud")] })],
+      actor: [line(), line({ says: "An amethyst is what you need." })],
+    })
+    await t.say('I whisper, "What do I need?"')
+    expect(seats.of("actor", "corl")[0]!.user).not.toContain("amethyst")
+    expect(seats.of("actor", "corl")[0]!.user).toContain("goes apart with")
+    expect(t.world.entries.find(e => e.apart)!.text).toContain("goes apart with")
+  })
+})
