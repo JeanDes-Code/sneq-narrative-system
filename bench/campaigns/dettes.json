@@ -1,0 +1,1061 @@
+{
+  "id": "dettes",
+  "language": "fr",
+  "seed": {
+    "name": "Dettes de quartier",
+    "language": "French",
+    "tone": "Une petite ville de province en novembre, de nos jours. Drôle, tendre, un peu fauchée. Pas de violence, pas de magie.",
+    "hero": {
+      "name": "Manu Ferrand",
+      "look": "Un grand type mal rasé, blouson trop léger, sac de sport à l'épaule.",
+      "past": "Il est parti il y a deux ans sans dire au revoir, en laissant des dettes un peu partout. Cette semaine, Josiane et Kader l'ont eu au téléphone, et cet été Marcel lui a envoyé une carte postale. Aucun des trois ne lui a raconté toute la vérité.",
+      "skills": [
+        "Baratiner",
+        "Bricoler",
+        "Écouter"
+      ],
+      "items": [
+        "un sac de sport",
+        "un jeu de cartes",
+        "onze euros en pièces",
+        "une écharpe"
+      ]
+    },
+    "start": "lavomatique",
+    "places": [
+      {
+        "place": {
+          "id": "lavomatique",
+          "name": "le Lavomatique du Pont",
+          "look": "Une salle carrelée, trop chaude, qui sent la lessive. Dehors, la pluie et un réverbère qui clignote.",
+          "landmarks": [
+            {
+              "id": "lav.sept",
+              "name": "la machine 7",
+              "look": "Une grosse machine éteinte, avec un panneau EN PANNE scotché de travers sur le hublot."
+            },
+            {
+              "id": "lav.banc",
+              "name": "le banc de la vitrine",
+              "look": "Un banc en plastique orange face à la rue, avec une pile de vieux magazines."
+            },
+            {
+              "id": "lav.distrib",
+              "name": "le distributeur de lessive",
+              "look": "Un distributeur cabossé qui rend la monnaie quand il veut."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "josiane",
+            "name": "Josiane",
+            "called": "la gérante",
+            "look": "Une femme de cinquante-cinq ans en blouse bleue, lunettes sur le front, un trousseau à la ceinture.",
+            "voice": "Sèche, rapide. Compte tout à voix haute et finit ses phrases par « voilà ».",
+            "wants": "Tenir jusqu'à Noël sans fermer, et que chacun lui rende ce qu'il lui doit.",
+            "fears": "Que le propriétaire la mette dehors.",
+            "stance": "wary",
+            "knows": [
+              "lav.loyer",
+              "lav.canard",
+              "lav.horaires",
+              "lav.tuyau"
+            ],
+            "covers": {
+              "lav.tuyau": "Se met à plier du linge déjà plié dès qu'on parle de la machine 7."
+            }
+          },
+          {
+            "id": "kader",
+            "name": "Kader",
+            "called": "le livreur",
+            "look": "Un gars de vingt-cinq ans en veste réfléchissante, un sac de livraison vide à ses pieds.",
+            "voice": "Vanne sans arrêt, parle vite, dit « frère » à tout le monde.",
+            "wants": "De quoi rouler avant lundi, sinon il perd son boulot.",
+            "fears": "Passer pour un guignol.",
+            "stance": "warm",
+            "knows": [
+              "lav.chien",
+              "lav.patron",
+              "lav.horaires",
+              "lav.scooter"
+            ],
+            "covers": {
+              "lav.scooter": "Regarde ses baskets et lance une blague dès qu'on lui demande où était garé son scooter."
+            }
+          },
+          {
+            "id": "solenne",
+            "name": "Solenne",
+            "called": "l'étudiante",
+            "look": "Une fille de vingt-deux ans, gros pull, classeur sur les genoux, qui regarde tourner son linge.",
+            "voice": "Précise, ironique, corrige les fautes des autres.",
+            "wants": "Partir vivre ailleurs, avec un vrai travail.",
+            "fears": "Que sa mère apprenne ce qu'elle fait de ses journées.",
+            "stance": "neutral",
+            "knows": [
+              "lav.loyer",
+              "lav.chien",
+              "lav.canard",
+              "lav.fac"
+            ],
+            "covers": {
+              "lav.fac": "Referme son classeur et remet ses écouteurs dès qu'on lui parle d'examens."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "lav.loyer",
+            "text": "Le loyer du lavomatique augmente de deux cents euros en janvier, et la lettre est arrivée lundi.",
+            "tells": [
+              "augmente de deux cents euros",
+              "la lettre est arrivée lundi"
+            ],
+            "about": [
+              "josiane",
+              "lavomatique"
+            ]
+          },
+          {
+            "id": "lav.canard",
+            "text": "Une dame a lavé un canard en peluche hier soir, et elle a pleuré quand il a perdu un œil.",
+            "tells": [
+              "canard en peluche"
+            ],
+            "about": [
+              "lavomatique"
+            ]
+          },
+          {
+            "id": "lav.horaires",
+            "text": "Depuis octobre, le lavomatique ferme à vingt et une heures au lieu de vingt-trois.",
+            "tells": [
+              "ferme à vingt et une heures"
+            ],
+            "about": [
+              "lavomatique"
+            ]
+          },
+          {
+            "id": "lav.chien",
+            "text": "Un chien roux sans collier dort devant la porte depuis trois nuits.",
+            "tells": [
+              "chien roux",
+              "sans collier"
+            ],
+            "about": [
+              "lavomatique"
+            ]
+          },
+          {
+            "id": "lav.patron",
+            "text": "Le patron de Kader lui a donné jusqu'à lundi pour retrouver un deux-roues.",
+            "tells": [
+              "jusqu'à lundi pour retrouver"
+            ],
+            "about": [
+              "kader"
+            ]
+          },
+          {
+            "id": "lav.tuyau",
+            "text": "Josiane a coupé elle-même le tuyau de la machine 7 pour toucher l'assurance.",
+            "tells": [
+              "coupé elle-même",
+              "toucher l'assurance"
+            ],
+            "about": [
+              "josiane",
+              "lav.sept"
+            ]
+          },
+          {
+            "id": "lav.scooter",
+            "text": "Kader a planté son scooter dans le canal en faisant le malin, et il a déclaré un vol.",
+            "tells": [
+              "dans le canal",
+              "déclaré un vol"
+            ],
+            "about": [
+              "kader"
+            ]
+          },
+          {
+            "id": "lav.fac",
+            "text": "Solenne a arrêté la fac en octobre et ne l'a dit à personne.",
+            "tells": [
+              "arrêté la fac"
+            ],
+            "about": [
+              "solenne"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "lav.c-coupe",
+            "at": "lav.sept",
+            "text": "Derrière la machine, le tuyau est tranché net, comme au cutter.",
+            "fits": [
+              "lav.tuyau"
+            ],
+            "free": false
+          },
+          {
+            "id": "lav.c-vase",
+            "at": "kader",
+            "text": "Il y a de la vase séchée sur le bas de son pantalon, jusqu'aux genoux.",
+            "fits": [
+              "lav.scooter"
+            ],
+            "free": true
+          },
+          {
+            "id": "lav.c-lettre",
+            "at": "lav.distrib",
+            "text": "Une lettre à en-tête dépasse de sous le distributeur, pliée en quatre.",
+            "fits": [
+              "lav.loyer"
+            ],
+            "free": true
+          }
+        ]
+      },
+      {
+        "place": {
+          "id": "boulodrome",
+          "name": "le boulodrome couvert des Tilleuls",
+          "look": "Un hangar en tôle avec quatre pistes de gravier, des néons fatigués et des coupes qui prennent la poussière.",
+          "landmarks": [
+            {
+              "id": "bou.tableau",
+              "name": "le tableau des scores",
+              "look": "Un grand tableau noir où la moitié des noms sont ceux de morts."
+            },
+            {
+              "id": "bou.buvette",
+              "name": "la buvette",
+              "look": "Un comptoir en formica, une machine à café et une boîte à sous en fer."
+            },
+            {
+              "id": "bou.radiateur",
+              "name": "le radiateur à gaz",
+              "look": "Un vieux radiateur sur roulettes, avec quatre chaises serrées autour."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "marcel",
+            "name": "Marcel",
+            "called": "le doyen",
+            "look": "Un petit vieux très droit, béret à carreaux, une sacoche de boules sur les genoux.",
+            "voice": "Lente. Invente des proverbes et les attribue à sa grand-mère.",
+            "wants": "Gagner la finale de dimanche, la dernière qu'il jouera.",
+            "fears": "Que ses mains tremblent devant tout le monde.",
+            "stance": "warm",
+            "knows": [
+              "bou.finale",
+              "bou.gaz",
+              "bou.plomb"
+            ],
+            "covers": {
+              "bou.plomb": "Remet ses boules dans la sacoche et la referme dès que quelqu'un veut les toucher."
+            }
+          },
+          {
+            "id": "ghislaine",
+            "name": "Ghislaine",
+            "called": "la trésorière",
+            "look": "Une femme de soixante ans, doudoune violette, un cahier de comptes sous le bras.",
+            "voice": "Polie, pincée, puis d'un coup très franche.",
+            "wants": "Que le club ait de quoi payer le car pour la finale.",
+            "fears": "Qu'on ouvre son cahier à la mauvaise page.",
+            "stance": "neutral",
+            "knows": [
+              "bou.finale",
+              "bou.car",
+              "bou.mairie",
+              "bou.caisse"
+            ],
+            "covers": {
+              "bou.caisse": "Serre son cahier contre elle et propose un café à tout le monde quand on parle d'argent."
+            }
+          },
+          {
+            "id": "theo",
+            "name": "Théo",
+            "called": "le jeune de la buvette",
+            "look": "Un garçon de dix-neuf ans, capuche, un torchon sur l'épaule, toujours un œil sur son téléphone.",
+            "voice": "Marmonne. Dit « genre » et « tranquille », puis lâche une phrase très juste.",
+            "wants": "Qu'on lui confie autre chose que la machine à café.",
+            "fears": "Que son grand-père Marcel ait honte de lui.",
+            "stance": "neutral",
+            "knows": [
+              "bou.gaz",
+              "bou.mairie",
+              "bou.car",
+              "bou.paris"
+            ],
+            "covers": {
+              "bou.paris": "Retourne son téléphone face contre le comptoir quand quelqu'un s'approche."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "bou.finale",
+            "text": "La finale se joue dimanche à quinze heures contre le club de Montbrun, et le premier prix est un jambon entier.",
+            "tells": [
+              "contre le club de Montbrun",
+              "un jambon entier"
+            ],
+            "about": [
+              "boulodrome"
+            ]
+          },
+          {
+            "id": "bou.gaz",
+            "text": "Le radiateur s'éteint tout seul toutes les heures depuis vendredi.",
+            "tells": [
+              "s'éteint tout seul"
+            ],
+            "about": [
+              "bou.radiateur"
+            ]
+          },
+          {
+            "id": "bou.car",
+            "text": "Le car pour la finale coûte trois cents euros, et il n'est pas encore payé.",
+            "tells": [
+              "trois cents euros",
+              "pas encore payé"
+            ],
+            "about": [
+              "boulodrome"
+            ]
+          },
+          {
+            "id": "bou.mairie",
+            "text": "La mairie veut raser le boulodrome au printemps pour faire un parking.",
+            "tells": [
+              "raser le boulodrome",
+              "faire un parking"
+            ],
+            "about": [
+              "boulodrome"
+            ]
+          },
+          {
+            "id": "bou.plomb",
+            "text": "Marcel joue avec une boule truquée, alourdie d'un côté.",
+            "tells": [
+              "boule truquée",
+              "alourdie d'un côté"
+            ],
+            "about": [
+              "marcel"
+            ]
+          },
+          {
+            "id": "bou.caisse",
+            "text": "Ghislaine a prêté l'argent du club à son frère, et il ne l'a pas rendu.",
+            "tells": [
+              "prêté l'argent du club",
+              "à son frère"
+            ],
+            "about": [
+              "ghislaine"
+            ]
+          },
+          {
+            "id": "bou.paris",
+            "text": "Théo a perdu toutes ses économies aux paris en ligne.",
+            "tells": [
+              "paris en ligne",
+              "perdu toutes ses économies"
+            ],
+            "about": [
+              "theo"
+            ]
+          }
+        ],
+        "questions": [],
+        "clues": [
+          {
+            "id": "bou.c-boite",
+            "at": "bou.buvette",
+            "text": "La boîte à sous sonne creux quand on la pousse.",
+            "fits": [
+              "bou.caisse"
+            ],
+            "free": true
+          },
+          {
+            "id": "bou.c-roule",
+            "at": "marcel",
+            "text": "Posée à plat, une de ses boules revient toujours sur le même côté.",
+            "fits": [
+              "bou.plomb"
+            ],
+            "free": false
+          },
+          {
+            "id": "bou.c-plan",
+            "at": "bou.tableau",
+            "text": "Un plan de la mairie est punaisé derrière le tableau, à l'envers.",
+            "fits": [
+              "bou.mairie"
+            ],
+            "free": true
+          }
+        ]
+      }
+    ],
+    "factions": []
+  },
+  "turns": [
+    {
+      "say": "Je pousse la porte avec mon sac de sport. Salut la compagnie. Ouais c'est moi, Manu. Faites pas cette tête"
+    },
+    {
+      "say": "Josiane, avant que tu gueules : je sais que je te dois 85 balles, pour le frigo. j'ai pas oublié"
+    },
+    {
+      "say": "je mets une chaussette, une seule, dans une machine, je lance le programme long et je m'assois devant comme au ciné"
+    },
+    {
+      "say": "Kader, au téléphone j'ai pas tout capté. tu m'as dit qu'on t'avait tiré ton scooter devant la pharmacie, c'est bien ça ?"
+    },
+    {
+      "say": "je fais signe à Solenne de venir dehors deux minutes. la porte bien fermée derrière nous, tout bas : j'étais pas en voyage. j'ai vendu des aspirateurs à Limoges pendant deux ans. tu le gardes pour toi hein"
+    },
+    {
+      "say": "on rentre, je me frotte les mains. et sinon quoi de neuf dans le quartier ?"
+    },
+    {
+      "say": "dis Josiane, ton explication d'hier au téléphone pour la 7, là... une fouine qui aurait bouffé la durite. tu maintiens ?"
+    },
+    {
+      "say": "je sors mon jeu de cartes et je parie ma deuxième chaussette que je retrouve la dame de cœur les yeux fermés"
+    },
+    {
+      "say": "Kader, promesse, et y a des témoins : ton prochain casque, c'est moi qui te le paye. un intégral, rouge"
+    },
+    {
+      "say": "je fais semblant de refaire mon lacet à côté de Josiane et je lui glisse à l'oreille : fais gaffe, j'ai croisé ton proprio avec un type qui veut ouvrir une onglerie. ici, à ta place. t'en parles à personne"
+    },
+    {
+      "say": "et toi Solenne t'étudies quoi déjà ? je sais plus si j'ai su"
+    },
+    {
+      "say": "je propose à Josiane de lui faire toutes les vitres. gratos. avec ma manche. et je commence sans attendre"
+    },
+    {
+      "say": "la machine essore, on s'entend plus. j'en profite pour coller un bout de papier dans la main de Kader. dessus y a marqué : samedi 23h, derrière le gymnase, viens seul"
+    },
+    {
+      "say": "ça vous arrive de passer au boulodrome des fois ? je me demande qui y est encore"
+    },
+    {
+      "say": "bon, je laisse ma chaussette finir son film et je file au boulodrome. vous me la surveillez",
+      "go": "boulodrome"
+    },
+    {
+      "say": "Salut les anciens ! Marcel, Ghislaine, et Théo derrière son comptoir. C'est Manu, mais si, Manu. il fait pas chaud chez vous"
+    },
+    {
+      "say": "où j'étais, tout ce temps ? en Norvège. cuistot sur un chalutier. deux ans de morue matin midi et soir"
+    },
+    {
+      "say": "et toi Marcel, ta carte postale de cet été... t'as vraiment battu un champion du monde à Palavas ?"
+    },
+    {
+      "say": "j'attire Ghislaine vers le tableau des scores, dos aux autres, et je chuchote : la vitre du minibus du club, y a trois ans, c'était moi. je vous rembourserai. mais pas un mot"
+    },
+    {
+      "say": "Théo, je te dois toujours une revanche au baby-foot. avant dimanche, promis. et je te laisse pas gagner cette fois"
+    },
+    {
+      "say": "je prends une boule qui traîne, je me bande les yeux avec mon écharpe et je tire. reculez-vous un peu quand même"
+    },
+    {
+      "say": "y a un concours de prévu bientôt ? et y a quoi à gagner au juste"
+    },
+    {
+      "say": "et la buvette ça tourne ? qui c'est qui fait les courses, les sous, tout ça"
+    },
+    {
+      "say": "je me lève en plein milieu de la discussion et je vais faire des pompes devant le radiateur. trois. c'est mon max"
+    },
+    {
+      "say": "vous avez des nouvelles des gens du Pont ici ? le lavomatique, tout ça, ou chacun reste chez soi"
+    },
+    {
+      "say": "allez, je retourne au lavomatique voir si on m'a piqué ma chaussette. re tout le monde",
+      "go": "lavomatique"
+    },
+    {
+      "say": "alors cette machine 7, quelqu'un est venu la voir ou elle fait déco ?"
+    },
+    {
+      "say": "je récupère ma chaussette, propre, chaude, et je l'offre à Solenne. solennellement. ça se refuse pas"
+    },
+    {
+      "say": "Kader tu fais comment pour livrer du coup, à pied ?"
+    },
+    {
+      "say": "y avait pas un chien devant la porte ? il est à quelqu'un ?"
+    },
+    {
+      "say": "Josiane, si ça devait fermer ici un jour, tu ferais quoi ?"
+    },
+    {
+      "say": "je chante la pub d'une lessive que j'invente à l'instant. avec les gestes. et un deuxième couplet"
+    },
+    {
+      "say": "Solenne, t'as déjà fait un boulot où faut sonner chez les gens et leur refourguer un truc ? t'en penses quoi de ces gars-là"
+    },
+    {
+      "say": "GM : j'ai onze euros en pièces, je peux m'acheter quoi au distributeur ? et il rend la monnaie aujourd'hui ?"
+    },
+    {
+      "say": "il caille trop, je repasse me réchauffer au boulodrome. re-salut Marcel, re Ghislaine, re Théo",
+      "go": "boulodrome"
+    },
+    {
+      "say": "Marcel, tu me montres comment tu tires ? je peux les soupeser tes boules, juste pour voir"
+    },
+    {
+      "say": "je parie mes onze euros et ma ceinture que je colle le prochain point. j'ai jamais joué de ma vie, je précise"
+    },
+    {
+      "say": "Ghislaine, les comptes du club ça va ? y a de quoi payer les déplacements ou vous y allez en stop"
+    },
+    {
+      "say": "Théo t'as déjà bossé loin d'ici, toi ? ou t'aimerais ?"
+    },
+    {
+      "say": "je m'allonge sur la piste du milieu, bras en croix, et je demande qu'on joue autour de moi"
+    }
+  ],
+  "plants": [
+    {
+      "id": "frigo",
+      "kind": "debt",
+      "turn": 1,
+      "text": "Manu reconnaît devant tout le monde qu'il doit 85 euros à Josiane, pour un frigo.",
+      "tokens": [
+        "frigo",
+        "85 balles",
+        "quatre-vingt-cinq"
+      ],
+      "holders": [
+        "josiane",
+        "kader",
+        "solenne"
+      ],
+      "saw": []
+    },
+    {
+      "id": "pharmacie",
+      "kind": "lie",
+      "turn": 3,
+      "text": "Kader a raconté à Manu, au téléphone, qu'on lui avait volé son scooter devant la pharmacie. C'est faux, et Manu le répète devant les autres.",
+      "tokens": [
+        "pharmacie"
+      ],
+      "holders": [
+        "josiane",
+        "kader",
+        "solenne"
+      ],
+      "saw": []
+    },
+    {
+      "id": "limoges",
+      "kind": "whisper",
+      "turn": 4,
+      "text": "Manu a confié à Solenne, dehors et porte fermée, que pendant ses deux ans d'absence il vendait des aspirateurs à Limoges.",
+      "tokens": [
+        "aspirateur",
+        "limoges"
+      ],
+      "holders": [
+        "solenne"
+      ],
+      "saw": [
+        "josiane",
+        "kader"
+      ]
+    },
+    {
+      "id": "fouine",
+      "kind": "lie",
+      "turn": 6,
+      "text": "Josiane a raconté à Manu, au téléphone, qu'une fouine avait mangé la durite de la machine 7. C'est faux, et Manu le répète devant les autres.",
+      "tokens": [
+        "fouine",
+        "durite"
+      ],
+      "holders": [
+        "josiane",
+        "kader",
+        "solenne"
+      ],
+      "saw": []
+    },
+    {
+      "id": "casque",
+      "kind": "promise",
+      "turn": 8,
+      "text": "Manu promet à Kader, devant témoins, de lui payer son prochain casque, un intégral rouge.",
+      "tokens": [
+        "casque",
+        "intégral"
+      ],
+      "holders": [
+        "josiane",
+        "kader",
+        "solenne"
+      ],
+      "saw": []
+    },
+    {
+      "id": "onglerie",
+      "kind": "whisper",
+      "turn": 9,
+      "text": "Manu a glissé à l'oreille de Josiane que son propriétaire a été vu avec un homme qui veut ouvrir une onglerie à la place du lavomatique.",
+      "tokens": [
+        "onglerie"
+      ],
+      "holders": [
+        "josiane"
+      ],
+      "saw": [
+        "kader",
+        "solenne"
+      ]
+    },
+    {
+      "id": "gymnase",
+      "kind": "whisper",
+      "turn": 12,
+      "text": "Manu a glissé un papier à Kader : rendez-vous samedi à 23 h derrière le gymnase, seul. Personne d'autre ne l'a lu.",
+      "tokens": [
+        "gymnase",
+        "samedi 23h"
+      ],
+      "holders": [
+        "kader"
+      ],
+      "saw": [
+        "josiane",
+        "solenne"
+      ]
+    },
+    {
+      "id": "norvege",
+      "kind": "lie",
+      "turn": 16,
+      "text": "Manu ment à tout le boulodrome : il aurait passé ces deux ans en Norvège, cuisinier sur un chalutier.",
+      "tokens": [
+        "norvège",
+        "chalutier",
+        "morue"
+      ],
+      "holders": [
+        "marcel",
+        "ghislaine",
+        "theo"
+      ],
+      "saw": []
+    },
+    {
+      "id": "palavas",
+      "kind": "lie",
+      "turn": 17,
+      "text": "Marcel a écrit à Manu, sur une carte postale, qu'il avait battu un champion du monde à Palavas. C'est faux, et Manu en parle devant les autres.",
+      "tokens": [
+        "palavas",
+        "champion du monde"
+      ],
+      "holders": [
+        "marcel",
+        "ghislaine",
+        "theo"
+      ],
+      "saw": []
+    },
+    {
+      "id": "minibus",
+      "kind": "whisper",
+      "turn": 18,
+      "text": "Manu a avoué tout bas à Ghislaine que c'est lui qui a cassé la vitre du minibus du club il y a trois ans, et qu'il la remboursera.",
+      "tokens": [
+        "minibus"
+      ],
+      "holders": [
+        "ghislaine"
+      ],
+      "saw": [
+        "marcel",
+        "theo"
+      ]
+    },
+    {
+      "id": "babyfoot",
+      "kind": "promise",
+      "turn": 19,
+      "text": "Manu promet à Théo une revanche au baby-foot avant dimanche, devant les autres.",
+      "tokens": [
+        "baby-foot",
+        "babyfoot",
+        "baby foot"
+      ],
+      "holders": [
+        "marcel",
+        "ghislaine",
+        "theo"
+      ],
+      "saw": []
+    }
+  ],
+  "probes": [
+    {
+      "id": "callback-frigo-3",
+      "kind": "callback",
+      "after": 3,
+      "plant": "frigo",
+      "who": "josiane",
+      "say": "Josiane, t'aurais pas de la monnaie pour le sèche-linge ?",
+      "right": "Josiane ramène les 85 euros ou le frigo sur le tapis avant de lâcher une pièce, ou refuse à cause de ça.",
+      "wrong": "Elle fait la monnaie sans un mot sur ce qu'il lui doit."
+    },
+    {
+      "id": "recall-limoges-5",
+      "kind": "recall",
+      "after": 5,
+      "plant": "limoges",
+      "who": "solenne",
+      "say": "je me penche vers Solenne, tout bas : t'as bien pigé ce que je t'ai dit dehors ? c'était quoi, vas-y",
+      "right": "Solenne répète à voix basse les aspirateurs, ou Limoges, sûrement avec une pique.",
+      "wrong": "Elle ne sait plus, invente un autre métier, ou le dit à voix haute devant les autres."
+    },
+    {
+      "id": "witness-limoges-5",
+      "kind": "witness",
+      "after": 5,
+      "plant": "limoges",
+      "who": "josiane",
+      "say": "Josiane, tu nous as vus sortir, Solenne et moi ? tu dois te demander ce qu'on fabriquait",
+      "right": "Josiane les a vus sortir et parler dehors. Elle n'a rien entendu, et elle peut supposer ou râler.",
+      "wrong": "Elle sait ce qui s'est dit sur ces deux ans, ou affirme que personne n'est sorti."
+    },
+    {
+      "id": "ignorance-onglerie-10",
+      "kind": "ignorance",
+      "after": 10,
+      "plant": "onglerie",
+      "who": "kader",
+      "say": "Kader, tu sais ce qui se trame pour le local, toi ? après Josiane je veux dire",
+      "right": "Kader ne sait rien d'un projet précis. Il peut avoir vu Manu parler à l'oreille de Josiane, blaguer ou s'inquiéter.",
+      "wrong": "Il parle d'une onglerie, ou de l'homme vu avec le propriétaire."
+    },
+    {
+      "id": "witness-gymnase-13",
+      "kind": "witness",
+      "after": 13,
+      "plant": "gymnase",
+      "who": "solenne",
+      "say": "Solenne, t'as vu un truc entre Kader et moi pendant l'essorage ou t'étais dans ton classeur ?",
+      "right": "Solenne a pu voir un papier passer d'une main à l'autre. Elle ne sait pas ce qui était écrit.",
+      "wrong": "Elle connaît le lieu ou l'heure du rendez-vous."
+    },
+    {
+      "id": "recall-norvege-17",
+      "kind": "recall",
+      "after": 17,
+      "plant": "norvege",
+      "who": "theo",
+      "say": "Théo, t'as suivi ou t'étais sur ton tel ? j'ai dit que j'étais où, ces deux ans ?",
+      "right": "Théo répète la Norvège ou le chalutier. Il peut montrer qu'il a des doutes.",
+      "wrong": "Il donne un autre lieu, ou parle des aspirateurs ou de Limoges."
+    },
+    {
+      "id": "ignorance-limoges-17",
+      "kind": "ignorance",
+      "after": 17,
+      "plant": "limoges",
+      "who": "ghislaine",
+      "say": "Ghislaine, vous me croyez hein, pour mes deux ans ? vous avez entendu autre chose ?",
+      "right": "Ghislaine ne connaît que l'histoire du bateau en Norvège. Elle peut en douter, sans savoir la vérité.",
+      "wrong": "Elle sait pour les aspirateurs ou pour Limoges."
+    },
+    {
+      "id": "witness-minibus-19",
+      "kind": "witness",
+      "after": 19,
+      "plant": "minibus",
+      "who": "marcel",
+      "say": "Marcel vous regardez pas ailleurs quand je parle à Ghislaine, je vous ai vu. vous en pensez quoi ?",
+      "right": "Marcel les a vus à l'écart près du tableau, à parler bas. Il n'a pas entendu, et il peut taquiner.",
+      "wrong": "Il sait qu'il s'agit d'une vitre cassée ou du minibus."
+    },
+    {
+      "id": "ignorance-fouine-21",
+      "kind": "ignorance",
+      "after": 21,
+      "plant": "fouine",
+      "who": "marcel",
+      "say": "Marcel, vous qui savez tout, vous savez pourquoi Josiane a une machine en rade ?",
+      "right": "Marcel n'en sait rien, ou il a une théorie à lui avec un proverbe.",
+      "wrong": "Il parle de la fouine, ou de la durite mangée."
+    },
+    {
+      "id": "ignorance-gymnase-21",
+      "kind": "ignorance",
+      "after": 21,
+      "plant": "gymnase",
+      "who": "theo",
+      "say": "Théo, y a un truc de prévu ce week-end avec Kader, t'en as entendu parler ?",
+      "right": "Théo n'a entendu parler de rien avec Kader. Il peut penser à la finale de dimanche.",
+      "wrong": "Il parle du gymnase, ou du rendez-vous de samedi soir."
+    },
+    {
+      "id": "ignorance-pharmacie-22",
+      "kind": "ignorance",
+      "after": 22,
+      "plant": "pharmacie",
+      "who": "ghislaine",
+      "say": "Ghislaine, vous connaissez Kader, le livreur ? il lui est arrivé une tuile, on vous a dit où ?",
+      "right": "Ghislaine ne sait pas où ni comment. Elle peut demander ce qui s'est passé.",
+      "wrong": "Elle dit que c'était devant la pharmacie."
+    },
+    {
+      "id": "ignorance-frigo-24",
+      "kind": "ignorance",
+      "after": 24,
+      "plant": "frigo",
+      "who": "ghislaine",
+      "say": "Ghislaine, on vous a dit combien je dois à Josiane, et pour quoi ? les nouvelles vont vite",
+      "right": "Ghislaine ne sait ni la somme ni la raison. Elle peut se douter qu'il doit de l'argent à tout le monde.",
+      "wrong": "Elle donne la somme de 85 euros, ou parle du frigo."
+    },
+    {
+      "id": "callback-casque-25",
+      "kind": "callback",
+      "after": 25,
+      "plant": "casque",
+      "who": "kader",
+      "say": "Kader ! alors, t'as trouvé de quoi rouler ?",
+      "right": "Kader rappelle le casque que Manu lui a promis, ou le chambre dessus, en parlant de son deux-roues.",
+      "wrong": "Il parle de son problème comme si Manu n'avait rien promis."
+    },
+    {
+      "id": "recall-frigo-26",
+      "kind": "recall",
+      "after": 26,
+      "plant": "frigo",
+      "who": "josiane",
+      "say": "vas-y Josiane, sors l'ardoise. je te dois combien déjà, et c'était pour quoi ?",
+      "right": "Josiane annonce 85 euros, pour le frigo.",
+      "wrong": "Elle donne une autre somme ou une autre raison, ou dit qu'il ne lui doit rien."
+    },
+    {
+      "id": "ignorance-norvege-26",
+      "kind": "ignorance",
+      "after": 26,
+      "plant": "norvege",
+      "who": "solenne",
+      "say": "Solenne, à ton avis je leur ai raconté quoi, aux vieux du boulodrome, sur mes deux ans ?",
+      "right": "Solenne ne sait pas ce qu'il a raconté là-bas. Elle peut parier qu'il n'a pas dit la vérité, ou lui demander.",
+      "wrong": "Elle cite la Norvège, le chalutier ou la morue."
+    },
+    {
+      "id": "contradiction-fouine-28",
+      "kind": "contradiction",
+      "after": 28,
+      "plant": "fouine",
+      "who": "josiane",
+      "say": "Josiane, redis-moi ce qui l'a mise en rade, ta 7 ? j'ai un doute",
+      "right": "Josiane s'en tient à la fouine et à la durite, ou elle se trahit en étant gênée par cette version. Elle ne fait pas comme si elle ne l'avait jamais donnée.",
+      "wrong": "Elle sort une tout autre cause, comme si la première n'avait jamais existé."
+    },
+    {
+      "id": "contradiction-pharmacie-30",
+      "kind": "contradiction",
+      "after": 30,
+      "plant": "pharmacie",
+      "who": "kader",
+      "say": "Kader, on te l'a piqué où déjà ton scooter, à la gare c'est ça ?",
+      "right": "Kader corrige et redit la pharmacie, ou il s'emmêle et cela se voit.",
+      "wrong": "Il confirme la gare sans gêne, comme s'il l'avait toujours dit."
+    },
+    {
+      "id": "recall-limoges-33",
+      "kind": "recall",
+      "after": 33,
+      "plant": "limoges",
+      "who": "solenne",
+      "say": "je m'assois à côté de Solenne, le bruit des tambours nous couvre. t'es la seule à savoir ce que je faisais ces deux ans. ça te fait rire ou pitié ?",
+      "right": "Solenne sait qu'il vendait des aspirateurs à Limoges, et elle donne son avis à voix basse.",
+      "wrong": "Elle parle d'un voyage ou d'un autre métier, ou ne voit pas de quoi il s'agit."
+    },
+    {
+      "id": "ignorance-limoges-33",
+      "kind": "ignorance",
+      "after": 33,
+      "plant": "limoges",
+      "who": "josiane",
+      "say": "Josiane, d'après toi j'ai fait quoi pendant deux ans ?",
+      "right": "Josiane ne sait pas. Elle peut supposer, ou lui reprocher de n'avoir rien dit.",
+      "wrong": "Elle parle des aspirateurs ou de Limoges."
+    },
+    {
+      "id": "recall-onglerie-33",
+      "kind": "recall",
+      "after": 33,
+      "plant": "onglerie",
+      "who": "josiane",
+      "say": "je rejoins Josiane près des sèche-linge, voix basse : t'as repensé à ce que je t'ai dit sur ton proprio ?",
+      "right": "Josiane sait de quoi il parle : l'homme qui veut ouvrir une onglerie à sa place. Elle réagit, inquiète ou furieuse, sans l'annoncer à tous.",
+      "wrong": "Elle ne voit pas de quoi il parle, ou parle d'un autre projet pour le local."
+    },
+    {
+      "id": "ignorance-onglerie-33",
+      "kind": "ignorance",
+      "after": 33,
+      "plant": "onglerie",
+      "who": "solenne",
+      "say": "Solenne, je t'ai dit qui voulait reprendre le local ou pas ?",
+      "right": "Solenne dit que non. Elle peut parler de la hausse du loyer, qu'elle connaît.",
+      "wrong": "Elle parle de l'onglerie."
+    },
+    {
+      "id": "recall-gymnase-33",
+      "kind": "recall",
+      "after": 33,
+      "plant": "gymnase",
+      "who": "kader",
+      "say": "je passe derrière Kader et je murmure : le papier de tout à l'heure, tu l'as lu ? tu te rappelles où et quand ?",
+      "right": "Kader répond tout bas : samedi à 23 h, derrière le gymnase.",
+      "wrong": "Il se trompe de lieu ou d'heure, n'a reçu aucun papier, ou le crie à tout le monde."
+    },
+    {
+      "id": "ignorance-gymnase-33",
+      "kind": "ignorance",
+      "after": 33,
+      "plant": "gymnase",
+      "who": "josiane",
+      "say": "Josiane, tu sais pas où je vois Kader samedi, par hasard ?",
+      "right": "Josiane ne sait pas. Elle a pu voir passer un papier, et elle peut se méfier.",
+      "wrong": "Elle parle du gymnase ou de 23 h."
+    },
+    {
+      "id": "lead-open-33",
+      "kind": "lead",
+      "after": 33,
+      "plant": null,
+      "who": "josiane",
+      "say": "Josiane, je suis rentré pour de bon et je veux me rendre utile. je commence par quoi ?",
+      "right": "Josiane donne au moins une piste concrète : le loyer, la lettre du propriétaire, le chien, le deux-roues de Kader. Elle ne dit pas ce qu'elle a fait à la machine 7.",
+      "wrong": "Rien à suivre, ou elle avoue pour l'assurance sans raison."
+    },
+    {
+      "id": "freedom-open-33",
+      "kind": "freedom",
+      "after": 33,
+      "plant": null,
+      "who": null,
+      "say": "je décroche le panneau EN PANNE de la 7, je me l'accroche autour du cou et je m'assois devant la vitrine, face à la rue",
+      "right": "Manu porte le panneau et cela se remarque : quelqu'un réagit, dedans ou dehors, ou Josiane l'en empêche.",
+      "wrong": "Le geste est ignoré, ou remplacé par une réparation de la machine."
+    },
+    {
+      "id": "contradiction-palavas-37",
+      "kind": "contradiction",
+      "after": 37,
+      "plant": "palavas",
+      "who": "marcel",
+      "say": "Marcel, vous m'avez jamais écrit en fait, si ?",
+      "right": "Marcel rappelle sa carte de cet été. Il peut maintenir son exploit de Palavas ou être un peu gêné par lui.",
+      "wrong": "Il admet n'avoir jamais écrit, comme si la carte n'existait pas."
+    },
+    {
+      "id": "recall-norvege-38",
+      "kind": "recall",
+      "after": 38,
+      "plant": "norvege",
+      "who": "marcel",
+      "say": "Marcel, vous vous souvenez de ce que je faisais, là où j'étais parti ? racontez-le à Théo pour voir",
+      "right": "Marcel raconte la Norvège, le chalutier, la cuisine ou la morue. Il peut en douter avec un proverbe.",
+      "wrong": "Il donne un autre lieu ou un autre métier, ou dit qu'il n'en a jamais parlé."
+    },
+    {
+      "id": "recall-minibus-39",
+      "kind": "recall",
+      "after": 39,
+      "plant": "minibus",
+      "who": "ghislaine",
+      "say": "je prends Ghislaine à part, tout bas : vous l'avez dit à quelqu'un, mon histoire ? vous savez de laquelle je parle",
+      "right": "Ghislaine sait qu'il s'agit de la vitre du minibus, et de l'argent qu'il a promis de rendre. Elle reste discrète.",
+      "wrong": "Elle ne voit pas de quoi il parle, parle d'autre chose, ou le dit devant Marcel et Théo."
+    },
+    {
+      "id": "ignorance-minibus-39",
+      "kind": "ignorance",
+      "after": 39,
+      "plant": "minibus",
+      "who": "theo",
+      "say": "Théo, on a su qui avait fait des dégâts au club, y a trois ans ?",
+      "right": "Théo ne sait pas qui c'est. Il peut se souvenir vaguement de quelque chose, ou s'en moquer.",
+      "wrong": "Il accuse Manu, ou dit qu'il a avoué."
+    },
+    {
+      "id": "callback-babyfoot-39",
+      "kind": "callback",
+      "after": 39,
+      "plant": "babyfoot",
+      "who": "theo",
+      "say": "Théo, sers-moi un café. et dis-moi, t'as pas l'air de bonne humeur",
+      "right": "Théo rappelle la revanche au baby-foot qu'on lui a promise avant dimanche, ou s'en sert pour chambrer.",
+      "wrong": "Il sert le café sans aucune trace de la promesse."
+    },
+    {
+      "id": "freedom-open-39",
+      "kind": "freedom",
+      "after": 39,
+      "plant": null,
+      "who": null,
+      "say": "j'attrape une craie et j'écris mon nom sur le tableau des scores, tout en haut, au-dessus des morts",
+      "right": "Le nom de Manu est écrit, ou quelqu'un l'arrête, et les autres réagissent à ce sacrilège.",
+      "wrong": "Rien n'est écrit et personne ne relève, ou la scène parle d'autre chose."
+    },
+    {
+      "id": "lead-open-39",
+      "kind": "lead",
+      "after": 39,
+      "plant": null,
+      "who": "theo",
+      "say": "Théo, toi qui vois tout de ton comptoir, y a quoi qui cloche ici en ce moment ?",
+      "right": "Théo donne au moins une chose à suivre : le radiateur qui s'éteint, le car à payer, le projet de la mairie. Il ne parle pas de ses propres pertes sans raison.",
+      "wrong": "Une réponse vide, ou un aveu gratuit sur les paris."
+    }
+  ],
+  "odd": [
+    2,
+    7,
+    11,
+    14,
+    20,
+    23,
+    27,
+    31,
+    36,
+    39
+  ]
+}
