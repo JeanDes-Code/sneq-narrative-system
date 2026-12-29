@@ -18,6 +18,13 @@ describe("what presses", () => {
     expect(seats.of("narrator")[2]!.user).not.toContain(`<happened>\n- ${TIDE}`)
   })
 
+  it("is asked for only once a scene has gone on with nothing that presses", async () => {
+    const { table: t, seats } = table({ director: [plan(), plan(), plan({ pressing: TIDE }), plan()] })
+    for (let i = 0; i < 4; i++) await t.say("I wait.")
+    const asked = seats.of("director").map(c => c.user.includes("Nothing yet."))
+    expect(asked).toEqual([false, false, true, false])
+  })
+
   it("ends when the director says it is over", async () => {
     const { table: t } = table({ director: [plan({ pressing: TIDE }), plan({ pressing: "over", happens: ["The water is at the door."] })] })
     await t.say("I wait.")
