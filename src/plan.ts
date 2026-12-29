@@ -59,7 +59,7 @@ function heldBack(w: World, who: Id, fact: Id, trustOpens: boolean): string | nu
   return `${who} keeps "${fact}" back and is ${p.stance} to the hero: it takes a check on ${who} that wins it`
 }
 
-const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length + p.items.gained.length + p.items.lost.length + p.shared.length === 0
+const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length + p.items.gained.length + p.items.lost.length + p.shared.length === 0 && p.pressing === null
   && p.check === null && p.handoff === null && p.travel === null
 
 /** Takes out of a plan what cannot be, and says why. The rest of the plan stands. `most`: how many may speak. */
@@ -81,7 +81,7 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
     if (!isEmpty(read)) problems.push("a question to you changes nothing: leave the rest of the plan empty")
     return {
       problems, plan: {
-        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], shared: [], dropsCheck: false,
+        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], shared: [], pressing: null, dropsCheck: false,
         check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
       },
     }
@@ -169,7 +169,9 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
   return {
     problems,
     plan: {
-      ...read, answer: null, seenBy, realises, clues, speakers, shared, handoff, check, travel,
+      ...read, answer: null, seenBy, realises, clues, speakers, shared,
+      // Where somebody goes to, nothing is in sight yet.
+      pressing: travel === null ? line(read.pressing ?? "", "pressing") || null : null, handoff, check, travel,
       happens: clean(read.happens.slice(0, 3), "happens"),
       moves: read.moves.filter(m => about(m.who) && (m.to === null || w.places[m.to] !== undefined || no(`there is no place "${m.to}"`))),
       harmed: read.harmed.filter(h => about(h.who)),

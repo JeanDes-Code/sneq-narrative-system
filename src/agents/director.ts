@@ -18,6 +18,7 @@ export const Plan = z.object({
   apart: z.string().nullable(),
   realises: z.array(z.string()),
   happens: z.array(z.string()),
+  pressing: z.string().nullable(),
   shared: z.array(z.object({ who: z.string(), what: z.string() })),
   clues: z.array(z.string()),
   speakers: z.array(z.object({ who: z.string(), does: z.enum(INTENTS), gives: z.array(z.string()) })),
@@ -38,7 +39,7 @@ export const Plan = z.object({
  * `happens` stays required: a director that may leave it out stops writing what changes.
  */
 const EMPTY = {
-  heard: "story", answer: null, seenBy: null, apart: null, realises: [], shared: [], clues: [], dropsCheck: false, check: null, handoff: null,
+  heard: "story", answer: null, seenBy: null, apart: null, realises: [], shared: [], pressing: null, clues: [], dropsCheck: false, check: null, handoff: null,
   travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
 } satisfies Omit<z.infer<typeof Plan>, "seen" | "happens" | "speakers">
 const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
@@ -65,7 +66,7 @@ THE PLAYER
 
 WHAT HAPPENS
 - "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is and nothing else moved. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
-- What was running down, coming closer or being counted goes on by itself when time passes: say its new state in "happens". Not every turn, and never back to where it was.
+- "pressing": what runs down, comes closer, falls due or is counted goes on by itself when time passes: one short sentence on its new state, in sight of the hero. <pressing> is where it stood: move on from there, never back. Leave it out when it has not moved. "over" once it was dealt with or came to pass, and "happens" says what came of it. A story has at least one: when nothing presses in a scene that has gone on, start one from what is there, a wish, a fear, a date, a power's scheme, a thing that wears out; no new person or secret. It bears on what the player already does and never takes the scene from them; a tender or quiet moment may leave it alone. It decides no open question.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
 - "items": what the hero takes, gets, gives away, spends or loses by this act itself, not by a result still to come. "lost" uses the words of "Carries".
@@ -152,6 +153,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
+    ...block("pressing", place.pressing === undefined ? [] : [place.pressing]),
     ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
     ...block("so-far", soFar.map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),

@@ -31,7 +31,11 @@ export interface Question { id: Id; asks: string; options: { fact: Id; insiders:
 export interface Clue { id: Id; at: Id; text: string; fits: Id[]; free: boolean; found: boolean }
 
 export interface Landmark { id: Id; name: string; look: string }
-export interface Place { id: Id; name: string; look: string; landmarks: Landmark[]; visited: boolean }
+export interface Place {
+  id: Id; name: string; look: string; landmarks: Landmark[]; visited: boolean
+  /** Where what will not wait stands here, as the director last said it. */
+  pressing?: string
+}
 
 export type PersonState = "well" | "hurt" | "dead" | "gone"
 export interface Person {
@@ -156,6 +160,7 @@ export type Event =
   | { k: "scheme"; faction: Id; advanced: boolean }
   | { k: "rumour"; rumour: Rumour }
   | { k: "claim"; by: Id; text: string }
+  | { k: "press"; place: Id; text: string | null }
   | { k: "pending"; pending: Pending | null }
   | { k: "failed"; on: Id; skill: string | null; learned: number }
   | { k: "place"; seed: PlaceSeed }
@@ -287,6 +292,10 @@ export function applyTo(w: World, e: Event): void {
       return
     }
     case "rumour": w.rumours.push(e.rumour); return
+    case "press":
+      if (e.text === null) delete w.places[e.place]!.pressing
+      else w.places[e.place]!.pressing = e.text
+      return
     case "claim": w.claims.push({ turn: w.turn, by: e.by, text: e.text }); return
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return

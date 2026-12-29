@@ -57,6 +57,9 @@ function plainStops(hidden: readonly Fact[], lines: readonly string[], player: s
   return lines.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
 }
 
+/** The director's word for what presses no more. */
+const PRESSED = "over"
+
 export class TableError extends Error { override name = "TableError" }
 
 const UNSAID = (language: string) => (/^fr/i.test(language) ? "Cela, il faudra le découvrir en jouant." : "That is something to find out in play.")
@@ -279,7 +282,10 @@ export class Table {
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
     const most = this.#cast ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
     const raw = await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...(this.#rules.host?.problems?.(withIds(w, p), w) ?? [])], most), this.#ask)
-    const { plan } = vet(w, raw, this.#rules, most)
+    const { plan: vetted } = vet(w, raw, this.#rules, most)
+    // What presses has moved: it is one more thing that happens.
+    const moved = vetted.pressing !== null && vetted.pressing !== PRESSED && vetted.pressing !== w.places[w.here]!.pressing ? vetted.pressing : null
+    const plan = moved === null || vetted.happens.includes(moved) ? vetted : { ...vetted, happens: [...vetted.happens, moved] }
     const hostLines = plan.host === undefined ? [] : (this.#rules.host?.lines?.(plan.host) ?? [])
     // The event for the host waits for the warden, to carry what was stopped.
     const tellHost = (bad: readonly string[]): void => {
@@ -353,6 +359,8 @@ export class Table {
       const items = { gained: plan.items.gained.filter(i => kept(i) !== ""), lost: plan.items.lost }
       if (items.gained.length + items.lost.length > 0) to.put({ k: "items", ...items })
       if (plan.hours > 0) to.put({ k: "time", hours: plan.hours })
+      if (plan.pressing === PRESSED) to.put({ k: "press", place: w.here, text: null })
+      else if (moved !== null && !bad.includes(moved)) to.put({ k: "press", place: w.here, text: moved })
       let pending: Pending | null = null
       if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
       else if (check !== null) {
