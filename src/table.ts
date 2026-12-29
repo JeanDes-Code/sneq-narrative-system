@@ -315,7 +315,12 @@ export class Table {
     const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
     const fallback = by.length === 0 ? null : wentApart(w, near, by)
     // What is there to see and hear of the act, and whose names it says.
-    const act = (to: Draft, seen: string | null): void => {
+    const act = (to: Draft, seen: string | null, bad: readonly string[]): void => {
+      // Before the act: they had it already.
+      for (const { who, what } of plan.shared) {
+        if (bad.includes(what) || w.entries.some(e => e.before && e.text === what && e.heard.includes(who))) continue
+        to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, what, [who]), before: true } })
+      }
       to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near) })
       if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
       for (const p of present(w)) if (saysName(w, text, p.id)) to.put({ k: "name", mind: HERO, of: p.id })
@@ -330,7 +335,7 @@ export class Table {
     const then = line(plan.travel?.then ?? null)
     // Lines that may say the player's words back.
     const echoes = [...(told === null || told === text ? [] : [told]), ...(then === null ? [] : [then])]
-    const free = [...plan.happens, ...(safe === null ? [] : [safe]), ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
+    const free = [...plan.happens, ...plan.shared.map(s => s.what), ...(safe === null ? [] : [safe]), ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
@@ -368,7 +373,7 @@ export class Table {
     const early = new Draft(structuredClone(w))
     const seenFirst = told === null || sure.includes(told) ? null : told
     const happensFirst = plan.happens.filter(h => !sure.includes(h))
-    act(early, seenFirst)
+    act(early, seenFirst, sure)
     const hushed = by.length === 0 ? [] : [HUSHED]
     // With a cast seat, the scene of those who hear is one call. `from`: a world that has had the act.
     const together = this.#together(cues, near)
@@ -403,16 +408,18 @@ export class Table {
     // A narrator that was given a stopped line starts over on the clean ones. The first call is paid for and never shown.
     if (bet !== null && bad.length > 0) {
       const clean = new Draft(structuredClone(w))
-      act(clean, seen)
+      act(clean, seen, bad)
       const job = besideJob(clean.world, sceneOf(settle(clean, bad)), cues)
       if (job.user !== bet.job.user) bet = this.#call(clean.world, job)
     }
-    act(d, seen)
+    act(d, seen, bad)
     tellHost(bad)
     let acted: Acted
     // The same bet for the scene: asked again when something that it was given is stopped.
     const again = bad.length > 0 ? scriptFor(d.world, bad, seen) : script
-    if (happens.length < happensFirst.length || seen !== seenFirst || again?.job.user !== script?.job.user) acted = await this.#speakers(d, again, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside).finally(() => bet?.answer)
+    // Something shared that only the warden stops was in the prompt of its person.
+    const unshared = plan.shared.some(s => bad.includes(s.what) && !sure.includes(s.what))
+    if (unshared || happens.length < happensFirst.length || seen !== seenFirst || again?.job.user !== script?.job.user) acted = await this.#speakers(d, again, cues, [seen ?? UNCLEAR, ...hushed, ...signs, ...happens], near, outside).finally(() => bet?.answer)
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
     // The line is kept when the answers are in: one of them may be what it says.
@@ -701,7 +708,7 @@ export class Table {
     // Who was there for all of it: a whisper or an unseen act stays with those who got it. On a journey, somebody who came
     // along had to get both ends, and somebody met on arrival only gets what is about
     // something there, and nothing else but the hero.
-    const turn = w.entries.filter(e => e.turn === w.turn && !e.apart)
+    const turn = w.entries.filter(e => e.turn === w.turn && !e.apart && !e.before)
     const here = turn.filter(e => e.place === w.here)
     const travelled = here.length < turn.length
     const there = new Set([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).filter(p => !p.follows).map(p => p.id)])

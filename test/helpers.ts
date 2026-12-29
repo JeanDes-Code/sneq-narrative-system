@@ -8,7 +8,7 @@ import type { Seed } from "../src/world.js"
 export const quay = (): Seed => JSON.parse(readFileSync(new URL("../worlds/lantern-quay.json", import.meta.url), "utf8")) as Seed
 
 export const plan = (p: Partial<Plan> = {}): Plan => ({
-  heard: "story", answer: null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
+  heard: "story", answer: null, seen: "", seenBy: null, apart: null, realises: [], happens: [], shared: [], clues: [], speakers: [], dropsCheck: false,
   check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0, ...p,
 })
 export const line = (l: Partial<Line> = {}): Line => ({ says: "Hm.", does: null, lying: false, tells: [], stance: null, ...l })

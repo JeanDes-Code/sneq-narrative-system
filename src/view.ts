@@ -335,6 +335,7 @@ export function memoryLine(w: World, mind: Id, e: Entry): string {
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
   // What was seen from too far to hear is told to whoever saw it as their own. A faction only has it from them.
   if (e.apart && w.factions[mind] === undefined) return `${when}You saw this yourself, from out of earshot: ${inTheirWords(w, mind, e.text)}`
+  if (e.before) return `${when}Between you and the stranger, from before: ${inTheirWords(w, mind, e.text)}`
   // An act is written with "the stranger" in it.
   if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.apart ? inTheirWords(w, mind, e.text) : e.text}`
   const who = called(w, mind, e.by)
@@ -347,6 +348,7 @@ export function sharedLine(w: World, minds: readonly Id[], e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
   if (e.apart) return `${when}Seen from out of earshot: ${theirs(e.text)}`
+  if (e.before) return `${when}Between them and the stranger, from before: ${theirs(e.text)}`
   if (e.kind !== "said" || e.by === null) return `${confided(w, e)}${when}${e.text}`
   const real = e.by === HERO ? w.hero.name : w.people[e.by]?.name
   const names = minds.filter(mind => mind !== e.by).map(mind => called(w, mind, e.by!))
@@ -356,6 +358,7 @@ export function sharedLine(w: World, minds: readonly Id[], e: Entry): string {
 
 /** The same line for the director, who knows everybody by id and every lie for what it is. */
 export function memoryLineFor(w: World, e: Entry): string {
+  if (e.before) return `From before, between ${w.hero.name} and ${e.heard.filter(h => h !== HERO).join(", ")}: ${e.text}`
   if (e.kind === "did") return `${confided(w, e)}${w.hero.name}: ${e.text}`
   return `${confided(w, e)}${e.kind === "seen" || e.by === null ? e.text : `${e.by === HERO ? w.hero.name : e.by}: "${e.text}"${e.lie ? " (a lie)" : ""}`}`
 }

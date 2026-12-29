@@ -64,7 +64,7 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[], shown = 
     ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${confidedFact(w, p.id, f)}${theirs(f.text)}`)),
     ...list("heard-around", view.rumours),
     ...list("keeps-back", view.covers),
-    ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn) })),
+    ...block("remembers", memories(w, p.id, { ...view, memories: view.memories.filter(e => e.turn < w.turn || e.before) })),
     ...list("hand-over", handed.map(f => `${f.id}: ${f.text}`)),
     ...block("now", now.map(theirs)),
     WAYS[cue.does],

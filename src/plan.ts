@@ -3,7 +3,8 @@
 import { MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { plainLeaks, hiddenFacts } from "./agents/warden.js"
 import type { Rules } from "./rules.js"
-import { HERO, clueLives, knows, present, questionOf, truth, type Clue, type Id, type World } from "./world.js"
+import { factsOf, keptBack } from "./view.js"
+import { HERO, clueLives, holds, knows, present, questionOf, truth, type Clue, type Id, type World } from "./world.js"
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -22,6 +23,7 @@ export function withIds(w: World, plan: Plan): Plan {
     ...plan,
     seenBy: plan.seenBy?.map(id) ?? null, realises: plan.realises.map(id), clues: plan.clues.map(id),
     speakers: plan.speakers.map(s => ({ ...s, who: id(s.who), gives: s.gives.map(id) })),
+    shared: plan.shared.map(s => ({ ...s, who: id(s.who) })),
     check: plan.check && { ...plan.check, on: id(plan.check.on), wins: plan.check.wins.map(id), onlooker: plan.check.onlooker && id(plan.check.onlooker) },
     handoff: plan.handoff && { ...plan.handoff, against: plan.handoff.against && id(plan.handoff.against) },
     travel: plan.travel && { ...plan.travel, to: plan.travel.to && id(plan.travel.to) },
@@ -57,7 +59,7 @@ function heldBack(w: World, who: Id, fact: Id, trustOpens: boolean): string | nu
   return `${who} keeps "${fact}" back and is ${p.stance} to the hero: it takes a check on ${who} that wins it`
 }
 
-const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length + p.items.gained.length + p.items.lost.length === 0
+const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length + p.items.gained.length + p.items.lost.length + p.shared.length === 0
   && p.check === null && p.handoff === null && p.travel === null
 
 /** Takes out of a plan what cannot be, and says why. The rest of the plan stands. `most`: how many may speak. */
@@ -79,7 +81,7 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
     if (!isEmpty(read)) problems.push("a question to you changes nothing: leave the rest of the plan empty")
     return {
       problems, plan: {
-        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
+        ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, apart: null, realises: [], happens: [], clues: [], speakers: [], shared: [], dropsCheck: false,
         check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
       },
     }
@@ -157,11 +159,17 @@ export function vet(w: World, raw: Plan, rules: Rules, most: number = MOST_SPEAK
     return { ...s, gives, does: s.does === "gives" && gives.length === 0 ? ("dodges" as const) : gives.length > 0 ? ("gives" as const) : s.does }
   })
   const about = (who: Id): boolean => here.has(who) || no(`"${who}" is not here`)
+  // What the player says they already have between them: it goes to that person, and can give them nothing they may not have.
+  const shared = read.shared.slice(0, 2).filter(s => {
+    if (!about(s.who) || clean([s.what], "shared").length === 0) return false
+    const has = new Set(factsOf(w, s.who).map(f => f.id).filter(f => !keptBack(w, w.people[s.who]!).includes(f)))
+    return Object.values(w.facts).every(f => has.has(f.id) || ![f.text, ...f.tells].some(t => holds(s.what, t))) || no(`"shared" says what ${s.who} can not know: "${s.what}"`)
+  })
   const seenBy = read.seenBy === null ? null : read.seenBy.filter(id => id !== HERO && about(id))
   return {
     problems,
     plan: {
-      ...read, answer: null, seenBy, realises, clues, speakers, handoff, check, travel,
+      ...read, answer: null, seenBy, realises, clues, speakers, shared, handoff, check, travel,
       happens: clean(read.happens.slice(0, 3), "happens"),
       moves: read.moves.filter(m => about(m.who) && (m.to === null || w.places[m.to] !== undefined || no(`there is no place "${m.to}"`))),
       harmed: read.harmed.filter(h => about(h.who)),

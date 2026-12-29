@@ -18,6 +18,7 @@ export const Plan = z.object({
   apart: z.string().nullable(),
   realises: z.array(z.string()),
   happens: z.array(z.string()),
+  shared: z.array(z.object({ who: z.string(), what: z.string() })),
   clues: z.array(z.string()),
   speakers: z.array(z.object({ who: z.string(), does: z.enum(INTENTS), gives: z.array(z.string()) })),
   dropsCheck: z.boolean(),
@@ -37,7 +38,7 @@ export const Plan = z.object({
  * `happens` stays required: a director that may leave it out stops writing what changes.
  */
 const EMPTY = {
-  heard: "story", answer: null, seenBy: null, apart: null, realises: [], clues: [], dropsCheck: false, check: null, handoff: null,
+  heard: "story", answer: null, seenBy: null, apart: null, realises: [], shared: [], clues: [], dropsCheck: false, check: null, handoff: null,
   travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
 } satisfies Omit<z.infer<typeof Plan>, "seen" | "happens" | "speakers">
 const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
@@ -59,6 +60,7 @@ THE PLAYER
 - ${APART_RULE}
 - "realises": facts, by id, that the player's own words now say outright and that a found clue bears out.
 - What the player says about their own act, their own things or their own past stands, unless it contradicts what is known. Never overrule a harmless detail to make a joke or a difficulty.
+- "shared": when the player's words say that the hero and a person here already have something between them (an agreed sign, a promise, a past), [{"who", "what"}], "what" one short sentence about "the stranger" and that person. Only what the words say; leave out what contradicts what is known. It makes nobody warmer and wins nothing they keep back.
 - A vague act gets a small, honest result, not an act you chose for them.
 
 WHAT HAPPENS

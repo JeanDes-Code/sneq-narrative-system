@@ -101,7 +101,7 @@ function grouped<T>(minds: readonly Id[], of: (mind: Id) => readonly T[], key: (
  */
 function justBefore(w: World, speakers: readonly Id[]): string[] {
   const last = w.beats.at(-1)
-  if (last === undefined || last.clues.length > 0 || w.entries.some(e => e.turn === last.turn && speakers.some(s => !e.heard.includes(s)))) return []
+  if (last === undefined || last.clues.length > 0 || w.entries.some(e => e.turn === last.turn && !e.before && speakers.some(s => !e.heard.includes(s)))) return []
   return last.blocks.filter(b => b.kind === "prose").map(b => b.text)
 }
 
@@ -112,7 +112,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
     const view = mindView(w, c.who, now, c.gives)
     return [c.who, {
       facts: view.facts.filter(f => !c.gives.includes(f.id)), covers: view.covers, rumours: view.rumours,
-      memories: view.memories.filter(e => e.turn < w.turn),
+      memories: view.memories.filter(e => e.turn < w.turn || e.before),
       // An insider gives what has just become true: it is not among what they know yet.
       handed: c.gives.map(id => w.facts[id]!),
     }]

@@ -64,6 +64,8 @@ export interface Entry {
   lie?: boolean
   /** What somebody who stood by saw of a private act. It is no part of the act: those in on it never get it. */
   apart?: true
+  /** Something the hero and this person already had between them, which the player's words told. It is no part of the turn. */
+  before?: true
 }
 
 /** Talk that a faction puts about. People at `place` have heard it from `arrives` on. */
