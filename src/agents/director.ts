@@ -32,28 +32,36 @@ export const Plan = z.object({
   items: z.object({ gained: z.array(z.string()), lost: z.array(z.string()) }),
   hours: z.number(),
 })
+/**
+ * What a plan means by a field it leaves out. Most fields of most plans say "nothing", and each costs the player time.
+ * `happens` stays required: a director that may leave it out stops writing what changes.
+ */
+const EMPTY = {
+  heard: "story", answer: null, seenBy: null, apart: null, realises: [], clues: [], dropsCheck: false, check: null, handoff: null,
+  travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
+} satisfies Omit<z.infer<typeof Plan>, "seen" | "happens" | "speakers">
 const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
 /** `host`: the fields a game added, in its own shape. */
 export type Plan = z.infer<typeof Plan> & { host?: unknown }
 
 /** The rule for `apart`, apart from the rest so that the bench can ask for that field alone. */
-export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they can see of it: one short sentence about "the stranger", with who and where, no word that was said, no reason, no guess at the subject. Else null.`
+export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they can see of it: one short sentence about "the stranger", with who and where, no word that was said, no reason, no guess at the subject.`
 
-export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan.
+export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan. Leave out each empty field you may (null, [], 0, false), and "heard" when "story".
 
 THE PLAYER
 - The player decides what the hero says, thinks and does. Never add to it, spend their things, or make them leave. What they try happens, or fails for a reason in the world.
-- "heard" is "question-to-gm" only when the player speaks to you out of the story, about the rules or the situation. Then "answer" is one or two sentences that hold nothing the hero does not know, and the rest of the plan is empty. Otherwise "answer" is null.
-- "seen": the act as people there see and hear it, about "the stranger", in one or two sentences, with spoken words quoted as the player wrote them. Leave out thoughts, plans and what is done unseen. "seenBy": null when everyone present can see and hear it, else the ids of those who can, such as for a whisper.
+- "heard" is "question-to-gm" only when the player speaks to you out of the story, about the rules or the situation. Then "answer" is one or two sentences that hold nothing the hero does not know, and the rest of the plan is empty.
+- "seen": the act as people there see and hear it, about "the stranger", in one or two sentences, with spoken words quoted as the player wrote them. Leave out thoughts, plans and what is done unseen. "seenBy": only when not everyone present can see and hear it, such as for a whisper: the ids of those who can.
 - ${APART_RULE}
-- "realises": facts, by id, that the player's own words now say outright and that a found clue bears out. Else [].
+- "realises": facts, by id, that the player's own words now say outright and that a found clue bears out.
 - A vague act gets a small, honest result, not an act you chose for them.
 
 WHAT HAPPENS
 - "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
-- "items": what the hero takes, gets, gives away, spends or loses by this act itself, not by a result still to come. "lost" uses the words of "Carries". Both are [] most of the time.
+- "items": what the hero takes, gets, gives away, spends or loses by this act itself, not by a result still to come. "lost" uses the words of "Carries".
 - "hours": how much time the act takes. 0 for talk and small acts, 1 to 12 for work, a wait, a rest or a way.
 
 PEOPLE
@@ -71,15 +79,15 @@ CHECKS
 - With a check, "happens" and "speakers" stop before the result.
 - "tries": the act, starting with a verb. "why": what the hero can see that makes it uncertain. "on": the landmark, person or place it is aimed at. "wins": ids of the facts and clues a success earns, often one. On a person, a fact that person has. On a landmark, a clue there, and the fact itself when the act lays it bare and a clue there fits it.
 - "won", "lost", "cost", "boon": one sentence each, written now, on what a success, a failure, an added price and an added gift look like. None tells a secret: say "he gives up what he hides", not what it is. A failure never shuts the last way to the truth.
-- "onlooker": the id of somebody else here who would speak up when they see the result, such as an aunt when the crate opens. Else null.
+- "onlooker": the id of somebody else here who would speak up when they see the result, such as an aunt when the crate opens.
 - <open-check> is a check that waits for its roll. It stays while the player talks or looks, and you ask no other. "dropsCheck" is true when they give that act up.
 - Difficulties: ${rules.difficulties.join(", ")}. "trait" is ${rules.traits.length === 0 ? "null" : `one of ${rules.traits.join(", ")}`}. "skill" is one of the hero's skills, or null.
 
 SCREENS
-${rules.screens.length === 0 ? '- There are none here: "handoff" is null.' : `- Some moments are played on a screen of their own. "handoff" opens one and the plan stops there, before anything is decided. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n- "against" is a person's id, or null. "why" and "goal": one short line each, with no secret.`}
+${rules.screens.length === 0 ? '- There are none here.' : `- Some moments are played on a screen of their own. "handoff" opens one and the plan stops there, before anything is decided. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n- "against" is a person's id, or null. "why" and "goal": one short line each, with no secret.`}
 
 LEAVING
-${rules.travels === false ? '- "travel" is always null.' : `- "travel" only when the player's words say the hero goes. "to" is the id of a known place. For anywhere else, "to" is null and "somewhereNew" says in a few words where, in the player's terms.
+${rules.travels === false ? '- There is no "travel" here.' : `- "travel" only when the player's words say the hero goes. "to" is the id of a known place. For anywhere else, "to" is null and "somewhereNew" says in a few words where, in the player's terms.
 - "seen" is then the leaving, as the people left behind see it. "then": what the player's words have the hero say or do once there, written like "seen", or null. "speakers" are then the people at the other end who answer it, by their id in <elsewhere>, or those who came along. When the player asks somebody there something, they answer.`}
 
 ${rules.host === undefined ? "" : `THIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n\n`}Check, handoff and travel exclude each other. Write in the language of the story, ids as they are.
@@ -144,4 +152,4 @@ export function directorPrompt(w: World, text: string, more = ""): string {
 }
 
 export const directorJob = (w: World, text: string, rules: Rules, check: (p: Plan) => string[]): Job<Plan> =>
-  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), check })
+  ({ role: "director", as: null, system: directorSystem(rules), user: directorPrompt(w, text, rules.host?.shows?.(w)), schema: planFor(rules), empty: EMPTY, check })

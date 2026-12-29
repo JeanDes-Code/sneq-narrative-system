@@ -852,3 +852,34 @@ describe("a turn with nothing to show but the director's account of the act", ()
     expect(beat).toMatchObject({ message: "narrator: offline" })
   })
 })
+
+describe("a plan that leaves out what is empty", () => {
+  const short = { seen: "The stranger asks about tonight.", happens: [], speakers: [{ who: "maud", does: "answers", gives: [] }] }
+  const play = async (director: unknown[], options = {}) => {
+    const { table: t, seats } = table({ director }, options)
+    await t.say("What about tonight?")
+    return { events: t.save.events, seats }
+  }
+
+  it("is the same turn as one that writes every field", async () => {
+    const full = await play([plan(short as Partial<Plan>)])
+    const cut = await play([short])
+    expect(cut.seats.of("director")).toHaveLength(1)
+    expect(cut.events).toEqual(full.events)
+  })
+  it("still needs what was seen, what happens and who speaks", async () => {
+    for (const missing of ["seen", "happens", "speakers"] as const) {
+      const { [missing]: _, ...rest } = short
+      const { seats } = await play([rest, short])
+      expect(seats.of("director")[1]!.user).toContain(missing)
+    }
+  })
+  it("does not require of the model what it may leave out, and leaves the fields of the host as they are", async () => {
+    const host = { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.' }
+    const { seats } = await play([{ ...short, host: { edges: 1 } }], { rules: { ...twoDice, host } })
+    const schema = seats.of("director")[0]!.schema as { required: string[]; properties: Record<string, { required?: string[] }> }
+    expect(schema.required).toEqual(["seen", "happens", "speakers", "host"])
+    expect(schema.properties["host"]!.required).toEqual(["edges"])
+    expect(schema.properties["items"]!.required).toEqual(["gained", "lost"])
+  })
+})

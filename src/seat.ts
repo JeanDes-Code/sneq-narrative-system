@@ -27,6 +27,8 @@ export type Seats = Provider | ({ default: Provider } & { [seat: string]: Provid
 
 export interface Job<T> {
   role: Role; as: string | null; system: string; user: string; schema: z.ZodType<T>
+  /** What an answer means by a field it leaves out. These fields of an object are not required of the model. */
+  empty?: Record<string, unknown>
   /** Problems the answer has, in words its writer can act on. None: it is taken. */
   check?: (value: T) => string[]
 }
@@ -64,6 +66,9 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
   const ms = typeof timeoutMs === "number" ? timeoutMs : (timeoutMs[job.role] ?? timeoutMs.default ?? DEFAULT_TIMEOUT)
   const schema = z.toJSONSchema(job.schema) as Record<string, unknown>
   delete schema["$schema"]
+  const { empty } = job
+  if (empty !== undefined) schema["required"] = (schema["required"] as string[]).filter(k => !(k in empty))
+  const whole = (value: unknown): unknown => (empty !== undefined && typeof value === "object" && value !== null && !Array.isArray(value) ? { ...empty, ...value } : value)
   let user = job.user
   let kept: { value: T } | null = null
   for (const attempt of [1, 2] as const) {
@@ -83,7 +88,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall }: AskOptio
       if (kept !== null) return kept.value
       throw new SeatError(job.role, e instanceof Error ? e.message : String(e), { cause: e, as: job.as })
     } finally { clearTimeout(timer) }
-    const parsed = job.schema.safeParse(answer.value)
+    const parsed = job.schema.safeParse(whole(answer.value))
     const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
     onCall?.({ role: job.role, as: job.as, ms: Date.now() - started, attempt, problems, usage: answer.usage ?? null })
     if (parsed.success) {
