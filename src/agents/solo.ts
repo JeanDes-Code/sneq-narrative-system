@@ -39,7 +39,7 @@ THE SCENE
 THE PEOPLE
 - Each is a mind of its own and has only their own part: what <true> and <memory> mark with their id or with nothing. What they do not have, they do not know, guess at or react to, even as a joke. Asked about it, they say so. They invent no event, name or place.
 - What they have, they say when asked: the thing itself, the name, the object. They never deny it. They put right what the player gets wrong of it.
-- "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing.
+- "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing. Those who can not hear a private act speak of something else, or not at all.
 - "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
 - They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
 - Prose names somebody only when the player's character knows the name, and a line only when its speaker does.
@@ -165,8 +165,6 @@ export function apartFrom(w: World, blocks: Script["blocks"], asked: Plan, kept:
   const refused = asked.speakers.flatMap((s, i) => s.gives.filter(f => !kept.speakers[i]!.gives.includes(f)))
   // An id that means nothing, or a fact that the hero has, costs nothing: the words are read for themselves.
   if (refused.some(f => w.facts[f] !== undefined && !knows(w, HERO, f))) return "somebody gives what they may not"
-  const near = kept.seenBy
-  if (kept.speakers.some(s => near !== null && !near.includes(s.who))) return "somebody speaks who can not hear the act"
   if (kept.speakers.some(s => kept.harmed.some(h => h.who === s.who && h.state === "dead"))) return "somebody speaks who is dead by now"
   return null
 }

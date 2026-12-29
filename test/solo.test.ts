@@ -113,6 +113,22 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(seats.of("cast")).toHaveLength(0)
   })
 
+  const whispered = "The stranger whispers to Corl that the red barge sails without her at midnight."
+  const whisper = { seen: whispered, seenBy: ["corl"], apart: "The stranger leans close to Corl." }
+
+  it("but not when somebody out of earshot speaks of something else, for all to hear", async () => {
+    const { table: t, seats } = alone({ solo: [turn([prose("Fog."), said("corl", "Not here."), said("maud", "Tide is late.")], whisper)] })
+    expect(texts(await t.say("I whisper to Corl."))).toHaveLength(3)
+    expect(seats.of("cast")).toHaveLength(0)
+    const heard = (text: string) => t.world.entries.find(e => e.text === text)?.heard
+    expect(heard("Tide is late.")).toEqual(expect.arrayContaining(["maud", "corl"]))
+    expect(heard("Not here.")).not.toContain("maud")
+  })
+
+  it("when somebody out of earshot has the words of it", async () => {
+    await fallsBack(turn([prose("Fog."), said("corl", "Hm."), said("maud", "So the red barge sails without her at midnight, does it.")], whisper))
+  })
+
   it("but not when what comes after says it again, by its words for an id", async () => {
     const { table: t, seats } = alone({
       solo: [turn([prose("Fog."), said("maud", "He took himself off to that green light."), said("corl", "To the light, then.")])],

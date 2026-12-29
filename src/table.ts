@@ -680,12 +680,14 @@ export class Table {
       const p = w.people[cue.who]!
       const back = keptBack(w, p, cue.gives)
       const has = new Set([...factsOf(w, p.id).map(f => f.id).filter(id => !back.includes(id)), ...cue.gives])
-      const out = [...now, ...heardBy(w, p.id).map(e => e.text)]
+      // Somebody who can not hear the act may still say something aloud. What they answer to is not the act.
+      const far = job === null && !heard.includes(p.id)
+      const out = [...(far ? [] : now), ...heardBy(w, p.id).map(e => e.text)]
       if (held.some(f => !has.has(f.id) && carries(line.says!, f) && !out.some(t => carries(t, f)))) return null
       // Nor what only the others remember, the hero's side of a journey with them.
       const others = remembered.filter(e => !e.heard.includes(p.id)).map(e => e.text)
       if (repeats(line.says, others, [...out, ...[...has].flatMap(id => [w.facts[id]!.text, ...w.facts[id]!.tells])])) return null
-      this.#speak(d, acted, p.id, line, heard)
+      this.#speak(d, acted, p.id, line, far ? present(w).map(x => x.id) : heard)
       said.set(p.id, [...(said.get(p.id) ?? []), line])
       blocks.push({ prose: null, line: ++count })
       return { by: p.id, text: line.says }
