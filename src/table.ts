@@ -583,8 +583,8 @@ export class Table {
       // A small model at times gives the words of a fact for its id.
       const fact = hidden.find(f => f.id === l.fact || f.text === l.fact)?.id
       const may = (who: Id | null): boolean => fact !== undefined && who !== null && scene!.mine(who).includes(fact)
-      // Once somebody who may has said it, what comes after gives nothing away.
-      return may(b.who) || told.slice(0, at).some((o, i) => may(o.who) && answer.leaks.some(x => x.line - 1 - free.length === i && (x.fact === l.fact || x.fact === fact)))
+      // In a scene where somebody who may says it, the rest gives nothing away.
+      return may(b.who) || told.some((o, i) => may(o.who) && answer.leaks.some(x => x.line - 1 - free.length === i && (x.fact === l.fact || x.fact === fact)))
     }
     const watched = aside === null || answer.apartGivesAway === false ? [] : [aside.line]
     return [...plain, ...watched, ...answer.leaks.filter(l => !theirs(l)).flatMap(l => real[l.line - 1] ?? [])]
@@ -660,9 +660,11 @@ export class Table {
     const remembered = [...new Set([HERO, ...(script.job === null ? script.minds : cues.map(c => c.who))].flatMap(mind => heardBy(w, mind)))]
     // What this turn has put before the hero already: <happened> may be told by the prose.
     const happened = heardBy(w, HERO).filter(e => e.turn === w.turn && e.kind === "seen").map(e => e.text)
+    // A scene that is shown at once may show a thing before somebody says it: a line that may not say it stops the scene.
+    const whole = script.job === null ? script.answer.blocks.flatMap(b => (b.who && b.says ? [b.says] : [])) : []
     // The prose was written with every part in sight: it can not say more than the hero has by the point where it stands.
     const hides = (text: string): boolean => {
-      const had = [...happened, ...[...said.values()].flat().map(l => l.says!)]
+      const had = [...happened, ...[...said.values()].flat().map(l => l.says!), ...whole]
       const theirs = remembered.filter(e => !e.heard.includes(HERO)).map(e => e.text)
       return [...hiddenFacts(w), ...held.filter(f => !knows(w, HERO, f.id))].some(f => carries(text, f) && !had.some(t => carries(t, f)))
         || repeats(text, theirs, [...heardBy(w, HERO).map(e => e.text), ...had])

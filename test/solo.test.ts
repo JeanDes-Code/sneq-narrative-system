@@ -113,6 +113,12 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(seats.of("cast")).toHaveLength(0)
   })
 
+  it("but not when the prose shows what somebody then says, as they may", async () => {
+    const { table: t, seats } = alone({ solo: [turn([prose(lamp.text), said("maud", lamp.text, { tells: ["quay.lamp"] })])] })
+    expect(texts(await t.say("Where is Arno?"))).toHaveLength(2)
+    expect(seats.of("cast")).toHaveLength(0)
+  })
+
   const whispered = "The stranger whispers to Corl that the red barge sails without her at midnight."
   const whisper = { seen: whispered, seenBy: ["corl"], apart: "The stranger leans close to Corl." }
 
