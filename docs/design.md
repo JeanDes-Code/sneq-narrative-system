@@ -30,7 +30,7 @@ player's words
 
 **The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. When it does stop a line, the actors start over without it.
 
-**One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines. Without an actor, that person is silent. Without the director or the warden the turn fails, because nothing unchecked is shown. `onTrouble` gets the error.
+**One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines, with the clues and what is pending. Without an actor, that person is silent. Without the director the turn fails. Without the warden it fails too, unless the only lines it had to read were `seen` and `then`: those are then dropped, and the turn goes on. `onTrouble` gets the error, which names the seat.
 
 **What changes hands is in the plan.** The director names what the hero gets or gives up by the act itself, and code changes the items. The chronicler catches what the plan missed.
 
@@ -40,13 +40,13 @@ player's words
 
 Every fact has holders. A mind gets a fact by knowing it from the start, by being there when it was told or shown, or, for a faction, when a member's report arrives. `src/view.ts` builds every prompt of an actor, a faction, the narrator and the chronicler from that and from nothing else.
 
-An actor's words decide what was told. A fact is told when the words hold one of its `tells` or half of its longer words, whatever ids came with them. When the director had somebody give a fact and their words do not carry it, the hero reads it as a clue and nobody else learns it.
+An actor's words decide what was told. Code takes a fact the actor listed as told when the words hold it or one of its `tells`, word for word. Other words can be a paraphrase or a denial, so the chronicler reads them and says which facts the lines give; it counts them as told when it fails. A lie tells nothing. When the director had somebody give a fact and they did not list it, lied or said nothing, the hero reads it as a clue and nobody else learns it.
 
-A new fact of the chronicler goes to those who were there for everything in that turn, so a whisper stays with its listener.
+A new fact of the chronicler goes to those who were there for everything in that turn, so a whisper stays with its listener. After a journey, somebody who came along must have had both ends, and somebody met on arrival only gets what is about something there. The hero alone gets it when the beat has clues, or when it quotes a fact that one of the others lacks.
 
 A secret comes out in two ways: a check won against its holder, or a holder who is warm or loyal to the hero. Until then the actor gets a *cover* in its place: "yawns and looks at the water when anyone asks about tonight". An actor can't leak what it was never told.
 
-The director is the one seat that sees everything. It returns mostly ids. Its free lines that can reach a reader go to the warden, and to a plain search for the phrases listed in `tells`. That includes `seen`, `travel.then`, the items gained and the free text of the host's own fields. The player's own words are no leak: they take the place of a stopped `seen` or `then`.
+The director is the one seat that sees everything. It returns mostly ids. Its free lines that can reach a reader go to the warden, and to a plain search for the phrases listed in `tells`. That includes `seen`, `travel.then`, the items gained and the free text of the host's own fields. The player's own words are no leak, and they are for the hero alone: with a stopped or blank `seen` the others only learn that the stranger did or said something, and with a stopped or blank `then` the stranger simply arrives.
 
 ## Truth
 
