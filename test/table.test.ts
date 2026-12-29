@@ -641,6 +641,14 @@ describe("one seat that fails", () => {
     expect(troubles).toHaveLength(1)
     expect(t.world.here).toBe("inn")
   })
+  it("reports the trouble of an actor only for the run that is kept", async () => {
+    const over = plan({ seen: "The stranger waits.", happens: ["The watchman counts his silver."], speakers: [{ who: "maud", does: "reacts", gives: [] }] })
+    for (const [actor, count] of [[[boom], 0], [[boom, boom], 1], [[line(), boom], 1]] as const) {
+      const { table: t, troubles } = table({ director: [over], actor: [...actor], warden: [{ leaks: [{ line: 1, fact: "quay.bribe" }] }] })
+      await t.say("I wait.")
+      expect(troubles).toHaveLength(count)
+    }
+  })
   it.each(["warden", "director"] as const)("fails the turn without the %s", async role => {
     const { table: t } = table({ director: [plan({ happens: ["A gull lands."] })], [role]: [boom] })
     await expect(t.say("I wait.")).rejects.toThrow(`${role}: offline`)

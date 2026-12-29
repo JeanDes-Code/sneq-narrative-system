@@ -42,7 +42,7 @@ export interface ScreenResult { happened: string[]; harmed?: { who: Id; state: P
 /** A fact somebody listed and whose words code cannot find in the line: the chronicler says whether it was told. */
 interface Unsure { fact: Id; by: Id; ears: Id[] }
 /** What the actors did, and what the player is shown because their words did not say it. */
-interface Acted { lines: Scene["lines"]; shows: string[]; unsure: Unsure[] }
+interface Acted { lines: Scene["lines"]; shows: string[]; unsure: Unsure[]; /** Reported only if this run is the one that is kept. */ troubles: SeatError[] }
 
 export class TableError extends Error { override name = "TableError" }
 
@@ -147,9 +147,7 @@ export class Table {
         happened.push(d.world.facts[f]!.text)
       }
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
-      const acted = await this.#actors(d, cues, happened, near)
-      d.unsure.push(...acted.unsure)
-      const { lines, shows } = acted
+      const { lines, shows } = this.#keep(d, await this.#actors(d, cues, happened, near))
       clues.push(...shows)
       return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
     }, null, () => unseenBy)
@@ -328,7 +326,7 @@ export class Table {
       }
       acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met)
     }
-    d.unsure.push(...acted.unsure)
+    this.#keep(d, acted)
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
     return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null })
   }
@@ -360,6 +358,7 @@ export class Table {
     const out: Scene["lines"] = []
     const shows: string[] = []
     const unsure: Unsure[] = []
+    const troubles: SeatError[] = []
     const w = d.world
     const heard = near === null ? present(w).map(p => p.id) : near
     for (const cue of cues) {
@@ -369,7 +368,11 @@ export class Table {
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
       // Without an actor the others still speak, and what was to be given is still shown.
       const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : [...now.slice(1)]), cue.gives)
-        .catch((e: unknown) => { this.#without(e); return null })
+        .catch((e: unknown) => {
+          if (!(e instanceof SeatError)) throw e
+          troubles.push(e)
+          return null
+        })
       const says = line?.says?.trim() || null
       const ears = [...new Set([p.id, ...heard])]
       if (says !== null) {
@@ -395,7 +398,14 @@ export class Table {
       if (line.stance !== null && line.stance !== p.stance) d.put({ k: "stance", who: p.id, to: oneStep(p.stance, line.stance) })
       out.push({ by: p.id, says, does: line.does?.trim() || null })
     }
-    return { lines: out, shows, unsure }
+    return { lines: out, shows, unsure, troubles }
+  }
+
+  /** Takes a run of the actors as the one that happened. */
+  #keep(d: Draft, acted: Acted): Acted {
+    d.unsure.push(...acted.unsure)
+    for (const e of acted.troubles) this.#without(e)
+    return acted
   }
 
   /** Goes on after a seat that failed. Anything else is a fault, and fails the turn. */
