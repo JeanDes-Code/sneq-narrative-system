@@ -346,7 +346,7 @@ export class Table {
       const aware = heard.includes(p.id)
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
       // Without an actor the others still speak, and what was to be given is still shown.
-      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : [...now.slice(1)]), cue.gives)
+      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : now.slice(1)), cue.gives)
         .catch((e: unknown) => { this.#without(e); return null })
       const says = line?.says?.trim() || null
       const ears = [...new Set([p.id, ...heard])]

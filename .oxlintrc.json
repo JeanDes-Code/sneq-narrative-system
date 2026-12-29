@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "rules": {
+    // ESM only (AGENT.md).
+    "typescript/no-require-imports": "error",
+    // `travel.then` is a field of the plan, never awaited.
+    "unicorn/no-thenable": "off",
+    // So the boundary below sees every Node module by its `node:` name.
+    "unicorn/prefer-node-protocol": "error"
+  },
+  "overrides": [
+    {
+      // The library runs without a model SDK and without Node: seats and storage are passed in.
+      "files": ["src/**/*.ts"],
+      "excludeFiles": ["src/providers/**", "src/cli.ts", "src/file-store.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@anthropic-ai/sdk", "@anthropic-ai/sdk/**"],
+                "message": "The SDK is an optional peer, and src/index.ts must load without it. Take a `Provider` from src/seat.ts; only src/providers/anthropic.ts imports the SDK."
+              },
+              {
+                "group": ["**/providers/**"],
+                "message": "The library never picks a provider. Take a `Provider` from src/seat.ts and let the host or src/cli.ts pass it in. Hosts import a provider by its own entry, such as sneq-engine/anthropic."
+              },
+              {
+                "group": ["node:*", "node:*/**"],
+                "message": "The core does no I/O. Put it in src/file-store.ts or a provider, and pass the result in."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
