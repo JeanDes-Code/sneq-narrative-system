@@ -54,7 +54,7 @@ async function play(world: string, opts: { save?: string | undefined; seats: str
     seats: await seatsFrom(opts.seats),
     onBeat: (b: Beat) => { console.log(`\n${printBeat(b)}\n`) },
     onTrouble: (e: unknown) => {
-      const told = e instanceof SeatError && ["actor", "warden", "narrator"].includes(e.role)
+      const told = e instanceof SeatError && ["actor", "warden", "narrator", "faction"].includes(e.role)
       console.error(`(${told ? "the story went on without it" : "the record was not tidied"}: ${e instanceof Error ? e.message : String(e)})`)
     },
     ...(opts.calls ? { onCall: (c: CallRecord) => { console.error(callLine(c)) } } : {}),
