@@ -11,6 +11,7 @@ const HAIKU = "claude-haiku-5-5"
 /** A copy of DEFAULT_SEATS in src/providers/anthropic.ts, which needs the SDK to be imported. */
 export const SEATS = {
   director: { model: SONNET, effort: "low" },
+  solo: { model: SONNET, effort: "low" },
   architect: { model: SONNET, effort: "medium" },
   actor: { model: SONNET, effort: "low" },
   cast: { model: SONNET, effort: "low" },
@@ -148,6 +149,10 @@ export function fake(replies = {}) {
       }
     },
     actor: () => ({ says: "Ask me again when the tide turns.", does: null, lying: false, tells: [], stance: null }),
+    solo: c => {
+      const { speakers, ...rest } = canned.director({ user: c.user.replace(/<person id="([^"]+)">\n([^.\n]+)\.[^\n]*\n/g, "<people>\n$1: $2,\n</people>\n") })
+      return { blocks: [{ prose: "The fog moves." }, ...speakers.map(s => ({ who: s.who, says: "Ask me again when the tide turns." }))], ...rest, speakers: [] }
+    },
     cast: c => ({ blocks: [{ prose: "The fog moves." }, ...[...c.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Ask me again when the tide turns." }))] }),
     warden: () => ({ leaks: [] }),
     narrator: c => ({

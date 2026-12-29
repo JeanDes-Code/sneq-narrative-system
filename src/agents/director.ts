@@ -38,7 +38,7 @@ export const Plan = z.object({
  * What a plan means by a field it leaves out. Most fields of most plans say "nothing", and each costs the player time.
  * `happens` stays required: a director that may leave it out stops writing what changes.
  */
-const EMPTY = {
+export const EMPTY = {
   heard: "story", answer: null, seenBy: null, apart: null, realises: [], shared: [], pressing: null, clues: [], dropsCheck: false, check: null, handoff: null,
   travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
 } satisfies Omit<z.infer<typeof Plan>, "seen" | "happens" | "speakers">
@@ -113,10 +113,13 @@ const NONE_YET = "Nothing yet. Give one now, from what is already here (a wish, 
 const SETTLE_AFTER = 3
 const REST = 4
 
+/** Whether the story has stayed here for a while. */
+export const goneOn = (w: World): boolean => new Set(w.entries.filter(e => e.place === w.here && !e.before).map(e => e.turn)).size >= 2
+
 /** What the director is told of what presses here. */
-function pressed(w: World, goneOn: boolean): string[] {
+export function pressed(w: World, stayed: boolean): string[] {
   const place = w.places[w.here]!
-  if (place.pressing === undefined) return goneOn && (place.pressedAt === undefined || w.turn - place.pressedAt >= REST) ? [NONE_YET] : []
+  if (place.pressing === undefined) return stayed && (place.pressedAt === undefined || w.turn - place.pressedAt >= REST) ? [NONE_YET] : []
   const turns = w.turn - (place.pressedSince ?? w.turn)
   return turns < SETTLE_AFTER ? [place.pressing] : [place.pressing, `Passed over for ${turns} turns. Unless the player is at it now: if it is a job, somebody here who can does it this turn with what is here, well or badly, told in "happens", and "pressing" is "over". A time or what only runs its course is left unsaid until it comes.`]
 }
@@ -149,7 +152,7 @@ const COME_BACK = 'These walked out on the hero, and one gone nowhere known is s
 const ON = 220
 
 /** Who walked out, when and on what. Nothing, and no rule, while nobody is away. */
-function gone(w: World): string[] {
+export function gone(w: World): string[] {
   const lines = away(w).slice(-5).map(p => {
     const { turn, time } = p.left!
     const on = w.entries.filter(e => e.turn === turn && (e.by === HERO || e.by === p.id || holds(e.text, p.name))).map(e => e.typed ?? e.text).join(" | ")
@@ -166,7 +169,6 @@ export function directorPrompt(w: World, text: string, more = ""): string {
   const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const hero = w.hero
-  const goneOn = new Set(w.entries.filter(e => e.place === w.here && !e.before).map(e => e.turn)).size >= 2
   const soFar = recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length)
   const facts = relevantFacts(w, text, new Set(soFar.map(e => e.turn)))
   // A person's ids are listed for what the prompt shows: the rest would grow without end.
@@ -189,7 +191,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
     // Asked only when it is due: a rule to weigh on every turn made every plan longer to think about.
-    ...block("pressing", pressed(w, goneOn)),
+    ...block("pressing", pressed(w, goneOn(w))),
     ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
     ...block("so-far", soFar.map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),

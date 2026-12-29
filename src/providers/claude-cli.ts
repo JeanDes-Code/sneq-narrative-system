@@ -8,13 +8,13 @@ import { tmpdir } from "node:os"
 import type { Provider, Role } from "../seat.js"
 
 const MODELS: Record<Role, string> = {
-  director: "sonnet", architect: "sonnet", actor: "sonnet", cast: "sonnet", narrator: "sonnet", warden: "haiku", chronicler: "haiku", faction: "haiku",
+  director: "sonnet", solo: "sonnet", architect: "sonnet", actor: "sonnet", cast: "sonnet", narrator: "sonnet", warden: "haiku", chronicler: "haiku", faction: "haiku",
 }
 
 type Effort = "low" | "medium" | "high"
 /** The efforts of `DEFAULT_SEATS` in `anthropic.ts`, which is not imported here: it needs the SDK. */
 const EFFORTS: Record<Role, Effort> = {
-  director: "low", architect: "medium", actor: "low", cast: "low", narrator: "low", warden: "low", chronicler: "low", faction: "low",
+  director: "low", solo: "low", architect: "medium", actor: "low", cast: "low", narrator: "low", warden: "low", chronicler: "low", faction: "low",
 }
 
 export function claudeCli(options: { command?: string; models?: Partial<Record<Role, string>>; efforts?: Partial<Record<Role, Effort>> } = {}): Provider {

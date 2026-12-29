@@ -1,0 +1,172 @@
+/**
+ * The turn in one call: one agent decides what comes of the player's words and writes the scene, so that a gesture means
+ * something because its writer knows what is going on. It sees every secret, as the director does. What keeps them is
+ * not its prompt: code and the warden read all that it wrote before anybody else does.
+ */
+
+import { z } from "zod"
+import type { Rules } from "../rules.js"
+import type { Job } from "../seat.js"
+import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall } from "../view.js"
+import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
+import { MOST_LINES, Script } from "./cast.js"
+import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
+import { block, DATA, hour, join, list } from "./shared.js"
+
+export type Solo = Plan & Script
+
+/** The scene comes first, so that a host that reads along has words early. */
+const soloFor = (rules: Rules) => {
+  const whole = z.object({ ...Script.shape, ...Plan.shape })
+  return rules.host === undefined ? whole : whole.extend({ host: rules.host.fields })
+}
+
+export const soloSystem = (rules: Rules): string => `You are the Game Master of a tabletop role-playing story with one player. You know all of it: what is true, what is open, who has what. In one answer you decide what comes of the player's words, write the scene they read ("blocks"), then note what changed (the other fields).
+
+THE PLAYER'S CHARACTER
+- Belongs to the player: never write what they say, think, feel or decide, or an act the player did not write. What they try happens, or fails for a reason in the world. What the player says of their own act, things and past stands, unless something known contradicts it.
+- Everything the player asks or requests gets its answer in this scene, from the one asked. A vague act gets a small, honest result.
+
+THE SCENE
+- "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 80 words in all, in one or two paragraphs. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
+- Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
+- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it changes. Exact things in plain words; sentences that follow from one another, not a list of looks. No explained feelings, no summary, no speech.
+- Whatever somebody hides may show as something odd. Never say or hint what it means.
+- Use what is there: people, landmarks, things. No new person, way out or useful object.
+- No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
+- End on something new to take up, answer or decide: one, not three. What the player passed over, nobody asks again.
+
+THE PEOPLE
+- Each is a mind of its own and has only their own part: what <true> and <memory> mark with their id or with nothing. What they do not have, they do not know, guess at or react to, even as a joke. Asked about it, they say so. They invent no event, name or place.
+- What they have, they say when asked: the thing itself, the name, the object. They never deny it. They put right what the player gets wrong of it.
+- "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing.
+- "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
+- They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
+- Prose names somebody only when the player's character knows the name, and a line only when its speaker does.
+
+WHAT IS OPEN
+- Never act as if an option of <open> were true. It becomes true when the player's character learns it by clue, check or person, and then is final.
+- A free clue is found by looking at, searching or handling that very thing: the scene shows it, and "clues" has its id. A closer look at anything else gives one definite, useful finding.
+- "check": when the result is uncertain and failure is interesting. Always for a threat or a trick to get what somebody keeps back. The scene then stops right before the result. <open-check> waits for its roll: ask no other, "dropsCheck" when they give it up.
+
+THE RECORD. Leave out each field that is empty, null, 0 or false.
+- On a line: "tells": ids of facts its words give away. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
+- "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken words quoted as typed, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
+- ${APART_RULE}
+- "happens": up to 3 short plain sentences on what changed in sight in this scene and must stay so: a thing broken, moved, found. No talk, no gesture, no meaning, nothing of <shows-now>, which the scene tells anyway. Often [].
+- "pressing": what runs down or falls due, where it stands now, under 12 words, only at a real step past <pressing>; "over" once it is dealt with.
+- "shared": when the player's words say what they and a person already have between them (a sign, a promise): [{"who", "what"}], one sentence on "the stranger".
+- "realises": ids of facts the player's words say outright and a found clue bears out.
+- "items": {"gained", "lost"} by this act. "lost" in the words of "Carries". "hours": 0 for talk, 1 to 12 for work, a wait, a way.
+- "moves": who leaves or comes along: [{"who", "to": place id or null, "follows"}]. "harmed": [{"who", "state"}].
+- "check": {"tries": the act, from its verb; "why": the visible reason it is uncertain; "trait": ${rules.traits.length === 0 ? "null" : rules.traits.join(" | ")}; "skill": one of the character's, or null; "difficulty": ${rules.difficulties.join(" | ")}; "on": id of the person, landmark or place; "wins": ids of the facts and clues success earns; "won", "lost", "cost", "boon": a sentence each on success, failure, a price, a gift, none telling a secret or shutting the last way to the truth; "onlooker": id of another who would speak up, or null}.
+${rules.screens.length === 0 ? "" : `- "handoff": opens a screen, and the scene stops before anything is decided: {"screen", "against": id or null, "why", "goal"}. ${rules.screens.map(s => `"${s.id}": ${s.when}`).join(" ")}\n`}${rules.travels === false ? "" : `- "travel": only when the player's words say they go: {"to": known place id or null, "somewhereNew": else where, in the player's words, "then": what they say or do once there, written like "seen", or null}. "seen" is then the leaving. Leave "blocks" [] and name in "speakers" who answers at the other end or came along: [{"who", "does": "answers" or "reacts", "gives": []}]. "speakers" is for journeys only.\n`}- "heard": "question-to-gm" only for a question to you, out of the story: then "answer" it in one or two sentences with nothing their character does not know, "blocks" [], and nothing else.
+${rules.host === undefined ? "" : `\nTHIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n`}
+Write in the language of the story, ids as they are. ${DATA}`
+
+/** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
+const SO_FAR = 5000
+
+/** Who of those here has it. Nothing when all have. */
+const whose = (w: World, has: (mind: Id) => boolean): string => {
+  const here = present(w).map(p => p.id)
+  const those = here.filter(has)
+  return those.length === here.length ? "" : those.length === 0 ? "nobody here" : `only ${those.join(", ")}`
+}
+
+export function soloPrompt(w: World, text: string, more = ""): string {
+  const place = w.places[w.here]!
+  const here = present(w)
+  const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
+  const views = new Map(here.map(p => [p.id, mindView(w, p.id, text)]))
+  // One list for all: what several remember stands there once, with whose it is.
+  const back = new Set<Entry>([
+    ...recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length),
+    ...[...views.values()].flatMap(v => v.memories),
+  ])
+  const memory = w.entries.filter(e => back.has(e))
+  const facts = new Map(relevantFacts(w, text, new Set(memory.map(e => e.turn))).map(f => [f.id, f]))
+  for (const v of views.values()) for (const f of v.facts) facts.set(f.id, f)
+  const open = Object.values(w.questions).filter(q => q.settled === null)
+  const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
+  const line = (e: Entry): string => {
+    const ago = w.time - e.time
+    const when = ago < 1 ? "" : ago < 24 ? `${Math.round(ago)} h ago` : `${Math.round(ago / 24)} days ago`
+    const mark = marks(when, e.before ? "" : whose(w, id => e.heard.includes(id)), inConfidence(w, e) && !e.before ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
+    return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, e).replace(/^\[in confidence[^\]]*\] /, "")}`
+  }
+  return join([
+    `<language>${w.language}</language>`, `<tone>${w.tone}</tone>`,
+    ...block("player-character", [`${w.hero.name}. ${w.hero.look}`, `Past: ${w.hero.past}`, `Skills: ${w.hero.skills.join(", ") || "none"}. Carries: ${w.hero.items.join(", ") || "nothing"}.`]),
+    ...block("place", [`${place.id}: ${place.name}. ${place.look}`, ...place.landmarks.map(l => `- ${l.id}: ${l.name}. ${l.look}`), hour(w)]),
+    ...here.map(p => {
+      const strangers = here.filter(x => x.id !== p.id && called(w, x.id, p.id) !== p.name).map(x => x.id)
+      return `<person id="${p.id}">\n${[
+        `${p.name}. ${p.look}`,
+        called(w, HERO, p.id) === p.name ? "The player's character knows the name." : `In prose, and to those who do not know the name: ${p.called}.`,
+        ...(strangers.length === 0 ? [] : [`Name not known to ${strangers.join(", ")}.`]),
+        `Voice: ${p.voice}`, `Wants: ${p.wants} Fears: ${p.fears}`,
+        `${p.stance} to the player's character, whom they call ${called(w, p.id, HERO)}.${p.state === "hurt" ? " Hurt." : ""}${p.follows ? " Goes with them." : ""}`,
+        ...keptBack(w, p).map(f => `Keeps back ${f}. What shows of it: ${p.covers[f]!}`),
+        ...views.get(p.id)!.rumours.map(r => `Has heard around: ${r}`),
+      ].join("\n")}\n</person>`
+    }),
+    ...Object.values(w.people).filter(p => p.place === w.here && p.state === "dead").map(p => `${called(w, HERO, p.id)} lies here dead.`),
+    ...list("true", [...facts.values()].map(f => `${f.id}${marks(knows(w, HERO, f.id) ? "" : "the player's character does not know", whose(w, id => factsOf(w, id).some(x => x.id === f.id)), here.some(p => confidedFact(w, p.id, f) !== "") ? "in confidence" : "")}: ${f.text}`)),
+    ...block("open", open.map(q => `${q.asks}\n${q.options.filter(o => truth(w, o.fact) === "open").map(o => `  - ${o.fact}: ${w.facts[o.fact]!.text}${o.insiders.length === 0 ? "" : ` (known then to ${o.insiders.join(", ")})`}`).join("\n")}`)),
+    ...list("clues", Object.values(w.clues).filter(c => spots.includes(c.at) && clueLives(w, c)).map(c => `${c.id}, on ${c.at}, ${c.free ? "free" : "check"}: ${c.text} Fits: ${c.fits.join(", ")}.`)),
+    ...list("known-places", Object.values(w.places).filter(p => p.id !== w.here && p.visited).map(p => `${p.id}: ${p.name}`)),
+    ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
+    ...(away(w).length === 0 ? [] : gone(w)),
+    ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
+    ...block("pressing", pressed(w, goneOn(w))),
+    // Nobody has been told of these yet: the scene is where they show.
+    ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
+    ...block("memory", memory.map(line)),
+    ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
+    ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
+    ...(more === "" ? [] : [more]),
+    `<player>\n${text}\n</player>`,
+    "Play the turn.",
+  ])
+}
+
+export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[]): Job<Solo> =>
+  ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, check })
+
+/** The plan of an answer. Who speaks, and what they give, is read off the lines: only a journey names them apart. */
+export function planOf(answer: Solo, idOf: (raw: string) => Id): Plan {
+  const { blocks, ...plan } = answer
+  if (plan.travel !== null || blocks.length === 0) return plan
+  const speakers = new Map<Id, Plan["speakers"][number]>()
+  for (const b of blocks) {
+    if (!b.who || !b.says?.trim()) continue
+    const who = idOf(b.who)
+    const cue = speakers.get(who) ?? { who, does: "answers" as const, gives: [] }
+    speakers.set(who, { ...cue, gives: [...new Set([...cue.gives, ...(b.lying ? [] : (b.tells ?? []).map(idOf))])] })
+  }
+  return { ...plan, speakers: [...speakers.values()] }
+}
+
+/**
+ * Why the scene of this answer can not stand, or null: the plan as it was allowed is not the one that the scene tells.
+ * `asked`: the plan with ids. `kept`: what is left of it.
+ */
+export function apartFrom(w: World, blocks: Script["blocks"], asked: Plan, kept: Plan): string | null {
+  if (!blocks.some(b => b.prose?.trim() || b.says?.trim())) return "it wrote no scene"
+  const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+  if ((asked.check === null) !== (kept.check === null)) return "its check was refused"
+  if ((asked.handoff === null) !== (kept.handoff === null)) return "its screen was refused"
+  if (!same([...new Set(asked.clues)], kept.clues)) return "a clue was refused"
+  if (!same(asked.seenBy, kept.seenBy)) return "who can see the act was refused"
+  if (!same(asked.happens.slice(0, 3).filter(h => h.trim() !== ""), kept.happens)) return "what happens gives a secret away"
+  if (!same(asked.moves, kept.moves) || !same(asked.harmed, kept.harmed) || !same(asked.items.gained, kept.items.gained)) return "a change was refused"
+  if (!same(asked.speakers.map(s => s.who), kept.speakers.map(s => s.who))) return "a speaker was refused"
+  const refused = asked.speakers.flatMap((s, i) => s.gives.filter(f => !kept.speakers[i]!.gives.includes(f)))
+  // An id that means nothing, or a fact that the hero has, costs nothing: the words are read for themselves.
+  if (refused.some(f => w.facts[f] !== undefined && !knows(w, HERO, f))) return "somebody gives what they may not"
+  const near = kept.seenBy
+  if (kept.speakers.some(s => near !== null && !near.includes(s.who))) return "somebody speaks who can not hear the act"
+  if (kept.speakers.some(s => kept.harmed.some(h => h.who === s.who && h.state === "dead"))) return "somebody speaks who is dead by now"
+  return null
+}

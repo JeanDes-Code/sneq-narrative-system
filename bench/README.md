@@ -61,6 +61,7 @@ node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [
 - `--repeat N` plays and grades each probe N times.
 - `--lines-last` plays as a host that shows the lines after the prose (`linesLast`): the narrator then runs beside the actors. It is kept in `meta.json`.
 - `--cast` seats one call for those who speak together (`cast`, the model and effort of the actor). It is kept in `meta.json`.
+- `--solo` seats one call that decides the turn and writes its scene (`solo`, the model and effort of the director). With `--cast` too, a scene that can not stand is written again by the cast. It is kept in `meta.json`. Its one prompt holds what everybody has: for the walls and the stock, a person's part is what no mark in it keeps from them.
 - `--memory none|real` and `--answers <file>` are for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
 - An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory`, `--lines-last`, `--cast` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.

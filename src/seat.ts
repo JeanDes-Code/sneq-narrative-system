@@ -5,7 +5,7 @@
 
 import { z } from "zod"
 
-export const ROLES = ["director", "actor", "cast", "warden", "narrator", "chronicler", "faction", "architect"] as const
+export const ROLES = ["director", "solo", "actor", "cast", "warden", "narrator", "chronicler", "faction", "architect"] as const
 export type Role = (typeof ROLES)[number]
 
 export interface Call {
@@ -29,7 +29,8 @@ export type Provider = (call: Call) => Promise<Answer>
 
 /**
  * Who sits where. `actor:corl` seats somebody for one character only, and wins over `actor`. A `cast` seat is taken up
- * only when it is named: it writes the lines of all who speak in one call.
+ * only when it is named: it writes the lines of all who speak in one call. So is a `solo` seat, which decides the turn and
+ * writes its scene in one call.
  */
 export type Seats = Provider | ({ default: Provider } & { [seat: string]: Provider })
 

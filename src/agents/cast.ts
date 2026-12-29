@@ -79,6 +79,9 @@ export interface CastJob {
   held: Fact[]
 }
 
+/** A scene to play: one to ask for, or with `job` null one that is written already, by somebody who had what all of `minds` have. */
+export type ToPlay = CastJob | (Omit<CastJob, "job"> & { job: null; answer: Script; minds: readonly Id[] })
+
 /** What each of these has, by who has it: everybody who holds an item is named once for it. */
 function grouped<T>(minds: readonly Id[], of: (mind: Id) => readonly T[], key: (item: T) => unknown): { holders: Id[]; items: T[] }[] {
   const holders = new Map<unknown, { item: T; who: Id[] }>()

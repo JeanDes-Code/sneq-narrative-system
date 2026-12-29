@@ -23,6 +23,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   const calls: Call[] = []
   const idle: Record<Role, (call: Call) => unknown> = {
     director: () => plan(),
+    solo: () => ({ blocks: [{ prose: "The fog moves." }], seen: "The stranger waits.", happens: [] }),
     actor: () => line(),
     cast: call => ({ blocks: [{ prose: "The fog moves." }, ...[...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Hm." }))] }),
     warden: () => ({ leaks: [], apartGivesAway: false }),
@@ -41,11 +42,13 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   }
   /** The same seats with one named for those who speak together. */
   const together = { default: provider, cast: provider }
-  return { provider, together, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
+  /** With one that decides the turn and writes its scene. */
+  const alone = { ...together, solo: provider }
+  return { provider, together, alone, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
 }
 
-export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay(), cast = false) {
+export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay(), cast: boolean | "solo" = false) {
   const seats = script(replies)
   const troubles: unknown[] = []
-  return { seats, troubles, table: Table.create(seed, { seats: cast ? seats.together : seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
+  return { seats, troubles, table: Table.create(seed, { seats: cast === "solo" ? seats.alone : cast ? seats.together : seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
 }

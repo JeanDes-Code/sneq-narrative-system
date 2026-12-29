@@ -44,6 +44,11 @@ export function had(entries, mind, turns) {
  */
 export function held(call) {
   if (call.role === "actor") return [[call.as, call.user]]
+  // One writer had it all: what is a person's is what no mark keeps from them.
+  if (call.role === "solo") return [...call.user.matchAll(/^<person id="([^"]+)">$/gm)].map(([, id]) => [id, call.user
+    .replace(/<person id="([^"]+)">\n[\s\S]*?\n<\/person>/g, (all, who) => (who === id ? all : ""))
+    .replace(/<(open|clues|just-before|player)>\n[\s\S]*?\n<\/\1>/g, "")
+    .split("\n").filter(l => { const m = /^(?:- \S+ )?\([^)]*?(?:only ([^;)]+)|nobody here)[^)]*\)/.exec(l); return m === null || (m[1]?.split(", ").includes(id) ?? false) }).join("\n")])
   if (call.role !== "cast") return []
   const shared = call.user.replace(/<(speaker|known-by) [^>]*>\n[\s\S]*?\n<\/\1>/g, "")
   const blocks = [...call.user.matchAll(/<(speaker|known-by) (?:id|who)="([^"]*)">\n[\s\S]*?\n<\/\1>/g)]

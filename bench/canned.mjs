@@ -66,6 +66,12 @@ export function cannedSeats({ turn, here, memory, apart }) {
   let spoken = 0
   const travels = turn?.go !== undefined && turn.go !== here
   const answers = {
+    // The plan and the scene at once. A journey has no scene of its own here either: the engine asks for it.
+    solo: s => {
+      spoken = canned.lines.length
+      const scene = travels ? [] : [{ prose: canned.prose }, ...waiting.splice(0).map(l => ({ who: l.who, says: l.text }))]
+      return { ...answers.director(s), ...(travels ? {} : { speakers: [] }), blocks: scene }
+    },
     director: s => fill(s, {
       seenBy: canned.seenBy,
       // Asked of the director's model beforehand (apart.mjs).
