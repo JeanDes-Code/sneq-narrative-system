@@ -64,6 +64,8 @@ export interface Entry {
   /** did: an act of the hero, with the words spoken in it. */
   kind: "said" | "seen" | "did"
   by: Id | null; text: string; heard: Id[]
+  /** What the player typed, where `text` is the director's account of it. For the host and the record: no prompt renders it. */
+  typed?: string
   /** The speaker knows this is false. Only the speaker and the director are ever told. */
   lie?: boolean
   /** What somebody who stood by saw of a private act. It is no part of the act: those in on it never get it. */

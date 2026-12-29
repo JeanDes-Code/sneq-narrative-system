@@ -482,7 +482,7 @@ describe("a fact is told only when the words carry it", () => {
     expect(knows(t.world, HERO, "quay.lamp")).toBe(false)
     expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
   })
-  it.each([["lies", "Fine night.", true, ["quay.lamp"]], ["does not list it", "Arno went to the green lamp at dawn.", false, []], ["says nothing", null, false, ["quay.lamp"]]])("shows the player what was to be given when the speaker %s", async (_, says, lying, tells) => {
+  it.each([["lies", "Fine night.", true, ["quay.lamp"]], ["says nothing", null, false, ["quay.lamp"]]])("shows the player what was to be given when the speaker %s", async (_, says, lying, tells) => {
     const said = line({ says, does: "shrugs", lying, tells })
     const { table: t } = table({ director: [gives], actor: [said, said] })
     const beat = await t.say("Where is the boy?")
@@ -490,6 +490,13 @@ describe("a fact is told only when the words carry it", () => {
     expect(knows(t.world, HERO, "quay.lamp")).toBe(true)
     expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
     expect(t.world.names["hero"]).toContain("maud")
+  })
+  it("counts the words as told when the speaker does not list them", async () => {
+    const said = line({ says: "Arno went to the green lamp at dawn." })
+    const { table: t } = table({ director: [gives], actor: [said, said] })
+    expect((await t.say("Where is the boy?")).clues).toEqual([])
+    expect(knows(t.world, HERO, "quay.lamp")).toBe(true)
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(true)
   })
   it("adds no clue when the words say it", async () => {
     const { table: t } = table({ director: [gives], actor: [line({ says: "Arno went to the green lamp at dawn.", tells: ["quay.lamp"] })] })

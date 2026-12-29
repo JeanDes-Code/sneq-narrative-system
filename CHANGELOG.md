@@ -38,6 +38,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.
 - `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
 - `TableOptions.onBlock` hands over each block of the scene as soon as it has passed the warden and the walls. The API seat streams for it (`Call.onText`), and the bench reports the wait until the first words.
+- A scene written in one call keeps more walls: a line does not repeat what only others remember, prose does not run ahead of the line that gives, somebody made dead says nothing, and a scene with no usable line is told the other way. A fact said by words counts as told, listed or not. The player's words are kept in the save as typed (`Entry.typed`).
 
 ## 0.6.2 (2026-09-08)
 

@@ -191,7 +191,8 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
     const mine = view(p.id)
     // A single speaker among these has their own. With all of them the same, it is shared.
     const own = speakers.length === 1 ? { knows: [], remembers: [], around: [] } : held([p.id])
-    const others = present(w).map(x => x.id).filter(id => id !== p.id && called(w, p.id, id) !== hers(id))
+    // Only names that they have: what the prose calls somebody else may be a name that they have not heard.
+    const others = present(w).map(x => x.id).filter(id => id !== p.id && called(w, p.id, id) === w.people[id]!.name && w.people[id]!.name !== hers(id))
     // What several remember is written without saying who lied: the liar is told here.
     const lied = memories.filter(g => g.holders.length > 1 && g.holders.includes(p.id)).flatMap(g => g.items).filter(e => e.lie && e.by === p.id)
     return seals([p.id], [`<speaker id="${p.id}">\n${[

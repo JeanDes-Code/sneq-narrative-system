@@ -15,6 +15,21 @@ export interface MindView {
 
 const factionsOf = (w: World, person: Id) => Object.values(w.factions).filter(f => f.members.includes(person))
 
+/** So many words in a row are not there by chance: no line of the recorded scenes shared more than 6 with a memory it had not heard. */
+const RUN = 7
+const plainWords = (s: string): string[] => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** Whether `text` has a run of words out of `theirs` that nothing in `own` has too. */
+export function repeats(text: string, theirs: readonly string[], own: readonly string[]): boolean {
+  const said = plainWords(text)
+  if (said.length < RUN || theirs.length === 0) return false
+  const [from, mine] = [theirs, own].map(texts => texts.map(t => ` ${plainWords(t).join(" ")} `))
+  return said.slice(RUN - 1).some((_, i) => {
+    const run = ` ${said.slice(i, i + RUN).join(" ")} `
+    return from!.some(t => t.includes(run)) && !mine!.some(t => t.includes(run))
+  })
+}
+
 /** Everything this mind was there for, oldest first. A faction hears its members after the time a report takes. */
 export function heardBy(w: World, mind: Id): Entry[] {
   const faction = w.factions[mind]
