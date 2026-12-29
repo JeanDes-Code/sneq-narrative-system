@@ -10,6 +10,8 @@ export const Chronicle = z.object({
   facts: z.array(z.object({ text: z.string(), about: z.array(z.string()) })),
   claims: z.array(z.object({ by: z.string(), text: z.string() })),
   told: z.array(z.string()),
+  // With none written, the rest of the answer still stands.
+  self: z.array(z.string()).default([]),
   gained: z.array(z.string()),
   lost: z.array(z.string()),
 })
@@ -21,6 +23,7 @@ export const CHRONICLER_SYSTEM = `You keep the record of a story, so that nothin
 - Never keep a mood, the weather, a passing gesture, a guess, or what <known> already holds.
 - "about": ids from <ids>.
 - "told": the ids in <perhaps-told> that a spoken line of that person really gives the player, in any words or language. A denial, a hint or a question gives nothing. [] when there is no <perhaps-told>. What <perhaps-told> holds never goes in "facts".
+- "self": when the words in <player> say something of the hero that somebody could later be asked about, or hear contradicted (a trade, a past, family, a name, a habit, a skill, a taste, a fear, a health, something they own, owe or never did), copy that piece of <player> word for word, as short as it still says it. A joke or a boast counts. What they are doing right now, a plan, a request or a question about somebody else is not it. 2 at most, and most turns have none.
 - "gained", "lost": things the hero now carries or no longer carries, only when the prose shows it change hands. "lost" uses the words of <carries>. What <carries> lists is carried already: do not add it again under another name.
 - ${DATA}`
 

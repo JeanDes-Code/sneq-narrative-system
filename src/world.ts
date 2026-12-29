@@ -141,6 +141,11 @@ export interface World {
   rumours: Rumour[]
   /** What people told the hero, true or not. */
   claims: { turn: number; by: Id; text: string }[]
+  /**
+   * The pieces of the player's words that say something of the hero, by turn, as the chronicler copied them out. Who has
+   * one is who heard the hero that turn. A save from before them has none.
+   */
+  selves?: { turn: number; text: string }[]
   /** Signs that no beat has shown yet. */
   due: { place: Id; text: string; /** Only the hero notices. */ quiet?: boolean }[]
   pending: Pending | null
@@ -167,6 +172,7 @@ export type Event =
   | { k: "scheme"; faction: Id; advanced: boolean }
   | { k: "rumour"; rumour: Rumour }
   | { k: "claim"; by: Id; text: string }
+  | { k: "self"; text: string }
   | { k: "press"; place: Id; text: string | null }
   | { k: "pending"; pending: Pending | null }
   | { k: "failed"; on: Id; skill: string | null; learned: number }
@@ -323,6 +329,7 @@ export function applyTo(w: World, e: Event): void {
       return
     }
     case "claim": w.claims.push({ turn: w.turn, by: e.by, text: e.text }); return
+    case "self": (w.selves ??= []).push({ turn: w.turn, text: e.text }); return
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return
     case "place": addPlace(w, e.seed); return
