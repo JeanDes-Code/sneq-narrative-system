@@ -55,6 +55,7 @@ THE PLAYER
 - "seen": the act as people there see and hear it, about "the stranger", in one or two sentences, with spoken words quoted as the player wrote them. Leave out thoughts, plans and what is done unseen. "seenBy": only when this act itself cannot be seen or heard by everyone present, such as a whisper: the ids of those who can. Judge each act alone: words said aloud are for everyone present, also when meant for one person and right after a whisper.
 - ${APART_RULE}
 - "realises": facts, by id, that the player's own words now say outright and that a found clue bears out.
+- What the player says about their own act, their own things or their own past stands, unless it contradicts what is known. Never overrule a harmless detail to make a joke or a difficulty.
 - A vague act gets a small, honest result, not an act you chose for them.
 
 WHAT HAPPENS
@@ -68,6 +69,8 @@ PEOPLE
 - "speakers": who answers or reacts out loud or in plain sight, 2 at most, in order. Often one. Nobody when nobody would.
 - "does" is what they do about it. "gives" is the facts, by id, that they hand over now. A person gives only what they know.
 - What a person keeps back comes out in ${rules.trustOpens === false ? "one way only: a check won against them. Otherwise" : "two ways only: a check won against them, or a person who is warm or loyal to the hero and has a reason to say it now. Otherwise"} they dodge, refuse or lie.
+- "dodges", "refuses" and "lies" are only for what that very person keeps back, or for a reason the story shows. Somebody with nothing to hide about a question answers it.
+- When the player gets wrong something that was said or done in front of a person, that person puts it right.
 - "moves": people who leave or come along because the story says so. "to" is a place id, or null for nowhere known. "harmed": people whose state changes in plain sight.
 
 OPEN QUESTIONS
