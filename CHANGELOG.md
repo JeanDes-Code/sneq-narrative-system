@@ -22,6 +22,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - The warden also reads `seen`, `travel.then`, gained items and the host's lines (`HostFields.lines`). The `host` event lists the stopped ones in `leaks`.
 - A failed narrator or actor no longer loses the turn. `SeatError.as` says whose seat failed. `timeoutMs` can be set for each role.
 - The plan has `items`: what changes hands by the act.
+- The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.
 - `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
 
 ## 0.6.2 (2026-09-08)
