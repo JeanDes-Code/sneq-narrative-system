@@ -55,6 +55,8 @@ const UNCLEAR = "The stranger does or says something that cannot be made out."
 class Draft {
   readonly events: Event[] = []
   readonly unsure: Unsure[] = []
+  /** Who could see this turn, when it was played unseen. */
+  seenBy: Id[] | null = null
   constructor(readonly world: World) {}
   put(...events: Event[]): void {
     for (const e of events) { applyTo(this.world, e); this.events.push(structuredClone(e)) }
@@ -120,14 +122,13 @@ export class Table {
 
   /** Throws the dice of the open check. */
   roll(request?: string): Promise<Beat> {
-    let unseenBy: Id[] | null = null
     return this.#turn(request ?? null, "roll", async d => {
       const { pending } = d.world
       if (pending?.kind !== "check") throw new TableError("no check is open")
       const { won, twist, shown } = this.#rules.roll(pending, d.world, this.#random)
       d.put({ k: "pending", pending: null })
       const { stakes, wins, on } = pending
-      if (pending.seenBy !== null) unseenBy = [...pending.seenBy, on]
+      if (pending.seenBy !== null) d.seenBy = [...pending.seenBy, on]
       const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]]), ...dueHere(d.world)].filter(s => s !== "")
       if (!won) d.put({ k: "failed", on, skill: pending.skill, learned: learned(d.world) })
       // Only those who could see the try see how it ends.
@@ -150,7 +151,7 @@ export class Table {
       const { lines, shows } = this.#keep(d, await this.#actors(d, cues, happened, near))
       clues.push(...shows)
       return this.#tell(d, { player: null, happened, tried: pending.tries, clues, lines, stopsAt: null, arrives: false }, shown)
-    }, null, () => unseenBy)
+    }, null)
   }
 
   /** Brings back what happened on a screen of the host's own. */
@@ -193,8 +194,7 @@ export class Table {
     this.#world = structuredClone(d.world)
   }
 
-  /** `only`: who could see a turn that was played unseen. */
-  #turn(request: string | null, body: string, play: (d: Draft) => Promise<Beat>, player: string | null, only: () => Id[] | null = () => null): Promise<Beat> {
+  #turn(request: string | null, body: string, play: (d: Draft) => Promise<Beat>, player: string | null): Promise<Beat> {
     return this.#inOrder(async () => {
       const last = this.#world.request
       if (request !== null && last?.id === request) {
@@ -208,7 +208,7 @@ export class Table {
       this.options.onBeat?.(structuredClone(beat))
       if (beat.answer !== null) return structuredClone(beat)
       if (beat.blocks.length > 0) {
-        const tidied = await this.#after(after => this.#chronicle(after, beat, player, only(), d.unsure))
+        const tidied = await this.#after(after => this.#chronicle(after, beat, player, d.seenBy, d.unsure))
         // With nobody to say what the lines gave, what the speaker meant to tell counts as told.
         if (!tidied) await this.#after(async after => this.#tellUnsure(after, d.unsure))
       }
