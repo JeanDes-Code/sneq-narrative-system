@@ -7,7 +7,7 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
-import { called, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, wholeOf } from "../view.js"
+import { called, calls, confidedFact, factsOf, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
 import { Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
@@ -79,11 +79,16 @@ export const atMost = (blocks: Script["blocks"]): Script["blocks"] => {
 /** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
 const SO_FAR = 5000
 
-/** The one the player's words turn to: who is named first of those here. */
-export const askedFirst = (w: World, text: string): Id | null => {
+/** Those here whom the player's words name, in that order. */
+const named = (w: World, text: string): Id[] => {
   const at = (name: string): number => Math.min(...name.toLowerCase().split(/\s+/).map(n => text.toLowerCase().indexOf(n)).filter(i => i >= 0), text.length)
-  const named = present(w).filter(p => saysName(w, text, p.id)).sort((a, b) => at(a.name) - at(b.name))
-  return named[0]?.id ?? null
+  return present(w).filter(p => saysName(w, text, p.id)).sort((a, b) => at(a.name) - at(b.name)).map(p => p.id)
+}
+
+/** The one the player's words turn to: who is called by name, or else who is named first of those here. */
+export const askedFirst = (w: World, text: string): Id | null => {
+  const all = named(w, text)
+  return all.find(id => calls(w, text, id)) ?? all[0] ?? null
 }
 
 /** Who of those here has it. Nothing when all have. */
@@ -94,26 +99,34 @@ const whose = (w: World, has: (mind: Id) => boolean): string => {
 }
 
 /**
- * What of the record is kept from the one call. A confidence is in sight only when the turn can need it: its holder is
- * spoken to, or the words touch it. What is not there can not slip.
+ * What of the record is kept from the one call. A confidence is in sight only when the turn can need it: its holder may
+ * be the one spoken to, or the words touch it. What is not there can not slip.
  */
 export function closedTo(w: World, text: string): (e: Entry) => boolean {
-  const { spokenTo, asked, touches } = turnedTo(w, text)
+  const { named, spokenTo, touches } = turnedTo(w, text)
   return e => {
-    if (!inConfidence(w, e)) return asked !== null && e.by === HERO && !present(w).some(p => e.heard.includes(p.id)) && !touches(e.text)
-    if (spokenTo !== null && e.heard.includes(spokenTo)) return false
-    return asked !== null || !touches(e.text)
+    if (!inConfidence(w, e)) return named.length > 0 && e.by === HERO && !present(w).some(p => e.heard.includes(p.id)) && !touches(e.text)
+    if (spokenTo.some(id => e.heard.includes(id))) return false
+    return named.length > 0 || !touches(e.text)
   }
 }
 
-/** Who the words turn to, or else who the talk was with, and whether they touch something that is not in plain sight. */
-function turnedTo(w: World, text: string): { asked: Id | null; spokenTo: Id | null; touches: (what: string) => boolean } {
+/** Words for somebody spoken to. In another language only the names count. */
+const YOU = /(?<![\p{L}'’])(?:you|your|yours|yourself|tu|te|toi|ton|ta|tes|t['’]\p{L}+|vous|votre|vos)(?!\p{L})/iu
+
+/**
+ * Who the words name, who of those here they may be for, and whether they touch something that is not in plain sight.
+ * One left out by mistake has forgotten what they were told. One too many is for the keeper to watch.
+ */
+function turnedTo(w: World, text: string): { named: Id[]; spokenTo: Id[]; touches: (what: string) => boolean } {
   const place = w.places[w.here]!
-  const asked = askedFirst(w, text)
+  const here = named(w, text)
   const last = w.entries.findLast(e => e.by === HERO && e.turn < w.turn)
-  const spokenTo = asked ?? (last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text))
+  const before = last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text)
+  // The talk goes on when nobody is named, or when somebody is only spoken of.
+  const goesOn = before !== null && (here.length === 0 || (YOU.test(text) && !here.some(id => calls(w, text, id))))
   const sight = [w.hero.name, ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
-  return { asked, spokenTo, touches: what => sharedWords(text, [what], sight).length > 0 }
+  return { named: here, spokenTo: [...new Set([...here, ...(goesOn ? [before] : [])])], touches: what => sharedWords(text, [what], sight).length > 0 }
 }
 
 export function soloPrompt(w: World, text: string, more = ""): string {
@@ -126,7 +139,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length),
     ...[...views.values()].flatMap(v => v.memories),
   ])
-  const { asked, spokenTo, touches } = turnedTo(w, text)
+  const { named, spokenTo, touches } = turnedTo(w, text)
   const closed = closedTo(w, text)
   // A piece of a line stands where the line would, and only when the line itself is not there.
   const cut = new Map<Entry, Entry[]>()
@@ -137,8 +150,8 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   const facts = new Map(relevantFacts(w, text, new Set(memory.map(e => e.turn))).map(f => [f.id, f]))
   for (const v of views.values()) for (const f of v.facts) facts.set(f.id, f)
   for (const f of facts.values()) {
-    if (!here.some(p => confidedFact(w, p.id, f) !== "") || (spokenTo !== null && factsOf(w, spokenTo).some(x => x.id === f.id))) continue
-    if (asked !== null || !touches(f.text)) facts.delete(f.id)
+    if (!here.some(p => confidedFact(w, p.id, f) !== "") || spokenTo.some(id => factsOf(w, id).some(x => x.id === f.id))) continue
+    if (named.length > 0 || !touches(f.text)) facts.delete(f.id)
   }
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
@@ -175,7 +188,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
     ...block("pressing", pressed(w, goneOn(w))),
     // Nobody has been told of these yet: the scene is where they show.
     ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
-    ...block("memory", [...memory.flatMap(e => (back.has(e) ? [line(e)] : cut.get(e)!.map(c => line(e, c)))), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${asked === null ? "" : `, and ${asked} knows nothing of it`}.`])]),
+    ...block("memory", [...memory.flatMap(e => (back.has(e) ? [line(e)] : cut.get(e)!.map(c => line(e, c)))), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${named.length === 0 ? "" : `, and ${named.join(", ")} ${named.length === 1 ? "knows" : "know"} nothing of it`}.`])]),
     ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
@@ -191,8 +204,11 @@ export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) =
 const KEPT = 0.4
 
 /** The plan of an answer. Who speaks, and what they give, is read off the lines: only a journey names them apart. */
-export function planOf(answer: Solo, idOf: (raw: string) => Id, text: string): Plan {
-  const { blocks, ...rest } = answer
+export function planOf(w: World, answer: Solo, idOf: (raw: string) => Id, text: string): Plan {
+  const { blocks, ...written } = answer
+  // What is said to somebody who stands there reaches them, whatever the record says of who heard it.
+  const to = written.seenBy?.length === 0 && written.travel === null ? present(w).find(p => speaksTo(w, text, p.id)) : undefined
+  const rest = to === undefined ? written : { ...written, seenBy: [to.id] }
   // What was said in private must be in what its hearers keep, or it is gone for good.
   const words = sharedWords(text, [text], [])
   const lost = rest.seenBy !== null && rest.travel === null && words.length > 0 && sharedWords(text, [rest.seen], []).length < words.length * KEPT

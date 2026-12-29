@@ -367,6 +367,30 @@ export function saysName(w: World, text: string, who: Id): boolean {
   return ownWords(w, who).some(x => whole(escaped(x)).test(text))
 }
 
+/** Speech set off by quotes in the player's words. */
+export const SPOKEN = /"([^"]*)"|“([^”]*)”|«([^»]*)»/g
+
+/** What the player's words say aloud, and what stands before it: what is quoted, or what follows a colon. Null when they set nothing off. */
+export function speechOf(text: string): { lead: string; words: string } | null {
+  const quoted = [...text.matchAll(SPOKEN)]
+  if (quoted.length > 0) return { lead: text.slice(0, quoted[0]!.index), words: quoted.map(m => m[1] ?? m[2] ?? m[3]!).join(" ").trim() }
+  const at = text.search(/:\s/)
+  return at < 0 ? null : { lead: text.slice(0, at), words: text.slice(at + 1).trim() }
+}
+
+/** The names of somebody that the words may use for them, as a pattern. */
+const naming = (w: World, who: Id): string => [w.people[who]!.name, ...ownWords(w, who)].filter(n => n !== "").map(escaped).join("|")
+
+/** Whether the words call somebody by name ("Dorrit, that thing", "I murmur to Dorrit: ..."), and do not only speak of them. */
+export const calls = (w: World, text: string, who: Id): boolean =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${naming(w, who)})\\s*(?:[,:!?]|["“«]|$)`, "iu").test(text)
+
+/** Whether these words set speech off and say that it is for somebody: the name right before it, or after "to". */
+export function speaksTo(w: World, text: string, who: Id): boolean {
+  const lead = speechOf(text)?.lead.trim()
+  return lead !== undefined && new RegExp(`(?:(?<![\\p{L}])(?:to|à)\\s+(?:${naming(w, who)})(?![\\p{L}\\p{N}'’])|(?<![\\p{L}\\p{N}])(?:${naming(w, who)}),?$)`, "iu").test(lead)
+}
+
 /** A line of the director or of the record, with the names that `mind` has not heard put as what they would call them. */
 export function inTheirWords(w: World, mind: Id, text: string): string {
   const instead = new Map<string, string>()

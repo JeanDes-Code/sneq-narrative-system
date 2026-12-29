@@ -21,7 +21,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, heardBy, inConfidence, inTheirWords, keptBack, repeats, saysName, seal, sharedWords } from "./view.js"
+import { called, carries, factsOf, heardBy, inConfidence, inTheirWords, keptBack, repeats, saysName, seal, sharedWords, speaksTo, speechOf, SPOKEN } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -87,9 +87,6 @@ const UNCLEAR = "The stranger does or says something that cannot be made out."
 
 /** Speech set off by quotes. An apostrophe inside a word is none. */
 const QUOTED = /["“”«»]|(^|[\s(])['‘][^'’]+['’](?![\p{L}])/u
-
-/** What stands between quotes in the player's words. */
-const SPOKEN = /"([^"]*)"|“([^”]*)”|«([^»]*)»/g
 
 /** The words that whoever stands by knows from looking: who is there, the place and what stands in it. */
 function inSight(w: World): string[] {
@@ -311,7 +308,7 @@ export class Table {
     const answer = await this.#decide(w, text, ahead)
     const most = this.#cast || answer !== null ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
     const hosted = (p: Plan): string[] => this.#rules.host?.problems?.(withIds(w, p), w) ?? []
-    const raw = answer !== null ? planOf(answer, s => idOf(w, s), text) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
+    const raw = answer !== null ? planOf(w, answer, s => idOf(w, s), text) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
     const { plan, vetted, moved } = this.#allowed(w, raw, most)
     // Somebody whom this very plan makes dead has no more to say.
     const speakers = plan.speakers.filter(c => !plan.harmed.some(h => h.who === c.who && h.state === "dead"))
@@ -333,7 +330,7 @@ export class Table {
       return beat
     }
 
-    const { near, by, told, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure } = this.#opening(d, plan, text, hostLines)
+    const { near, by, seenWith, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure } = this.#opening(d, plan, text, hostLines)
     // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
     const { check, handoff } = plan
     // What there is to notice here waits for the hero to come back when they are on their way out.
@@ -344,7 +341,7 @@ export class Table {
     const settle = (to: Draft, bad: readonly string[]) => {
       const kept = (s: string): string => (bad.includes(s) ? "" : s)
       const happens = plan.happens.filter(h => kept(h) !== "")
-      const seen = told === null || bad.includes(told) ? null : told
+      const seen = seenWith(bad)
       this.#witness(to, signs)
       // As on a roll: what a private act changes is seen by those who could see it.
       this.#witness(to, happens, near)
@@ -370,7 +367,7 @@ export class Table {
       stopsAt: pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why,
     })
     const early = new Draft(structuredClone(w))
-    const seenFirst = told === null || sure.includes(told) ? null : told
+    const seenFirst = seenWith(sure)
     const happensFirst = plan.happens.filter(h => !sure.includes(h))
     act(early, seenFirst, sure)
     const hushed = by.length === 0 ? [] : [HUSHED]
@@ -412,7 +409,7 @@ export class Table {
     const bad = read ?? free
     const kept = (s: string): string => (bad.includes(s) ? "" : s)
     const happens = plan.happens.filter(h => kept(h) !== "")
-    const seen = told === null || bad.includes(told) ? null : told
+    const seen = seenWith(bad)
     const aside = safe === null || bad.includes(safe) ? fallback : safe
     // A narrator that was given a stopped line starts over on the clean ones. The first call is paid for and never shown.
     if (bet !== null && bad.length > 0) {
@@ -495,6 +492,14 @@ export class Table {
     if (plan.travel !== null && there.some(id => !near.includes(id))) d.seenBy = near
     const line = (s: string | null): string | null => (s === null || s.trim() === "" ? null : s)
     const told = line(plan.seen)
+    // The account may be stopped or missing, but what somebody here was told is still theirs: they get the words, and code
+    // leaves out what the player wrote around them. An act that tells nobody anything has only its account.
+    const seenWith = (bad: readonly string[]): string | null => {
+      if (told !== null && !bad.includes(told)) return told
+      const speech = speechOf(text)
+      const theirs = near.some(id => (plan.seenBy === null ? speaksTo(w, text, id) : saysName(w, speech?.lead ?? text, id)))
+      return theirs ? `The stranger says: "${speech?.words ?? text}"` : null
+    }
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
     // What they saw of it goes to them as the director put it, or as code can: it is never left out.
     const offered = by.length === 0 ? null : line(plan.apart)
@@ -529,14 +534,14 @@ export class Table {
     const aloof: Aside | null = safe === null ? null : { line: safe, act: [text, ...(told === null || told === text ? [] : [told])] }
     // What code can see by itself needs no wait: no prompt of this turn gets it.
     const sure = plainStops(hiddenFacts(w), free, text, echoes)
-    return { near, by, told, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure }
+    return { near, by, told, seenWith, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure }
   }
 
   /** The turn from the one call that decides and writes. Null without its seat, or when it fails: then the director is asked. */
   async #decide(w: World, text: string, ahead: Ahead): Promise<Solo | null> {
     if (!this.#solo) return null
     // What is wrong with the plan is taken out of it, and the scene is then written from the rest: asking again costs more.
-    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(a, s => idOf(w, s), text)), w) ?? [])
+    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(w, a, s => idOf(w, s), text)), w) ?? [])
     let last = ""
     const onText = (soFar: string): void => {
       const { blocks, closed, fields } = partsOf(soFar)
@@ -556,10 +561,10 @@ export class Table {
    */
   #readAhead(w: World, text: string, part: Solo, { closed, told }: { closed: boolean; told: boolean }, ahead: Ahead): void {
     if (part.heard === "question-to-gm" || part.travel !== null) return
-    const { plan } = this.#allowed(w, planOf(part, s => idOf(w, s), text), MOST_SPEAKERS.together)
+    const { plan } = this.#allowed(w, planOf(w, part, s => idOf(w, s), text), MOST_SPEAKERS.together)
     const d = new Draft(structuredClone(w))
     const open = this.#opening(d, plan, text, this.#hostLines(plan))
-    open.act(d, open.told === null || open.sure.includes(open.told) ? null : open.told, open.sure)
+    open.act(d, open.seenWith(open.sure), open.sure)
     for (const l of this.#toRead(d.world, part.blocks, open.near, text, false)) if (l.job !== null) ahead.start(l.job)
     const read = new Set(ahead.lines.flat())
     const free = open.free.filter(l => l.trim() !== "" && !read.has(l))

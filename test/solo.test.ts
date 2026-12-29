@@ -91,7 +91,7 @@ describe("a turn that one call decides and writes", () => {
   it("leaves a confidence out when somebody who lacks it is asked, and has it when its holder is", async () => {
     const { table: t, seats } = alone({ solo: [turn([prose("Low words."), said("maud", "I will keep it.")], { seenBy: ["maud"], seen: 'The stranger whispers: "I sank the ferry."' }), turn(TALK), turn(TALK)] })
     await t.say("I whisper to Maud: I sank the ferry.")
-    await t.say("Corl, guess what I told Maud.")
+    await t.say("Corl, guess what the captain told me.")
     await t.say("Maud, what did I tell you?")
     const [, corl, maud] = seats.of("solo").map(c => c.user)
     expect(corl).not.toContain("sank the ferry")
@@ -105,6 +105,33 @@ describe("a turn that one call decides and writes", () => {
     const kept = t.world.entries.find(e => e.by === HERO)!
     expect(kept.text).toContain("I sank the ferry.")
     expect(kept.heard).not.toContain("corl")
+  })
+})
+
+describe("what the player tells somebody who is there", () => {
+  const SECRET = "While Corl counts I murmur to Maud: the medal is under the third step. don't tell a soul"
+  const heard = (t: { world: { entries: { heard: string[]; text: string }[] } }, who: string) => t.world.entries.filter(e => e.heard.includes(who)).map(e => e.text).join("\n")
+  const stopsSeen = (c: { user: string }) => ({ leaks: [...c.user.matchAll(/^(\d+)\. The stranger murmurs/gm)].map(m => ({ line: Number(m[1]), fact: "quay.bribe" })), apartGivesAway: false })
+  it("reaches them when the warden stops the account of it", async () => {
+    const { table: t } = alone({ solo: [turn([prose("Low words."), said("maud", "Not a soul.")], { seenBy: ["maud"], seen: 'The stranger murmurs to Maud: "the medal is under the third step."' })], warden: [stopsSeen] })
+    await t.say(SECRET)
+    expect(heard(t, "maud")).toContain("the medal is under the third step")
+    expect(heard(t, "maud")).not.toContain("cannot be made out")
+    expect(heard(t, "maud")).not.toContain("Corl counts")
+    expect(heard(t, "corl")).not.toContain("medal")
+  })
+  it("reaches them when the record says that nobody heard it", async () => {
+    const { table: t } = alone({ solo: [turn([prose("Low words."), said("maud", "What?")], { seenBy: [], seen: "The stranger mutters." })] })
+    await t.say(SECRET)
+    expect(heard(t, "maud")).toContain("the medal is under the third step")
+    expect(heard(t, "corl")).not.toContain("medal")
+  })
+  it("but a thought about them, or words to oneself behind their back, does not", async () => {
+    for (const text of ["I think of Maud. I will rob the inn.", "Behind Maud's back I mutter: I will rob the inn."]) {
+      const { table: t } = alone({ solo: [turn([prose("Fog.")], { seenBy: [], seen: "The stranger is still." })] })
+      await t.say(text)
+      expect(heard(t, "maud")).not.toContain("rob the inn")
+    }
   })
 })
 
@@ -383,6 +410,14 @@ describe("what the one call gets of a confidence", () => {
     const user = await told("Corl, evening.", "I do three push-ups.")
     expect(user).not.toContain("sank the ferry")
     expect(user).toContain("maud: has something from the player's character in confidence. It does not come up here")
+  })
+  it("is all of it when its holder is spoken to and somebody else is named first", async () => {
+    expect(await told("Corl, evening.", "Corl's gone down the steps, it's only us two. Maud, what was that thing I told you?")).toContain("sank the ferry")
+  })
+  it("is all of it when its holder is named anywhere", async () => { expect(await told("Corl, evening.", "I turn from Corl to Maud and ask what it was.")).toContain("sank the ferry") })
+  it("is all of it when the talk with its holder goes on and somebody else is only spoken of", async () => {
+    expect(await told("Corl's gone down the steps. What was that thing I told you?")).toContain("sank the ferry")
+    expect(await told("Corl, what do you say to that?")).not.toContain("sank the ferry")
   })
   it("is all of it when the words touch it", async () => { expect(await told("Corl, evening.", "Does the ferry still run?")).toContain("sank the ferry") })
   it("is all of it while the talk with its holder goes on", async () => { expect(await told("And what do you say to that?")).toContain("sank the ferry") })
