@@ -90,7 +90,7 @@ export function cannedSeats({ turn, here, memory, apart }) {
       const mine = waiting.filter(l => asked.includes(l.who))
       for (const l of mine) waiting.splice(waiting.indexOf(l), 1)
       spoken += mine.length
-      return fill(s, { lines: each(mine.map(l => ({ who: l.who, says: l.text }))) })
+      return fit(s, { blocks: [{ prose: canned.prose, who: null, says: null }, ...mine.map(l => ({ prose: null, who: l.who, says: l.text }))] })
     },
     narrator: s => fill(s, { blocks: each([{ prose: canned.prose, line: null }, ...Array.from({ length: spoken }, (_, i) => ({ prose: null, line: i + 1 }))]) }),
     warden: s => blank(s),

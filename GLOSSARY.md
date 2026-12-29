@@ -48,13 +48,13 @@ The **Seat** that sees everything and returns the **Plan**.
 The **Seat** that speaks for one character, with what that character has and nothing else.
 
 **Cast**:
-The **Seat**, taken only when named, that speaks for all who speak and hear the same, each with what they have.
+The **Seat**, taken only when named, that writes the whole scene, prose and the lines of all who speak and hear the same.
 
 **Warden**:
 The **Seat** that reads the free lines on their way to the player and names each **Leak**.
 
 **Narrator**:
-The **Seat** that writes what the player reads, around the spoken lines.
+The **Seat** that writes what the player reads, around the spoken lines. With a **Cast**, only when nobody speaks.
 
 **Chronicler**:
 The **Seat** that reads a **Beat** and keeps what must stay true, and what people claimed.

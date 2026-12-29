@@ -28,7 +28,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own, and never to deny it.
 - A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.
 - Somebody with nothing to hide answers, puts right what the player got wrong, and stays with a lie told before. What the player says of their own stands, and the narrator does not say their act back.
-- A `cast` seat writes the lines of all who speak and hear the same in one call, so that they answer one another. With it up to four speak, not two. A line that gives what only another speaker has is dropped.
+- A `cast` seat writes the whole scene in one call, the prose and the lines of all who speak and hear the same, so that they answer one another in the place they stand in. The narrator then runs only when nobody speaks. With it up to four speak, not two. A line that gives what only another speaker has is dropped, and so is prose that holds what the hero does not have.
 - The director judges who hears each act by the act itself: what is said aloud is for everyone present, also right after a whisper.
 - With `linesLast`, the narrator works beside the actors, not after them: it is told who is about to speak, and code writes what they do before their line.
 - The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.

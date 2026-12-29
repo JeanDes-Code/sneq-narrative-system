@@ -24,7 +24,7 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   const idle: Record<Role, (call: Call) => unknown> = {
     director: () => plan(),
     actor: () => line(),
-    cast: call => ({ lines: [...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], ...line() })) }),
+    cast: call => ({ blocks: [{ prose: "The fog moves." }, ...[...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Hm." }))] }),
     warden: () => ({ leaks: [] }),
     narrator: call => {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
