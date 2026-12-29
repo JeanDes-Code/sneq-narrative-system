@@ -38,6 +38,8 @@ export const keptBack = (w: World, p: Person, allowed: readonly Id[] = []): Id[]
 const RECENT = 12
 /** Characters kept for what was seen from out of earshot. Such a line is rare and shares no word with a question about it. */
 const APART = 2000
+/** Characters kept for what passed between the hero and this person alone. It is asked about in words it does not share. */
+const ALONE = 3000
 /** Characters of older lines, about 1500 tokens. */
 const OLDER = 6000
 /** Characters of the facts noted in play that a mind gets, about 500 tokens, and how many of the newest are among them. */
@@ -195,6 +197,33 @@ export function pickFacts(facts: readonly Fact[], cue: string | readonly string[
   return facts.filter(f => picked.has(f) || always(f))
 }
 
+/**
+ * What passed between the hero and this one person: turn by turn, those marked as in confidence, newest first, then the
+ * others that only the two of them heard, as far as there is room. The rest can still be searched.
+ */
+function between(w: World, mind: Id, heard: readonly Entry[], size: (e: Entry) => number): Set<Entry> {
+  const marked = new Map<number, Entry[]>()
+  const only = new Map<number, Entry[]>()
+  for (let i = heard.length - 1; i >= 0; i--) {
+    const e = heard[i]!
+    if (e.apart || e.turn >= w.turn) continue
+    const into = confided(w, e) !== "" ? marked : e.heard.length === 2 && e.heard.includes(HERO) ? only : null
+    if (into === null) continue
+    const turn = into.get(e.turn)
+    if (turn === undefined) into.set(e.turn, [e])
+    else turn.push(e)
+  }
+  const out = new Set<Entry>()
+  let room = ALONE
+  for (const turn of [...marked.values(), ...only.values()]) {
+    const length = turn.reduce((sum, e) => sum + size(e) + 1, 0)
+    if (length > room) continue
+    room -= length
+    for (const e of turn) out.add(e)
+  }
+  return out
+}
+
 /** What a prompt for this mind is built from. `factsOf` has all that it knows: here are those there is room for. */
 export function mindView(w: World, mind: Id, cue: string | readonly string[] = "", allowed: readonly Id[] = []): MindView {
   const person = w.people[mind]
@@ -209,8 +238,10 @@ export function mindView(w: World, mind: Id, cue: string | readonly string[] = "
     room -= size(e) + 1
     apart.add(e)
   }
-  const recalled = new Set(recall(heard.filter(e => !apart.has(e)), cue, RECENT, OLDER, [], size))
-  const memories = heard.filter(e => apart.has(e) || recalled.has(e))
+  const alone = person === undefined ? new Set<Entry>() : between(w, mind, heard, size)
+  const own = (e: Entry): boolean => apart.has(e) || alone.has(e)
+  const recalled = new Set(recall(heard.filter(e => !own(e)), cue, RECENT, OLDER, [], size))
+  const memories = heard.filter(e => own(e) || recalled.has(e))
   return {
     facts: pickFacts(factsOf(w, mind).filter(f => !back.includes(f.id)), cue, f => notedIn(f) === null || allowed.includes(f.id), new Set(memories.map(e => e.turn))),
     covers: back.map(f => person!.covers[f]!),

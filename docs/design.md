@@ -56,6 +56,8 @@ The director is the one seat that sees everything. It returns mostly ids. Its fr
 
 A prompt cannot hold a long campaign, so a mind gets its last 12 entries and the older turns that this moment brings back, up to about 1500 tokens for an actor and 2500 for the director. Code picks them, with no model call (`recall` in `src/view.ts`). It searches only what that mind heard, so a whisper never comes back for somebody who was not there. The director's search is over what the hero heard.
 
+What passed between the hero and one person has a room of its own in that person's prompt, 3000 characters, whatever the cue is: a later question about it often shares no word with it. The turns marked as in confidence come first, newest first, then the other turns that only those two heard. What does not fit is searched like the rest.
+
 It is a search by words (BM25, so that a rare word weighs more than a common one). Case, accents and a plural "s" are ignored, words are cut to five letters, and a short list of English and French function words is left out. A turn is found and given whole, because a question and its answer are two entries. The rare words of the best turns are then searched as well. The first line of the cue, the player's words, weighs ten times more than what goes on around: the director's lines about the room are many and drown the question.
 
 Words are all it has. It does not find a memory that the question names only in other words, such as "that fox" for a vixen, or a purse for a debt of fourteen pence. `bench/stock.mjs` measures how often the prompts of a saved run hold what is asked for.
