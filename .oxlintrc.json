@@ -12,7 +12,7 @@
   "overrides": [
     {
       // The library runs without a model SDK and without Node: seats and storage are passed in.
-      "files": ["src/**/*.ts"],
+      "files": ["src/**"],
       "excludeFiles": ["src/providers/**", "src/cli.ts", "src/file-store.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -26,6 +26,10 @@
               {
                 "group": ["**/providers/**"],
                 "message": "The library never picks a provider. Take a `Provider` from src/seat.ts and let the host or src/cli.ts pass it in. Hosts import a provider by its own entry, such as sneq-engine/anthropic."
+              },
+              {
+                "group": ["**/file-store.js", "**/cli.js", "sneq-engine", "sneq-engine/**"],
+                "message": "The core never imports the file store, the CLI or its own package. Import the module in src/ that has what you need, and let the host or src/cli.ts pass storage in."
               },
               {
                 "group": ["node:*", "node:*/**"],

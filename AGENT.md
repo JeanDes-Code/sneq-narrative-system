@@ -18,7 +18,7 @@ pnpm vitest run -t "keeps a whisper"         # one test by name
 git config core.hooksPath .githooks          # once per clone
 ```
 
-With that setting, `.githooks/pre-commit` runs `pnpm typecheck` and `pnpm lint` before each commit.
+With that setting, `.githooks/pre-commit` runs `pnpm typecheck` and `pnpm lint` before each commit. They check the working tree, not the staged files.
 
 ## Where things are
 
