@@ -13,6 +13,12 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - `Table.over` plays one move on a world the host keeps in its own save.
 - `World.claims`: what people told the hero, kept apart from the facts.
 - `sneq play`, `sneq check`, `sneq look`.
+- A new fact from the record goes only to those who were there for all of the turn, so a whisper stays private.
+- A fact counts as told only when the spoken words carry it. What the director had somebody give is otherwise shown as a clue.
+- The warden also reads `seen`, `travel.then`, gained items and the host's lines (`HostFields.lines`). The `host` event lists the stopped ones in `leaks`.
+- A failed narrator or actor no longer loses the turn. `timeoutMs` can be set for each role.
+- The plan has `items`: what changes hands by the act.
+- `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
 
 ## 0.6.2 (2026-09-08)
 

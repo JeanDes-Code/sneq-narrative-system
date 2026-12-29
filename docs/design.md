@@ -30,15 +30,23 @@ player's words
 
 **The warden runs beside the actors, not before them.** Most lines are clean, so waiting for it would slow every turn. When it does stop a line, the actors start over without it.
 
+**One failed seat does not always lose the turn.** Without the narrator, the beat is what happened and what was said, in plain lines. Without an actor, that person is silent. Without the director or the warden the turn fails, because nothing unchecked is shown. `onTrouble` gets the error.
+
+**What changes hands is in the plan.** The director names what the hero gets or gives up by the act itself, and code changes the items. The chronicler catches what the plan missed.
+
 **Spoken lines are placed, not rewritten.** The narrator receives them numbered and says where each one goes. It can't change a word.
 
 ## Knowledge
 
 Every fact has holders. A mind gets a fact by knowing it from the start, by being there when it was told or shown, or, for a faction, when a member's report arrives. `src/view.ts` builds every prompt of an actor, a faction, the narrator and the chronicler from that and from nothing else.
 
+An actor's words decide what was told. A fact is told when the words hold one of its `tells` or half of its longer words, whatever ids came with them. When the director had somebody give a fact and their words do not carry it, the hero reads it as a clue and nobody else learns it.
+
+A new fact of the chronicler goes to those who were there for everything in that turn, so a whisper stays with its listener.
+
 A secret comes out in two ways: a check won against its holder, or a holder who is warm or loyal to the hero. Until then the actor gets a *cover* in its place: "yawns and looks at the water when anyone asks about tonight". An actor can't leak what it was never told.
 
-The director is the one seat that sees everything. It returns mostly ids. Its few free lines go to the warden, and to a plain search for the phrases listed in `tells`.
+The director is the one seat that sees everything. It returns mostly ids. Its free lines that can reach a reader go to the warden, and to a plain search for the phrases listed in `tells`. That includes `seen`, `travel.then`, the items gained and the free text of the host's own fields. The player's own words are no leak: they take the place of a stopped `seen` or `then`.
 
 ## Truth
 
@@ -64,7 +72,7 @@ Tests with scripted answers passed before the first session. Playing with real m
 
 ## What has not been shown
 
-- The sessions were played by Claude agents, one per seat, through the `mailbox` provider. The `anthropic` and `claude-cli` providers are tested against stand-ins only and have not made a live call.
+- The sessions were played by Claude agents, one per seat, through the `mailbox` provider. The `anthropic` provider is tested against a stand-in only and has not made a live call. `claude-cli` has made one, to check that it runs without the settings of its user.
 - Three sessions of eight turns say nothing about a campaign of two hundred.
 - The warden stopped nothing in them. Either there was nothing to stop, or it missed it. No leak was found when reading the transcripts.
 - It has not been run inside a game yet, or measured against another Game Master.
