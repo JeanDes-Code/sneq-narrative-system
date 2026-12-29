@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Table } from "../src/table.js"
-import { found, HERO, knows, type Pending } from "../src/world.js"
+import { mindView, recall } from "../src/view.js"
+import { applyTo, found, HERO, knows, type Entry, type Pending } from "../src/world.js"
 import { check, line, plan, quay, script, table } from "./helpers.js"
 
 const cue = (who: string) => ({ who, does: "answers" as const, gives: [] })
@@ -144,5 +145,33 @@ describe("a private roll", () => {
     expect(t.world.entries.find(e => e.text === sign)!.heard).toEqual([HERO, "maud", "corl"])
     expect(t.world.entries.find(e => e.text === tried.won)!.heard).toEqual([HERO, "maud"])
     expect(t.world.due).toEqual([])
+  })
+})
+
+describe("what there is room for", () => {
+  const entry = (turn: number, text: string, more: Partial<Entry> = {}): Entry => ({ turn, time: 0, place: "quay", kind: "seen", by: null, text, heard: ["corl"], ...more })
+
+  it("takes a faction's newest reports, whichever member they came from", () => {
+    const w = found(quay())
+    w.factions["tidemen"]!.members.push("maud")
+    for (let i = 1; i <= 30; ++i) {
+      w.time = i
+      applyTo(w, { k: "fact", fact: { id: `turn${i}.1`, text: `Report ${i}. `.repeat(20), tells: [], about: [] }, knownBy: [i > 25 ? "corl" : "maud"], how: "saw" })
+    }
+    w.time = 100
+    const ids = mindView(w, "tidemen").facts.map(f => f.id)
+    expect(ids).toContain("turn30.1")
+    expect(ids).not.toContain("turn1.1")
+  })
+  it("begins the recent lines at a turn's first entry", () => {
+    const history = [entry(1, "The stranger asks about the ochre door."), entry(1, "Azimuth opens it."), ...Array.from({ length: 11 }, (_, i) => entry(i + 2, "A gull lands."))]
+    expect(recall(history, "").map(e => e.text)).toEqual(history.map(e => e.text))
+  })
+  it("skips a word apart too long for its room, and takes the older ones that fit", () => {
+    const w = found(quay())
+    const safe = "The stranger speaks low with Maud by the cart."
+    w.entries.push(entry(1, safe, { apart: true }), entry(2, "Some text. ".repeat(250), { apart: true }), ...Array.from({ length: 15 }, (_, i) => entry(i + 3, "A gull lands.")))
+    w.turn = 18
+    expect(mindView(w, "corl").memories.map(e => e.text)).toContain(safe)
   })
 })

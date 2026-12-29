@@ -24,11 +24,13 @@ export function heardBy(w: World, mind: Id): Entry[] {
 
 /** The facts a mind has, a faction's reports included. */
 export function factsOf(w: World, mind: Id): Fact[] {
-  const own = Object.keys(w.knows[mind] ?? {})
+  const own = Object.entries(w.knows[mind] ?? {})
   const faction = w.factions[mind]
-  const reported = faction === undefined ? [] : faction.members.flatMap(m =>
-    Object.entries(w.knows[m] ?? {}).filter(([, k]) => k.how !== "always" && k.time + faction.report <= w.time).map(([id]) => id))
-  return [...new Set([...own, ...reported])].map(id => w.facts[id]!)
+  if (faction === undefined) return own.map(([id]) => w.facts[id]!)
+  const reported = faction.members.flatMap(m => Object.entries(w.knows[m] ?? {}).filter(([, k]) => k.how !== "always" && k.time + faction.report <= w.time))
+  // In the order it reached the faction: a prompt takes the newest.
+  const reached = [...own.map(([id, k]) => [id, k.time] as const), ...reported.map(([id, k]) => [id, k.time + faction.report] as const)].sort((a, b) => a[1] - b[1])
+  return [...new Set(reached.map(([id]) => id))].map(id => w.facts[id]!)
 }
 
 /** What this person keeps back now: covered, not known to the hero, and not allowed out this time. */
@@ -153,7 +155,9 @@ function search<E extends Searched>(entries: readonly E[], cue: string | readonl
  * says. `near`: whoever is here, whose turns win a tie.
  */
 export function recall(entries: readonly Entry[], cue: string | readonly string[], recent = RECENT, older = OLDER, near: readonly Id[] = [], size = (e: Entry): number => e.text.length): Entry[] {
-  const cut = Math.max(0, entries.length - recent)
+  let cut = Math.max(0, entries.length - recent)
+  // A question and its answer are two entries of one turn: they stay together.
+  while (cut > 0 && entries[cut - 1]!.turn === entries[cut]?.turn) cut--
   const back = new Set<Entry>()
   let room = older
   for (const turn of search(entries.slice(0, cut), cue, near)) {
@@ -234,7 +238,7 @@ export function mindView(w: World, mind: Id, cue: string | readonly string[] = "
   const apart = new Set<Entry>()
   let room = APART
   for (const e of heard.filter(e => e.apart).reverse()) {
-    if (size(e) + 1 > room) break
+    if (size(e) + 1 > room) continue
     room -= size(e) + 1
     apart.add(e)
   }
