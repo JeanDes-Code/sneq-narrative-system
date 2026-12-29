@@ -111,12 +111,14 @@ export class Table {
 
   /** Throws the dice of the open check. */
   roll(request?: string): Promise<Beat> {
+    let unseenBy: Id[] | null = null
     return this.#turn(request ?? null, "roll", async d => {
       const { pending } = d.world
       if (pending?.kind !== "check") throw new TableError("no check is open")
       const { won, twist, shown } = this.#rules.roll(pending, d.world, this.#random)
       d.put({ k: "pending", pending: null })
       const { stakes, wins, on } = pending
+      if (pending.seenBy !== null) unseenBy = [...pending.seenBy, on]
       const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]]), ...dueHere(d.world)].filter(s => s !== "")
       if (!won) d.put({ k: "failed", on, skill: pending.skill, learned: learned(d.world) })
       // Only those who could see the try see how it ends.
@@ -138,7 +140,7 @@ export class Table {
       if (pending.onlooker !== null && near.includes(pending.onlooker)) cues.push({ who: pending.onlooker, does: "reacts", gives: [] })
       const lines = await this.#actors(d, cues, happened, near)
       return this.#tell(d, { player: null, happened: [`The hero tried this: ${pending.tries}`, ...happened], clues, lines, stopsAt: null, arrives: false }, shown)
-    }, null)
+    }, null, () => unseenBy)
   }
 
   /** Brings back what happened on a screen of the host's own. */
@@ -181,7 +183,8 @@ export class Table {
     this.#world = structuredClone(d.world)
   }
 
-  #turn(request: string | null, body: string, play: (d: Draft) => Promise<Beat>, player: string | null): Promise<Beat> {
+  /** `only`: who could see a turn that was played unseen. */
+  #turn(request: string | null, body: string, play: (d: Draft) => Promise<Beat>, player: string | null, only: () => Id[] | null = () => null): Promise<Beat> {
     return this.#inOrder(async () => {
       const last = this.#world.request
       if (request !== null && last?.id === request) {
@@ -194,7 +197,7 @@ export class Table {
       this.#commit(d)
       this.options.onBeat?.(structuredClone(beat))
       if (beat.blocks.length > 0) {
-        await this.#after(after => this.#chronicle(after, beat, player))
+        await this.#after(after => this.#chronicle(after, beat, player, only()))
         await this.#after(after => this.#factions(after))
       }
       return structuredClone(beat)
@@ -375,14 +378,17 @@ export class Table {
     return beat
   }
 
-  async #chronicle(d: Draft, beat: Beat, player: string | null): Promise<void> {
+  async #chronicle(d: Draft, beat: Beat, player: string | null, only: readonly Id[] | null): Promise<void> {
     const w = d.world
     const c = await this.#as(w, HERO, chroniclerJob(w, beat, player))
     const ids = new Set([...Object.keys(w.people), ...Object.keys(w.places), HERO, ...w.places[w.here]!.landmarks.map(l => l.id)])
     const known = Object.values(w.facts)
     const fresh = c.facts.slice(0, 3).filter(f => f.text.trim() !== "" && !known.some(k => holds(k.text, f.text)))
+    // Who was there for all of it: a whisper or an unseen act stays with those who got it.
+    const shown = w.entries.filter(e => e.turn === w.turn && e.place === w.here)
+    const witnesses = present(w).map(p => p.id).filter(id => shown.every(e => e.heard.includes(id)) && (only === null || only.includes(id)))
     d.put(...fresh.map((f, i): Event => ({
-      k: "fact", how: "saw", knownBy: [HERO, ...present(w).map(p => p.id)],
+      k: "fact", how: "saw", knownBy: [HERO, ...witnesses],
       fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about: f.about.filter(a => ids.has(a)) },
     })))
     const met = present(w).map(p => p.id)

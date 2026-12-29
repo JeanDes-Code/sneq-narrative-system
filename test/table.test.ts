@@ -356,3 +356,44 @@ describe("a world the host keeps", () => {
     expect(seats.of("narrator")[0]!.user).toContain("A bell rings")
   })
 })
+
+describe("what the chronicler keeps", () => {
+  const seen = { facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], gained: [], lost: [] }
+  const toMaud = () => plan({ seen: "The stranger whispers to Maud.", seenBy: ["maud"], speakers: [{ who: "maud", does: "answers", gives: [] }] })
+  const holders = (w: Table["world"]) => ["hero", "maud", "corl"].filter(m => knows(w, m, "turn1.1"))
+
+  it("is known only to the listener of a whisper", async () => {
+    const { table: t, seats } = table({
+      director: [toMaud(), plan({ seen: "The stranger turns to both.", speakers: [{ who: "corl", does: "answers", gives: [] }, { who: "maud", does: "answers", gives: [] }] })],
+      chronicler: [seen],
+    })
+    await t.say("I whisper.")
+    expect(holders(t.world)).toEqual(["hero", "maud"])
+    await t.say("Well?")
+    expect(seats.of("actor", "corl")[0]!.user).not.toContain("lid of one crate")
+    expect(seats.of("actor", "maud")[1]!.user).toContain("lid of one crate")
+  })
+  it("is known to all who heard a public turn", async () => {
+    const { table: t } = table({ director: [plan({ seen: "The stranger breaks a lid." })], chronicler: [seen] })
+    await t.say("I break a lid.")
+    expect(holders(t.world)).toEqual(["hero", "maud", "corl"])
+  })
+  it("of a private roll is known to those who saw it, even when nothing was written", async () => {
+    const nothing = check({ on: "quay.crates", wins: [], won: "", cost: "", boon: "" })
+    for (const c of [check({ on: "quay.crates", wins: [] }), nothing]) {
+      const { table: t } = table({ director: [plan({ seenBy: ["maud"], check: c })], chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, seen] })
+      await t.say("Unseen by him, I try the lid.")
+      await t.roll()
+      expect(["hero", "maud", "corl"].filter(m => knows(t.world, m, "turn2.1"))).toEqual(["hero", "maud"])
+    }
+  })
+  it("of a journey is not narrowed by what was whispered before leaving", async () => {
+    const { table: t } = table({
+      director: [plan({ seen: "The stranger mutters and leaves.", seenBy: [], travel: { to: "inn", somewhereNew: null, then: "The stranger asks for a bed." } })],
+      chronicler: [seen],
+    })
+    await t.say("I go.")
+    expect(knows(t.world, "ysolde", "turn1.1")).toBe(true)
+    expect(knows(t.world, "corl", "turn1.1")).toBe(false)
+  })
+})
