@@ -44,27 +44,44 @@ async function once(job) {
   // The command can print other lines before its answer.
   try { r = JSON.parse(out.slice(Math.max(0, out.search(/^\{"/m)))) }
   catch { throw new Error(`the claude command gave no answer (exit ${code}): ${(err || out).slice(0, 300)}`) }
-  if (r.is_error) throw new Error(r.result ?? "the claude command failed")
   const u = r.usage ?? {}
+  const usage = {
+    model: job.model, usd: r.total_cost_usd ?? null, outputTokens: u.output_tokens ?? 0,
+    inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+    ...(r.duration_api_ms === undefined ? {} : { apiMs: r.duration_api_ms }),
+  }
+  try {
+    if (r.is_error) throw new Error(r.result ?? "the claude command failed")
+    return { value: r.structured_output ?? JSON.parse(r.result ?? ""), usage }
+  } catch (e) { throw Object.assign(e, { usage }) }
+}
+
+/** What all the attempts of one call spent. No `apiMs` when one had none: then the time taken here is what counts. */
+function total(attempts) {
+  if (attempts.length === 1) return attempts[0]
+  const all = attempts.map(u => u ?? {})
+  const sum = key => all.reduce((n, u) => n + (u[key] ?? 0), 0)
   return {
-    value: r.structured_output ?? JSON.parse(r.result ?? ""),
-    usage: {
-      model: job.model, usd: r.total_cost_usd ?? null, outputTokens: u.output_tokens ?? 0,
-      inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
-      ...(r.duration_api_ms === undefined ? {} : { apiMs: r.duration_api_ms }),
-    },
+    model: all.findLast(u => u.model)?.model, attempts: all.length, inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens"),
+    usd: all.every(u => u.usd == null) ? null : sum("usd"),
+    ...(all.every(u => u.apiMs !== undefined) ? { apiMs: sum("apiMs") } : {}),
   }
 }
 
 /** One `claude` process for each call, at most `jobs` at once, and one more try when a process fails. */
-export function claudeRunner({ jobs, cwd }) {
+export function claudeRunner({ jobs, cwd, attempt = once }) {
   mkdirSync(cwd, { recursive: true })
   const slot = semaphore(jobs)
   return job => slot(async () => {
-    try { return await once({ ...job, cwd }) }
-    catch (e) {
-      if (job.signal?.aborted) throw e
-      return once({ ...job, cwd })
+    const spent = []
+    for (;;) {
+      try {
+        const answer = await attempt({ ...job, cwd })
+        return { ...answer, usage: total([...spent, answer.usage]) }
+      } catch (e) {
+        spent.push(e.usage)
+        if (spent.length > 1 || job.signal?.aborted) throw Object.assign(e, { usage: total(spent) })
+      }
     }
   })
 }

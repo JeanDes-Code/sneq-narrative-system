@@ -57,6 +57,8 @@ export interface CallLog {
   inputTokens: number
   outputTokens: number
   usd: number | null
+  /** Set when the provider tried more than once: the numbers above are those of all attempts. */
+  attempts?: number
   /** Which request of the turn it belongs to: 0 for the words, 1 for the roll of a check they opened. */
   beat: number
   error?: string

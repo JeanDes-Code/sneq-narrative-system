@@ -1,0 +1,37 @@
+// Every attempt of a call is in the log. No model.
+import { describe, expect, it } from "vitest"
+import * as lib from "../../src/index.ts"
+import { sneqEngine } from "../engine.mjs"
+import { claudeRunner, fake } from "../providers.mjs"
+import { smoke } from "./written.mjs"
+
+const usage = (usd, apiMs) => ({ model: "m", inputTokens: 100, outputTokens: 10, usd, ...(apiMs === undefined ? {} : { apiMs }) })
+const failing = spent => {
+  let n = 0
+  return async () => {
+    if (n++ === 0) throw Object.assign(new Error("no"), { usage: spent })
+    return { value: {}, usage: usage(2, 30) }
+  }
+}
+
+describe("a retry", () => {
+  const run = attempt => claudeRunner({ jobs: 1, cwd: "/tmp", attempt })({})
+  it("adds the time, tokens and cost of every attempt", async () => {
+    expect((await run(failing(usage(1, 20)))).usage).toMatchObject({ attempts: 2, inputTokens: 200, outputTokens: 20, usd: 3, apiMs: 50 })
+  })
+  it("has no apiMs when an attempt had none: the wait is then the time taken here", async () => {
+    expect((await run(failing(undefined))).usage).toMatchObject({ attempts: 2, inputTokens: 100, usd: 2 })
+    expect((await run(failing(undefined))).usage.apiMs).toBeUndefined()
+  })
+  it("logs what a call that failed for good had spent", async () => {
+    const seats = fake()
+    const provider = async call => {
+      if (call.role === "actor") throw Object.assign(new Error("no"), { usage: usage(1, 20) })
+      return seats(call)
+    }
+    const engine = sneqEngine({ lib, provider })
+    const state = await engine.start(smoke)
+    const played = await engine.play(state, smoke.turns[0]).catch(e => e)
+    expect(played.calls.find(c => c.role === "actor")).toMatchObject({ usd: 1, apiMs: 20, inputTokens: 100, error: "no" })
+  })
+})

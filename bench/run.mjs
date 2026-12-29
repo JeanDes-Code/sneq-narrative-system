@@ -82,11 +82,13 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
       probing.push((async () => {
         let record
         let after = state
+        const began = Date.now()
         try {
           const { state: s, ...played } = await engine.play(state, p.say)
           after = s
           record = { ...played, added: diff(state, s) }
         } catch (e) { record = lost(e) }
+        record.ms = Date.now() - began
         halted()
         const plant = plants.find(x => x.id === p.plant)
         // A witness saw one state pass. Everybody else is asked for the newest one.
@@ -122,6 +124,7 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
       const before = state
       state ??= await engine.start(campaign)
       let played
+      const began = Date.now()
       try { played = await engine.play(state, turn) }
       catch (e) { played = { ...lost(e, turn), state } }
       halted()
@@ -132,7 +135,7 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
         forced = moved !== after
         after = moved
       }
-      record = { i, say: turn.say, go: turn.go ?? null, forced, ...rest, walls: broke(rest, i, after), added: diff(before, after) }
+      record = { i, say: turn.say, go: turn.go ?? null, forced, ms: Date.now() - began, ...rest, walls: broke(rest, i, after), added: diff(before, after) }
       writeJson(turnFile(dir, i), record)
       state = after
       // Written turns answer at once: let the probes that run beside them be heard.

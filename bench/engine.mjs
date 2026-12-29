@@ -29,12 +29,16 @@ export function sneqEngine({ lib, provider, memory = "none" }) {
   const logged = (seats, calls, beat) => async call => {
     const log = { role: call.role, as: call.as, user: call.user, startedAt: now(), endedAt: 0, apiMs: null, inputTokens: 0, outputTokens: 0, usd: null, beat: beat() }
     calls.push(log)
+    const spent = u => u && Object.assign(log, {
+      apiMs: u.apiMs ?? null, inputTokens: u.inputTokens ?? 0, outputTokens: u.outputTokens ?? 0, usd: u.usd ?? null,
+      ...(u.attempts ? { attempts: u.attempts } : {}),
+    })
     try {
       const answer = await seats(call)
-      const u = answer.usage
-      if (u) Object.assign(log, { apiMs: u.apiMs ?? null, inputTokens: u.inputTokens, outputTokens: u.outputTokens, usd: u.usd })
+      spent(answer.usage)
       return answer
     } catch (e) {
+      spent(e.usage)
       log.error = e.message
       throw e
     } finally { log.endedAt = now() }
