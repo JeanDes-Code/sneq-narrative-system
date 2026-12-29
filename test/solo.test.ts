@@ -240,6 +240,11 @@ describe("a line of the scene that can not stand", () => {
     expect(keepers(seats).find(c => c.user.includes("Boats go down"))!.user).toMatch(/<keeps>\n- c1 \(not told: Corl[^)]*\): "I sank the ferry/)
   })
 
+  it("can only be answered for with the ids it was given", async () => {
+    const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Tide is late.")])
+    expect(JSON.stringify(keepers(seats).at(-1)!.schema)).toContain('"enum":["c1"]')
+  })
+
   it("stands when the words fit much else, unless its holder cut a word short", async () => {
     const shown = async (words: string) => texts((await second("Evening.", [prose("Fog."), said("maud", words), said("corl", "Tide is late.")], {}, finds("Boats go", "faint"))).beat)
     expect(await shown("Boats go down.")).toHaveLength(3)

@@ -16,7 +16,9 @@ const QUOTES = /["“«]\s*([^"”»]+?)\s*["”»]/gu
 /** A word or a sentence cut short, with more after it. */
 const BROKEN_OFF = /(\.\.\.|…)[\s»"]*(?=\p{L})/u
 
-export const Slips = z.object({ leaks: z.array(z.object({ fact: z.string(), gives: z.enum(["all", "piece", "faint"]) })) })
+/** With the ids to choose from: a small model at times gives the words of a thing for its id. */
+const slips = (ids: readonly string[]) => z.object({ leaks: z.array(z.object({ fact: z.enum(ids), gives: z.enum(["all", "piece", "faint"]) })) })
+export type Slips = z.infer<ReturnType<typeof slips>>
 
 export const KEEPER_SYSTEM = `You read one spoken line of a story before the player does. You look for one fault only: a confidence that gets out.
 The player's character ("the stranger") told, wrote or showed some things to only some people. <not-told> holds those the speaker of the line was never told. <keeps> holds those the speaker was told, and must keep from the listeners named there.
@@ -89,11 +91,11 @@ function elsewhere(w: World, risk: readonly Confidence[], line: Spoken): string[
 }
 
 /** `before`: the lines of the scene that stand before this one. */
-export function keeperJob(w: World, risk: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string, before: readonly Spoken[]): Job<z.infer<typeof Slips>> {
+export function keeperJob(w: World, risk: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string, before: readonly Spoken[]): Job<Slips> {
   const name = (id: Id): string => w.people[id]?.name ?? id
   const others = ears.filter(id => id !== line.who)
   return {
-    role: "warden", as: null, system: KEEPER_SYSTEM, schema: Slips,
+    role: "warden", as: null, system: KEEPER_SYSTEM, schema: slips(risk.map(c => c.id)),
     user: join([
       ...list("not-told", risk.filter(c => !c.by.includes(line.who)).map(c => `${c.id}: ${c.text}`)),
       ...list("keeps", risk.filter(c => c.by.includes(line.who)).map(c => `${c.id} (not told: ${others.filter(id => !c.by.includes(id)).map(name).join(", ")}): ${c.text}`)),
@@ -106,7 +108,7 @@ export function keeperJob(w: World, risk: readonly Confidence[], line: Spoken, e
 }
 
 /** Whether what the keeper found stops the line. A faint hint counts only as a slip of somebody who knows: a word cut short. */
-export const letsOut = (risk: readonly Confidence[], line: Spoken, found: z.infer<typeof Slips>): boolean =>
+export const letsOut = (risk: readonly Confidence[], line: Spoken, found: Slips): boolean =>
   found.leaks.some(l => {
     const c = risk.find(c => c.id === l.fact)
     return c !== undefined && (l.gives !== "faint" || (c.by.includes(line.who) && BROKEN_OFF.test(line.text)))
