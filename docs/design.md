@@ -35,10 +35,15 @@ This gives up the strongest wall between those speakers: one model reads all the
 `vet()` treats that plan like any other. The scene then has to stand:
 
 - The plan as allowed must still be the one that the scene tells. A refused check, clue, move or speaker sends it back. So does a fact given by somebody who may not.
-- The blocks go through the walls of a cast scene, on a copy of the world, and one stopped block is enough.
-- The warden reads all of it, with what the hero told somebody alone and who that was. A find is no leak when its speaker may say that fact, or somebody who may says it in the same scene.
+- The blocks go through the walls of a cast scene, on a copy of the world.
+- The warden reads all of it for facts. A find is no leak when its speaker may say that fact, or somebody who may says it in the same scene.
+- The keeper (`src/agents/keeper.ts`, on the warden's seat) reads each line that could let out a confidence: what the hero told, wrote or showed to only some of those here. It is one short call for each line, all at once and beside the warden. A holder's hint counts as much as the thing itself. It leaves out what the one call never had, since that can not slip, unless the player asked something and the line may be a guess that lands. Code alone stops a line with a proper name out of a confidence that its speaker or a listener never met, and one that takes up a word whispered in the same turn.
 
-Two things are kept narrower than on the ordinary road. What the hero told somebody in confidence is left out of the prompt when the player speaks to somebody else, since a writer that has read it lets others guess it. A fact from the record that holds the words of a note is not learnt by those who only saw the note go by.
+A stopped line does not cost the scene. It is left out, with any later line that takes up its rare words. When that would leave the one who was asked without a word, or nobody speaking, an actor writes that one line again and it is read again. If that one is stopped too, the actor is asked for a dodge. `onTrouble` says when a line was left out or asked for again. Stopped prose, a line that is stopped every time or a reader that fails sends the whole scene back. The ordinary road has no keeper: a scene that goes back is written by people who each have only their own part, and one of them can still hint at a confidence.
+
+The prompt is narrowed first, since a writer that has read a confidence lets others guess it. The words of a confidence are in it only when the player speaks to somebody who has it, or speaks to nobody by name and touches it. Otherwise the writer gets a note that this person has something in confidence and that it does not come up here.
+
+On both roads, a fact from the record that holds the words of a note is not learnt by those who only saw the note go by.
 
 When it can not stand, the director is not asked again: the turn goes on from the vetted plan as without the seat. If the call itself fails, the director is asked. The gaps are those of a cast scene, and larger, because the writer also reads what people keep back and what is still open. See [ADR 7](adr/0007-one-writer-may-see-all-if-its-words-are-read.md).
 
