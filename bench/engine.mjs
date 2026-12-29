@@ -132,6 +132,11 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       return { ...state, events: [...state.events, { k: "travel", to: placeId }] }
     },
 
+    around(state) {
+      const w = world(state)
+      return Object.values(w.people).filter(p => p.place === w.here).map(p => p.id)
+    },
+
     exposed(state, mind, token, turns = [], own = false) {
       return had(heardBy(world(state), mind), mind, turns).some(e => (own || e.by !== mind) && holds(e.text, token))
     },

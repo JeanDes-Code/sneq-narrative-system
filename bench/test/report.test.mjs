@@ -41,7 +41,7 @@ describe("the report", () => {
   it("gives no memory verdict while probes are not graded", () => {
     expect(row("probes planned")).toBe("8")
     expect(row("probes played")).toBe("8")
-    expect(row("probes void (told in this run)")).toBe("2")
+    expect(row("probes void (told, or not there)")).toBe("2")
     expect(row("probes graded")).toBe("0")
     expect(text()).toContain("WARNING: 6 probes are not graded")
     expect(text()).not.toContain("memory at 25+")

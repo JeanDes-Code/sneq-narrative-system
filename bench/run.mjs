@@ -80,6 +80,11 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
   /** The engine's turn numbers of each turn of the script. */
   const made = []
   const probing = []
+  /** Who was in the hero's place on each turn of the script, at its start or at its end. */
+  const around = []
+  /** A question to somebody about what was planted where they were not. Being there and left out stays a failure. */
+  const away = (p, asked) => ["recall", "contradiction", "callback"].includes(p.kind) && p.who !== null && asked
+    && around[asked.turn] !== undefined && !around[asked.turn].includes(p.who)
   const probe = (p, state) => {
     for (let n = 0; n < repeat; n++) {
       if (readIf(probeFile(dir, p.id, n)) !== null) continue
@@ -103,6 +108,7 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
           id: p.id, after: p.after, say: p.say, ...record,
           // What the run itself did to the question: the person was told what they should not know, or never got it.
           ...(p.kind === "ignorance" && plant && told(plant) ? { voided: true } : {}),
+          ...(away(p, asked) ? { voided: true, away: true } : {}),
           ...(p.kind === "recall" && p.who !== null && asked && (dropped[asked.turn] || !told(asked, true)) ? { never: true } : {}),
           walls: broke(record, p.after, after), stocked: stock({ probe: p, plant: asked, record, traces }),
         })
@@ -113,6 +119,8 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
   let state = null
   let playing = false
   for (const [i, turn] of campaign.turns.entries()) {
+    const earlier = !engine.around ? [] : state !== null ? engine.around(state)
+      : campaign.seed.places.find(p => p.place.id === campaign.seed.start).people.filter(p => !p.absent).map(p => p.id)
     let record = playing ? null : readIf(turnFile(from ?? dir, i))
     if (from !== null) {
       if (record === null) throw new Error(`${from} has no turn ${i}: the earlier run did not finish`)
@@ -146,6 +154,7 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
       await new Promise(setImmediate)
     }
     made[i] = record.turns
+    if (engine.around) around[i] = [...earlier, ...engine.around(state)]
     dropped[i] = record.lost?.length > 0
     for (const p of campaign.probes) if (p.after === i) probe(p, state)
   }

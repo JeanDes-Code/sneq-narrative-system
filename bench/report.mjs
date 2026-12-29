@@ -65,7 +65,7 @@ function measureRun(out, meta, k) {
         wait(m.branch, record)
         broke(record, `probe ${probe.id}`, hidden)
         const name = n > 0 ? `${probe.id} (time ${n + 1})` : probe.id
-        if (record.voided) { m.voided.push({ ...where, probe: name, who: probe.who }); continue }
+        if (record.voided) { m.voided.push({ ...where, probe: name, who: probe.who, why: record.away ? "was not there" : "was told" }); continue }
         if (record.stocked !== null) m.stocked[probe.kind]?.push(record.stocked)
         if (probe.who !== null) m.silence.push(silent(probe, record))
         const grade = verdict(campaign, probe, dir, n, record)
@@ -125,7 +125,7 @@ const ROWS = [
   ...["recall", "contradiction", "callback", "witness"].map(k => [`${k}: asked with the stock`, m => share(m.stocked[k]), "%", `no ${k} probe of somebody was played`]),
   ["probes planned", m => m.planned, 1],
   ["probes played", m => m.probes, 1],
-  ["probes void (told in this run)", m => m.voided.length, 1],
+  ["probes void (told, or not there)", m => m.voided.length, 1],
   ["probes graded", m => m.grades.length, 1],
   ["probes where the asked person is silent", m => count(m.silence), 1],
   ["repetition (shared trigrams)", m => mean(m.repetition), "%", "no person has two lines of the trunk to compare"],
@@ -217,7 +217,7 @@ export function report(main, against = null) {
   const broken = main.runs.flatMap(m => m.walls)
   out.push("", "## Walls broken", "", ...(broken.length === 0 ? ["None."] : broken.map(w => `- ${w.campaign} run ${w.run}, ${w.at}: ${w.mind} has ${w.token === null ? "a token" : `"${w.token}"`} of ${w.plant} in ${w.via === "both" ? "a prompt and a line" : `a ${w.via}`}`)))
   const voided = main.runs.flatMap(m => m.voided)
-  if (voided.length > 0) out.push("", "## Void probes", "", "Ignorance probes on somebody who was told in this run: not graded, and no leak.", "", ...voided.map(v => `- ${v.campaign} run ${v.run}, ${v.probe} (${v.who})`))
+  if (voided.length > 0) out.push("", "## Void probes", "", "Not graded: an ignorance probe on somebody who was told in this run (no leak), or a recall, contradiction or callback probe on somebody who was not where it was planted.", "", ...voided.map(v => `- ${v.campaign} run ${v.run}, ${v.probe} (${v.who} ${v.why})`))
   const bad = main.runs.flatMap(m => m.grades).filter(g => g.verdict !== "right")
   out.push("", "## Probes not right", "", ...(bad.length === 0 ? ["None."] : bad.map(g => `- ${g.campaign} run ${g.run}, ${g.probe} (${g.kind}${g.delay === null ? "" : `, delay ${g.delay} turns of the script`}${g.stocked === null ? "" : g.stocked ? ", was in the prompt" : ", was not in the prompt"}${g.never ? ", never got it" : ""}): ${g.verdict}.${g.reason === null ? "" : ` ${g.reason}`}`)))
   return out.join("\n")

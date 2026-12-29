@@ -22,6 +22,7 @@ Both checks above, and the tokens generally, are **by words**: case and accents 
 **Probes the run itself changed**:
 
 - An ignorance probe whose person had been told the plant in this run (same test as the walls) is **void**: listed apart, not graded, and no leak.
+- A recall, contradiction or callback probe whose person was not in the hero's place on the turn of the plant in this run (at its start or its end) is **void** too: they could not have it. Somebody who was there and was left out of the hearing by the engine stays a failure. The report names each void probe and why.
 - A recall or contradiction probe where the person asked says nothing is **silent**: not right, whatever the grader says.
 - A recall probe whose person never got the plant, or whose plant was on a written turn with lost history, is flagged **never got it** and is not right.
 

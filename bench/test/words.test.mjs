@@ -9,7 +9,7 @@ import { sneqEngine } from "../engine.mjs"
 import { had, walls } from "../metrics.mjs"
 import { fake } from "../providers.mjs"
 import { playRun } from "../run.mjs"
-import { quiet } from "./written.mjs"
+import { other, quiet } from "./written.mjs"
 
 const scratch = mkdtempSync(join(tmpdir(), "bench-"))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -58,6 +58,16 @@ describe("probes that the run itself changes", () => {
     expect(at("untold").voided).toBeUndefined()
     expect(at("got").never).toBeUndefined()
     expect(at("never").never).toBe(true)
+  })
+  it("voids a question to somebody who was not in the place of the plant, and not to somebody left out who was", async () => {
+    const base = quiet("gone")
+    const [leave, ...rest] = [{ say: "They go.", canned: { seenBy: null, prose: "They go.", lines: [], moves: [{ who: other.id, to: null, follows: false }] } }, ...base.turns]
+    const after = p => ({ ...p, after: 2, kind: p.id === "never" ? "contradiction" : p.kind })
+    const at = await play({ ...base, turns: [leave, ...rest], plants: [{ ...base.plants[0], turn: 1 }], probes: base.probes.map(after) })
+    expect(at("never")).toMatchObject({ voided: true, away: true })
+    expect(at("got").voided).toBeUndefined()
+    const there = await play(quiet("there"))
+    expect(there("never").voided).toBeUndefined()
   })
   it("flags a recall when the written turn of the plant was lost", async () => {
     const at = await play(quiet("lost", [quiet("x").probes[0].who, "arno"]))
