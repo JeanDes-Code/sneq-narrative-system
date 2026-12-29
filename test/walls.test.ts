@@ -133,3 +133,16 @@ describe("a check left behind", () => {
     }
   })
 })
+
+describe("a private roll", () => {
+  it("keeps its result from the others, and not the signs that come due", async () => {
+    const tried = check({ on: "quay.crates", wins: [], won: "The stranger sees a split in the lid.", lost: "No.", cost: "", boon: "" })
+    const { table: t } = table({ director: [plan({ seen: "The stranger whispers to Maud.", seenBy: ["maud"], check: tried, hours: 2 })], faction: [{ move: "advance", rumour: null, place: null }] })
+    await t.say("Maud alone can see me check the lid.")
+    const sign = t.world.due[0]!.text
+    await t.roll()
+    expect(t.world.entries.find(e => e.text === sign)!.heard).toEqual([HERO, "maud", "corl"])
+    expect(t.world.entries.find(e => e.text === tried.won)!.heard).toEqual([HERO, "maud"])
+    expect(t.world.due).toEqual([])
+  })
+})

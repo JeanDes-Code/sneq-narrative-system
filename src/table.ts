@@ -156,11 +156,14 @@ export class Table {
       d.put({ k: "pending", pending: null })
       const { stakes, wins, on } = pending
       if (pending.seenBy !== null) d.seenBy = [...pending.seenBy, on]
-      const happened = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]]), ...dueHere(d.world)].filter(s => s !== "")
+      const result = [won ? stakes.won : stakes.lost, ...(twist === null ? [] : [stakes[twist]])].filter(s => s !== "")
+      const signs = dueHere(d.world)
+      const happened = [...result, ...signs]
       if (!won) d.put({ k: "failed", on, skill: pending.skill, learned: learned(d.world) })
-      // Only those who could see the try see how it ends.
+      // Only those who could see the try see how it ends. The signs are for everybody.
       const near = present(d.world).map(p => p.id).filter(id => pending.seenBy === null || id === on || pending.seenBy.includes(id))
-      this.#witness(d, happened, near)
+      this.#witness(d, result, near)
+      this.#witness(d, signs)
       // Those who could not see the try saw it made apart, and what follows stays with the rest.
       const by = pending.seenBy === null || near.length === 0 ? [] : present(d.world).map(p => p.id).filter(id => !near.includes(id))
       if (by.length > 0) d.put({ k: "entry", entry: { turn: d.world.turn, time: d.world.time, place: d.world.here, kind: "seen", by: null, text: wentApart(d.world, near, by), heard: by, apart: true } })
