@@ -42,7 +42,7 @@ Every fact has holders. A mind gets a fact by knowing it from the start, by bein
 
 An actor's words decide what was told. Code takes a fact the actor listed as told when the words hold it or one of its `tells`, word for word. Other words can be a paraphrase or a denial, so the chronicler reads them and says which facts the lines give; it counts them as told when it fails. A lie tells nothing. When the director had somebody give a fact and they did not list it, lied or said nothing, the hero reads it as a clue and nobody else learns it.
 
-A new fact of the chronicler goes to those who were there for everything in that turn, so a whisper stays with its listener. After a journey, somebody who came along must have had both ends, and somebody met on arrival only gets a fact that is about something there and, the hero aside, about nothing else. A companion who came along does not count as there. The hero alone gets it when the beat has clues, or when it quotes a fact that one of the others lacks.
+A new fact of the chronicler goes to those who were there for everything in that turn, so a whisper stays with its listener. After a journey, somebody who came along must have had both ends, and somebody met on arrival only gets a fact that is about something there and, the hero aside, about nothing else. A companion who came along does not count as there. The hero alone gets it when the beat has clues, or when it quotes a fact that one of the others, or a faction they report to, lacks.
 
 A secret comes out in two ways: a check won against its holder, or a holder who is warm or loyal to the hero. Until then the actor gets a *cover* in its place: "yawns and looks at the water when anyone asks about tonight". An actor can't leak what it was never told.
 

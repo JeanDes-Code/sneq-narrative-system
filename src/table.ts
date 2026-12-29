@@ -494,17 +494,21 @@ export class Table {
       .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
       .filter(p => !travelled || p.follows || (about.some(a => there.has(a)) && about.every(a => a === HERO || there.has(a))))
       .map(p => p.id)
-    // A fact that quotes what one of them does not have would break the seal on each of their later turns.
+    // A fact that quotes what one of them, or a faction they report to, does not have would break the seal on each later turn.
     const quotes = (text: string, who: Id): boolean => {
-      const back = keptBack(w, w.people[who]!)
-      const has = new Set(factsOf(w, who).map(k => k.id).filter(id => !back.includes(id)))
+      const person = w.people[who]
+      const back = person === undefined ? [] : keptBack(w, person)
+      // A faction gets the new fact after its report: by then it has all that its members have to report now.
+      const then = { ...w, time: w.time + (w.factions[who]?.report ?? 0) }
+      const has = new Set(factsOf(then, who).map(k => k.id).filter(id => !back.includes(id)))
       return Object.values(w.facts).some(k => !has.has(k.id) && [k.text, ...k.tells].some(t => holds(text, t)))
     }
     d.put(...fresh.map((f, i): Event => {
       const about = f.about.filter(a => ids.has(a))
       // With clues in the beat, what it shows may be theirs alone: only the hero is known to have it.
       let others = beat.clues.length > 0 ? [] : witnesses(about)
-      if (others.some(who => quotes(f.text, who))) others = []
+      const theirs = Object.values(w.factions).filter(x => x.members.some(m => others.includes(m))).map(x => x.id)
+      if ([...others, ...theirs].some(who => quotes(f.text, who))) others = []
       return { k: "fact", how: "saw", knownBy: [HERO, ...others], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }
     }))
     const met = present(w).map(p => p.id)

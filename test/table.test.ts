@@ -445,6 +445,17 @@ describe("a new fact that could say too much", () => {
     await t.say("And now?")
     expect(troubles).toEqual([])
   })
+  it("goes to the hero alone when it quotes a fact that the faction of a witness lacks", async () => {
+    const bought = `The watchman admitted it: ${bribe.text}`
+    const { table: t, troubles } = table({
+      director: [plan({ check: check() }), plan({ seen: "The stranger waits." }), plan({ hours: 5 }), plan({ hours: 5 })],
+      actor: [line({ says: "I was paid ten silver.", tells: ["quay.bribe"] })],
+      chronicler: [keep("A gull."), keep("A rope."), { ...keep(bought), facts: [{ text: bought, about: ["corl"] }] }],
+    })
+    await t.say("Talk."); await t.roll(); await t.say("one"); await t.say("two"); await t.say("three")
+    expect(troubles).toEqual([])
+    expect(t.world.factions["tidemen"]!.scheme.at).toBeGreaterThan(0)
+  })
 })
 
 describe("a fact is told only when the words carry it", () => {
