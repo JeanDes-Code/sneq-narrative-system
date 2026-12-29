@@ -502,9 +502,15 @@ describe("a fact told in other words", () => {
     const { table: t, seats } = table({ director: [ask()], actor: [line({ says, tells: ["quay.lamp"] })], chronicler: [heard(["quay.lamp"])] })
     const beat = await t.say("Where is the boy?")
     expect(beat.clues).toEqual([])
-    expect(seats.of("chronicler")[0]!.user).toContain("<perhaps-told>\n- quay.lamp (the dockhand): Arno, Maud's nephew")
+    expect(seats.of("chronicler")[0]!.user).toContain("<perhaps-told>\n- quay.lamp (the dockhand): The boy, the dockhand's nephew")
     expect(holders(t.world)).toEqual([HERO, "maud", "corl"])
     expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+  })
+  it("is asked about without a name the hero has not heard", async () => {
+    const { table: t, seats } = table({ director: [ask()], actor: [line({ says: "My boy left for the lantern.", tells: ["quay.lamp"] })] })
+    await t.say("Where is the boy?")
+    const asked = /<perhaps-told>[\s\S]*?<\/perhaps-told>/.exec(seats.of("chronicler")[0]!.user)![0]
+    expect(asked).not.toMatch(/Arno|Maud/)
   })
   it("is not learned from a denial with the same words", async () => {
     const says = "Arno never went to the green lamp. He never came back for a coin."

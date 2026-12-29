@@ -474,7 +474,7 @@ export class Table {
     const w = d.world
     // Only what somebody who heard it could still learn.
     const open = unsure.filter(u => truth(w, u.fact) !== "false" && [HERO, ...u.ears].some(mind => !knows(w, mind, u.fact)))
-    const perhaps = open.map(u => ({ id: u.fact, by: u.by, text: w.facts[u.fact]!.text }))
+    const perhaps = open.map(u => ({ id: u.fact, by: u.by, text: inTheirWords(w, HERO, w.facts[u.fact]!.text) }))
     const c = await this.#as(w, HERO, chroniclerJob(w, beat, player, perhaps), perhaps.map(p => p.id))
     this.#tellUnsure(d, open.filter(u => c.told.includes(u.fact)))
     // What the chronicler was asked about is kept as that fact or not at all.
