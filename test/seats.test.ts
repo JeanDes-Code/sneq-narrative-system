@@ -67,6 +67,24 @@ let s = ""; process.stdin.on("data", d => s += d).on("end", () => console.log(JS
     expect(await claudeCli({ command: fake })(call())).toEqual({ value: { leaks: [] }, usage: { model: "haiku", usd: 0.1, inputTokens: 3, outputTokens: 4 } })
     await expect(claudeCli({ command: fake })({ ...call(), user: "x" })).rejects.toThrow("not signed in")
   })
+  it("Claude through the claude command, with nothing of whoever runs it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sneq-"))
+    const fake = join(dir, "claude")
+    writeFileSync(fake, `#!/usr/bin/env node
+process.stdin.resume().on("end", () => console.log("a notice\\n{not json either\\n" + JSON.stringify({ structured_output: process.argv.slice(2), duration_api_ms: 1234 })))`)
+    chmodSync(fake, 0o755)
+    const got = await claudeCli({ command: fake })(call())
+    const args = got.value as string[]
+    const after = (flag: string) => args[args.indexOf(flag) + 1]
+    for (const flag of ["--safe-mode", "--no-chrome", "--disable-slash-commands"]) expect(args).toContain(flag)
+    expect(after("--permission-mode")).toBe("default")
+    expect(JSON.parse(after("--settings")!)).toEqual({ outputStyle: "default" })
+    expect(after("--effort")).toBe("low")
+    expect(got.usage!.apiMs).toBe(1234)
+    expect((await claudeCli({ command: fake })({ ...call(), role: "director" })).value).toContain("medium")
+    const high = (await claudeCli({ command: fake, efforts: { warden: "high" } })(call())).value as string[]
+    expect(high[high.indexOf("--effort") + 1]).toBe("high")
+  })
   it("anybody who can write a file", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sneq-"))
     const waiting = mailbox(dir, { everyMs: 5 })({ ...call(), role: "actor", as: "corl" })

@@ -18,7 +18,7 @@ export interface Call {
   schema: Record<string, unknown>
   signal: AbortSignal
 }
-export interface Usage { model: string; inputTokens: number; outputTokens: number; usd: number | null }
+export interface Usage { model: string; inputTokens: number; outputTokens: number; usd: number | null; /** Time spent in the model's API, when the provider knows it. */ apiMs?: number }
 export interface Answer { value: unknown; usage?: Usage }
 export type Provider = (call: Call) => Promise<Answer>
 
