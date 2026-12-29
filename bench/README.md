@@ -47,6 +47,8 @@ mkdir -p $OLD && git archive <commit> | tar -x -C $OLD && (cd $OLD && pnpm insta
 
 ```bash
 node bench/check.mjs bench/campaigns/smoke.json
+node bench/memory.mjs --lib <dir> --campaign <file> --from <out of a --memory none run> --out <answers.json> [--jobs 8]
+node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--no-keys] [--no-facts]
 node bench/run.mjs --lib <dir with dist/> --campaign <file> [--campaign <file>...] --out <out> [--runs 2] [--jobs 8]
 node bench/grade.mjs --run <out>
 node bench/report.mjs --run <out> [--against <other out>]
@@ -55,7 +57,7 @@ node bench/pairs.mjs --a <out A> --b <out B> [--probes] [--judge claude|codex] [
 
 - `--probes <file>` adds the probes of a file (an array of `Probe`) to the one campaign given. With `--hide-probes`, reports and logs give their ids, never their text, the grader's reason or the token of a wall. The files under `<out>` still hold the text.
 - `--repeat N` plays and grades each probe N times.
-- `--memory none|real` is for written turns (below). The default is `none`.
+- `--memory none|real` and `--answers <file>` are for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it, and the probes and grades that hang on them, are then played again too).
 - An `--out` that holds turns is refused for another library build (a hash of its `dist/`), provider, `--memory` or `--probes-only` source. For a `meta.json` that has no hash, it is taken from the `lib` folder it names, as that folder is now, and the run says so.
 - **The quick test**, about a minute: `node bench/run.mjs --lib <dir> --campaign <file> --probes-only <out of an earlier run> --out <new out>`. It plays only the probes, on the saves of that run. Its report has no numbers for the trunk.
@@ -81,6 +83,12 @@ Probe kinds: **recall** (a holder is asked long after, in other words), **ignora
 A turn can hold what happened (`canned` in [types.ts](types.ts)): who saw it, the prose, the lines, moves and items. The director, the actors, the narrator and the opening scene then answer from the file, so a history of 1000 turns costs no model. Each answer is built from the schema the engine sends ([canned.mjs](canned.mjs)), so a version with new fields still gets one it takes. The warden never finds a leak. The prose also goes to `happens`, so that it is on record, except on a whisper or a way out.
 
 Every other seat an engine asks (today the chronicler) follows `--memory`: `real` asks the provider, `none` gives the emptiest valid answer. **A memory that only a model keeps then exists only with `--memory real`.** With `none`, the engine remembers what was said and seen, not what a model made of it. Probes always play with real seats.
+
+`real` asks one turn after the other, which takes hours for 1000 turns. `memory.mjs` asks the chronicler about the written turns of one campaign, `--jobs` at once, each on the save that an earlier `--memory none` run had before that turn, and writes each answer to `--out`. It takes `--provider`, `--api --max-usd N` and `--turns 3,8` (only those turns). What is in the file is not asked again, so the same command goes on after a stop. A file made with another chronicler prompt or provider is refused. `run.mjs --answers <file>` then plays the campaign with those answers in the chronicler's seat, and asks no model for the memory. An answer that the engine refuses, because somebody it names is not there or an item is not carried, is given again without that, and counted. `meta.json` then has `memory: "kept"` and, in `answers`, the file, its hash, the provider, the number of turns and the number cut.
+
+The answers come from saves without a memory, so no answer knows what an earlier one kept.
+
+`stock.mjs` counts, without a model, how often the prompts of a saved run hold what a probe asks for. `--no-keys` leaves the search words of the chronicler out of the save, and `--no-facts` leaves out its facts. Facts are in the prompts whatever a search finds, so only `--no-facts` shows what the search brings back.
 
 A plant with `replaces` names an older plant that it changes. A probe on either is graded on the newest state at its turn, and the older one is a wrong answer. Ignorance and witness probes, and the walls, keep to the plant named.
 

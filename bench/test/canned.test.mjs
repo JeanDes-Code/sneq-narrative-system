@@ -1,17 +1,21 @@
 // Written turns, the memory numbers and hidden probes. No model.
+import { execFileSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { afterAll, describe, expect, it } from "vitest"
 import * as lib from "../../src/index.ts"
-import { blank, cannedSeats } from "../canned.mjs"
+import { blank, cannedSeats, keptSeats } from "../canned.mjs"
 import { campaignProblems } from "../check.mjs"
 import { newest, probeFile, readJson, turnFile, writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
+import { ask } from "../memory.mjs"
 import { gradePrompt, question } from "../grade.mjs"
 import { lowerBound } from "../metrics.mjs"
 import { fake } from "../providers.mjs"
 import { measure, report } from "../report.mjs"
+import { measure as stocked } from "../stock.mjs"
 import { playRun } from "../run.mjs"
 
 const smoke = JSON.parse(readFileSync(new URL("../campaigns/smoke.json", import.meta.url), "utf8"))
@@ -122,5 +126,50 @@ describe("a written run", () => {
     expect(text).toContain("| under 25 | 1 / 2 |")
     expect(text).toContain("owed (time 2) (contradiction, delay 0 turns of the script, was in the prompt): wrong.")
     expect(text).not.toContain("secret words")
+  })
+})
+
+describe("answers of the chronicler, kept", () => {
+  const out = join(scratch, "kept")
+  const from = join(out, "none", "run1")
+  const answer = say => ({ facts: [], claims: [{ by: "nobody-here", text: "x" }], told: [], gained: [], lost: ["a thing not carried"], keys: [say] })
+
+  it("are asked once a turn, on the save the earlier run had before it, and played again", async () => {
+    await playRun({ engine: sneqEngine({ lib, provider: fake() }), campaign: written, dir: from })
+    const answers = {}
+    const asked = []
+    const seats = async call => { asked.push(call.user); return { value: answer(`key${asked.length}`), usage: { inputTokens: 1, outputTokens: 1, usd: 0, apiMs: 1 } } }
+    const run = () => ask({ library: lib, seats, campaign: written, from, answers, jobs: 1, save: () => {} })
+    expect(await run()).toEqual([])
+    expect(Object.keys(answers)).toEqual(["0", "1", "2"])
+    const calls = asked.length
+    await run()
+    expect(asked).toHaveLength(calls)
+
+    const kept = new Map(written.turns.map((t, i) => [t, answers[i].value]))
+    const dir = join(out, "again", "run1")
+    await playRun({ engine: sneqEngine({ lib, memory: "kept", kept, provider: fake() }), campaign: written, dir })
+    const turns = written.turns.map((_, i) => readJson(turnFile(dir, i)))
+    expect(turns.flatMap(t => t.added.events).filter(e => e.k === "keys")).toHaveLength(3)
+    expect(turns.map(t => t.trouble)).toEqual([[], [], []])
+    const { rows } = await stocked({ lib: new URL("../..", import.meta.url).pathname, run: dir, campaign: written, noKeys: true })
+    expect(rows).toHaveLength(1)
+  })
+  it("are taken by run.mjs, which counts those it had to cut", () => {
+    const file = join(out, "answers.json")
+    const campaign = join(out, "written.json")
+    writeJson(campaign, written)
+    writeJson(file, { campaign: "written", provider: "fake", answers: Object.fromEntries(written.turns.map((_, i) => [i, { value: answer("gloves") }])) })
+    const root = fileURLToPath(new URL("../..", import.meta.url))
+    const again = join(out, "cli")
+    execFileSync("node", [join(root, "bench", "run.mjs"), "--lib", root, "--campaign", campaign, "--out", again, "--answers", file, "--provider", "fake", "--runs", "1"], { stdio: "pipe" })
+    expect(readJson(join(again, "meta.json"))).toMatchObject({ memory: "kept", trunkMemory: "kept", answers: { turns: 3, cut: 3 } })
+  })
+  it("are given again without what fails their check", async () => {
+    const seat = keptSeats(answer("k"))
+    const schema = { type: "object", properties: { claims: { type: "array", items: { type: "object", properties: { by: { type: "string" }, text: { type: "string" } } } }, lost: { type: "array", items: { type: "string" } } } }
+    expect((await seat({ role: "chronicler", schema, user: "u" })).value.claims).toHaveLength(1)
+    const user = 'u\n\n<check>\nYour last answer was not taken. Write the whole answer again without these faults:\n- "nobody-here" is nobody here who could claim something\n- the hero does not carry "a thing not carried"\n</check>'
+    expect((await seat({ role: "chronicler", schema, user })).value).toEqual({ claims: [], lost: [] })
   })
 })

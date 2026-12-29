@@ -39,6 +39,24 @@ function fill(schema, values) {
 const each = items => schema => items.map(values => fill(schema.items, values))
 
 /**
+ * The chronicler's seat filled by an answer that was kept from an earlier call. When the engine refuses it and asks
+ * again, what its problems name is left out: a claim by somebody who is not here, an item the hero does not carry.
+ */
+export function keptSeats(value) {
+  return async call => {
+    let answer = call.role === "chronicler" && value !== undefined ? fit(call.schema, value) : blank(call.schema)
+    const check = call.user.split("\n\n<check>\n")[1]
+    if (check !== undefined && value !== undefined) {
+      const named = pattern => new Set([...check.matchAll(pattern)].map(m => m[1]))
+      const nobody = named(/^- "(.*)" is nobody here who could claim something$/gm)
+      const not = named(/^- the hero does not carry "(.*)"$/gm)
+      answer = { ...answer, claims: (answer.claims ?? []).filter(c => !nobody.has(c.by)), lost: (answer.lost ?? []).filter(i => !not.has(i)) }
+    }
+    return { value: answer, usage: { model: "kept", inputTokens: 0, outputTokens: 0, usd: 0, apiMs: 0 } }
+  }
+}
+
+/**
  * A provider for one written turn. `turn`: null for the opening scene. `here`: where the hero is before it. `memory`: the
  * provider of every seat that the file does not speak for (the warden never finds a leak), or null for blank answers.
  */

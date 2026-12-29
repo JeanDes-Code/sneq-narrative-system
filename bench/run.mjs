@@ -1,6 +1,7 @@
 // Plays campaigns on one version of the library.
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
-//                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--probes <file>]
+//                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--answers <file>]
+//                      [--probes <file>]
 //                      [--hide-probes] [--repeat N]
 import { createHash } from "node:crypto"
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
@@ -45,6 +46,7 @@ export function otherRun(out, next) {
     ...(buildOf(earlier) !== next.libHash ? ["another build of the library"] : []),
     ...(earlier.provider !== next.provider ? [`--provider ${earlier.provider}`] : []),
     ...(earlier.memory !== next.memory ? [`--memory ${earlier.memory}`] : []),
+    ...((earlier.answers?.hash ?? null) !== (next.answers?.hash ?? null) ? ["other --answers"] : []),
     ...(earlier.probesOnly !== next.probesOnly || (earlier.sourceHash ?? null) !== (next.sourceHash ?? null) ? ["another --probes-only source"] : []),
   ]
 }
@@ -148,13 +150,17 @@ export async function playRun({ engine, campaign, dir, from = null, repeat = 1, 
   await Promise.all(probing)
 }
 
-export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory }) {
-  const library = await loadLib(lib)
-  const seats = provider === "fake" ? fake()
+export async function seatsOf({ lib, provider, jobs, out, maxUsd }) {
+  return provider === "fake" ? fake()
     : provider === "api" ? await api({ lib, maxUsd, jobs })
     : claude({ jobs, cwd: join(resolve(out), ".cwd") })
+}
+
+export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept }) {
+  const library = await loadLib(lib)
+  const seats = await seatsOf({ lib, provider, jobs, out, maxUsd })
   const halted = () => { if (seats.money?.stopped) throw new Error(`stopped at --max-usd ${maxUsd}: ${seats.money.spent.toFixed(4)} USD spent`) }
-  return { library, engine: sneqEngine({ lib: library, provider: seats, memory }), halted }
+  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept }), halted }
 }
 
 async function main() {
@@ -163,7 +169,7 @@ async function main() {
     runs: { type: "string", default: "2" }, jobs: { type: "string", default: "8" }, "probes-only": { type: "string" },
     provider: { type: "string", default: "claude" }, api: { type: "boolean", default: false }, "max-usd": { type: "string" },
     memory: { type: "string", default: "none" }, probes: { type: "string" }, "hide-probes": { type: "boolean", default: false },
-    repeat: { type: "string", default: "1" },
+    repeat: { type: "string", default: "1" }, answers: { type: "string" },
   })
   const provider = values.api ? "api" : values.provider
   if (!values.out || !values.campaign) throw new Error("usage: node bench/run.mjs --lib <dir> --campaign <file>... --out <dir>")
@@ -183,13 +189,22 @@ async function main() {
   const out = resolve(values.out)
   if (from === out) throw new Error("--out must be another folder than --probes-only")
   const runs = from === null ? Number(values.runs) : readJson(join(from, "meta.json")).runs
-  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory: values.memory })
+  // What the chronicler answered before (memory.mjs), for the written turns of one campaign.
+  if (values.answers && (values.campaign.length !== 1 || values.memory !== "none" || from !== null)) throw new Error("--answers goes with one --campaign, and without --memory and --probes-only")
+  const answered = values.answers ? readJson(values.answers) : null
+  const answersOf = new Map()
+  const memory = answered === null ? values.memory : "kept"
+  const answers = answered === null ? null : {
+    file: resolve(values.answers), provider: answered.provider, turns: Object.keys(answered.answers).length,
+    hash: createHash("sha256").update(readFileSync(values.answers)).digest("hex"),
+  }
+  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf })
 
   const source = from === null ? null : readJson(join(from, "meta.json"))
   const meta = {
-    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory: values.memory, repeat, hidden, probesOnly: from,
+    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(answers === null ? {} : { answers }), repeat, hidden, probesOnly: from,
     // The memory mode and the build the trunk was played with.
-    trunkMemory: source === null ? values.memory : source.trunkMemory ?? source.memory,
+    trunkMemory: source === null ? memory : source.trunkMemory ?? source.memory,
     ...(source === null ? {} : { sourceHash: buildOf(source), ...(source.libHash ? {} : { sourceHashFromFolder: source.lib }) }),
   }
   const other = otherRun(out, meta)
@@ -212,6 +227,12 @@ async function main() {
       if (trunk(earlier) !== trunk(campaign)) throw new Error(`${from} did not play this trunk of ${campaign.id}`)
     }
     writeJson(join(out, campaign.id, "campaign.json"), campaign)
+    if (answered !== null) {
+      if (answered.campaign !== campaign.id) throw new Error(`${values.answers} holds the answers of ${answered.campaign}`)
+      const without = campaign.turns.flatMap((t, i) => (t.canned && answered.answers[i] === undefined ? [i] : []))
+      if (without.length > 0) throw new Error(`${values.answers} has no answer for ${without.length} turns, such as ${without.slice(0, 5).join(", ")}`)
+      campaign.turns.forEach((t, i) => answersOf.set(t, answered.answers[i]?.value))
+    }
     return campaign
   })
   const ids = [...new Set([...(readIf(join(out, "meta.json"))?.campaigns ?? []), ...campaigns.map(c => c.id)])]
@@ -222,6 +243,13 @@ async function main() {
     await playRun({ engine, campaign, dir, halted, repeat, from: from === null ? null : runDirs(from, campaign.id, runs)[k] })
     console.log(`${campaign.id} run ${k + 1}: done after ${Math.round((Date.now() - started) / 1000)} s`)
   })))
+  if (answers !== null) {
+    // Turns whose kept answer was refused and given again without what failed.
+    const cut = campaigns.flatMap(c => runDirs(out, c.id, runs).flatMap(dir => c.turns.map((_, i) => readIf(turnFile(dir, i)))))
+      .filter(record => record?.calls.some(call => call.role === "chronicler" && call.user.includes("\n\n<check>\n"))).length
+    writeJson(join(out, "meta.json"), { ...meta, answers: { ...answers, cut }, campaigns: ids })
+    console.log(`${cut} kept answers were given again without what failed their check`)
+  }
   const failed = results.filter(r => r.status === "rejected")
   for (const f of failed) console.error(f.reason.message)
   process.exit(failed.length > 0 ? 1 : 0)
