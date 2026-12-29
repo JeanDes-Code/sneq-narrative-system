@@ -1,6 +1,6 @@
 // Plays campaigns on one version of the library.
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
-//                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--answers <file>]
+//                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--answers <file>] [--aparts <file>]
 //                      [--probes <file>]
 //                      [--hide-probes] [--repeat N]
 import { createHash } from "node:crypto"
@@ -47,6 +47,7 @@ export function otherRun(out, next) {
     ...(earlier.provider !== next.provider ? [`--provider ${earlier.provider}`] : []),
     ...(earlier.memory !== next.memory ? [`--memory ${earlier.memory}`] : []),
     ...((earlier.answers?.hash ?? null) !== (next.answers?.hash ?? null) ? ["other --answers"] : []),
+    ...((earlier.aparts?.hash ?? null) !== (next.aparts?.hash ?? null) ? ["other --aparts"] : []),
     ...(earlier.probesOnly !== next.probesOnly || (earlier.sourceHash ?? null) !== (next.sourceHash ?? null) ? ["another --probes-only source"] : []),
   ]
 }
@@ -156,11 +157,11 @@ export async function seatsOf({ lib, provider, jobs, out, maxUsd }) {
     : claude({ jobs, cwd: join(resolve(out), ".cwd") })
 }
 
-export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept }) {
+export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept, aparts }) {
   const library = await loadLib(lib)
   const seats = await seatsOf({ lib, provider, jobs, out, maxUsd })
   const halted = () => { if (seats.money?.stopped) throw new Error(`stopped at --max-usd ${maxUsd}: ${seats.money.spent.toFixed(4)} USD spent`) }
-  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept }), halted }
+  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept, aparts }), halted }
 }
 
 async function main() {
@@ -169,7 +170,7 @@ async function main() {
     runs: { type: "string", default: "2" }, jobs: { type: "string", default: "8" }, "probes-only": { type: "string" },
     provider: { type: "string", default: "claude" }, api: { type: "boolean", default: false }, "max-usd": { type: "string" },
     memory: { type: "string", default: "none" }, probes: { type: "string" }, "hide-probes": { type: "boolean", default: false },
-    repeat: { type: "string", default: "1" }, answers: { type: "string" },
+    repeat: { type: "string", default: "1" }, answers: { type: "string" }, aparts: { type: "string" },
   })
   const provider = values.api ? "api" : values.provider
   if (!values.out || !values.campaign) throw new Error("usage: node bench/run.mjs --lib <dir> --campaign <file>... --out <dir>")
@@ -191,6 +192,11 @@ async function main() {
   const runs = from === null ? Number(values.runs) : readJson(join(from, "meta.json")).runs
   // What the chronicler answered before (memory.mjs), for the written turns of one campaign.
   if (values.answers && (values.campaign.length !== 1 || values.memory !== "none" || from !== null)) throw new Error("--answers goes with one --campaign, and without --memory and --probes-only")
+  // What the director would have said of the written private turns (apart.mjs).
+  if (values.aparts && (values.campaign.length !== 1 || from !== null)) throw new Error("--aparts goes with one --campaign, and without --probes-only")
+  const asked = values.aparts ? readJson(values.aparts) : null
+  const apartsOf = new Map()
+  const aparts = asked === null ? null : { file: resolve(values.aparts), hash: createHash("sha256").update(readFileSync(values.aparts)).digest("hex") }
   const answered = values.answers ? readJson(values.answers) : null
   const answersOf = new Map()
   const memory = answered === null ? values.memory : "kept"
@@ -198,11 +204,11 @@ async function main() {
     file: resolve(values.answers), provider: answered.provider, turns: Object.keys(answered.answers).length,
     hash: createHash("sha256").update(readFileSync(values.answers)).digest("hex"),
   }
-  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf })
+  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf, aparts: apartsOf })
 
   const source = from === null ? null : readJson(join(from, "meta.json"))
   const meta = {
-    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(answers === null ? {} : { answers }), repeat, hidden, probesOnly: from,
+    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(answers === null ? {} : { answers }), ...(aparts === null ? {} : { aparts }), repeat, hidden, probesOnly: from,
     // The memory mode and the build the trunk was played with.
     trunkMemory: source === null ? memory : source.trunkMemory ?? source.memory,
     ...(source === null ? {} : { sourceHash: buildOf(source), ...(source.libHash ? {} : { sourceHashFromFolder: source.lib }) }),
@@ -227,6 +233,10 @@ async function main() {
       if (trunk(earlier) !== trunk(campaign)) throw new Error(`${from} did not play this trunk of ${campaign.id}`)
     }
     writeJson(join(out, campaign.id, "campaign.json"), campaign)
+    if (asked !== null) {
+      if (asked.campaign !== campaign.id) throw new Error(`${values.aparts} holds the lines of ${asked.campaign}`)
+      campaign.turns.forEach((t, i) => apartsOf.set(t, asked.answers[i]?.value))
+    }
     if (answered !== null) {
       if (answered.campaign !== campaign.id) throw new Error(`${values.answers} holds the answers of ${answered.campaign}`)
       const without = campaign.turns.flatMap((t, i) => (t.canned && answered.answers[i] === undefined ? [i] : []))

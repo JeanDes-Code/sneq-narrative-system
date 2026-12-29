@@ -60,7 +60,7 @@ export function keptSeats(value) {
  * A provider for one written turn. `turn`: null for the opening scene. `here`: where the hero is before it. `memory`: the
  * provider of every seat that the file does not speak for (the warden never finds a leak), or null for blank answers.
  */
-export function cannedSeats({ turn, here, memory }) {
+export function cannedSeats({ turn, here, memory, apart }) {
   const canned = turn?.canned ?? { seenBy: null, prose: "The story begins.", lines: [] }
   const waiting = [...canned.lines]
   let spoken = 0
@@ -68,6 +68,8 @@ export function cannedSeats({ turn, here, memory }) {
   const answers = {
     director: s => fill(s, {
       seenBy: canned.seenBy,
+      // Asked of the director's model beforehand (apart.mjs).
+      apart,
       seen: turn?.say,
       // The prose is what there was to see. A whisper or a way out leaves nothing for the whole room.
       happens: canned.seenBy === null && !travels ? [canned.prose] : [],

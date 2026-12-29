@@ -21,12 +21,12 @@ function busy(calls) {
  * `memory`: who fills the other seats of a written turn: "real" (the provider), "none" (blank answers) or "kept" (the
  * chronicler answers from `kept`, a map from a turn of the script to what it answered before).
  */
-export function sneqEngine({ lib, provider, memory = "none", kept = new Map() }) {
+export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), aparts = new Map() }) {
   const { Table, replay, heardBy } = lib
   // A state is never changed once made: its world is folded once.
   const worlds = new WeakMap()
   const world = state => worlds.get(state) ?? worlds.set(state, replay(state.seed, state.events)).get(state)
-  const written = (turn, here) => cannedSeats({ turn, here, memory: memory === "real" ? provider : memory === "kept" ? keptSeats(kept.get(turn)) : null })
+  const written = (turn, here) => cannedSeats({ turn, here, apart: aparts.get(turn), memory: memory === "real" ? provider : memory === "kept" ? keptSeats(kept.get(turn)) : null })
 
   /** A provider that writes down every call, with the request of the turn it belongs to. */
   const logged = (seats, calls, beat) => async call => {

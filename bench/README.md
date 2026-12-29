@@ -48,6 +48,7 @@ mkdir -p $OLD && git archive <commit> | tar -x -C $OLD && (cd $OLD && pnpm insta
 ```bash
 node bench/check.mjs bench/campaigns/smoke.json
 node bench/memory.mjs --lib <dir> --campaign <file> --from <out of a --memory none run> --out <answers.json> [--jobs 8]
+node bench/apart.mjs --lib <dir> --campaign <file> --out <aparts.json> [--jobs 6]
 node bench/stock.mjs --lib <dir> --run <out>/<campaign>/run1 --campaign <file> [--no-facts]
 node bench/run.mjs --lib <dir with dist/> --campaign <file> [--campaign <file>...] --out <out> [--runs 2] [--jobs 8]
 node bench/grade.mjs --run <out>
@@ -87,6 +88,8 @@ Every other seat an engine asks (today the chronicler) follows `--memory`: `real
 `real` asks one turn after the other, which takes hours for 1000 turns. `memory.mjs` asks the chronicler about the written turns of one campaign, `--jobs` at once, each on the save that an earlier `--memory none` run had before that turn, and writes each answer to `--out`. It takes `--provider`, `--api --max-usd N` and `--turns 3,8` (only those turns). What is in the file is not asked again, so the same command goes on after a stop. A file made with another chronicler prompt or provider is refused. `run.mjs --answers <file>` then plays the campaign with those answers in the chronicler's seat, and asks no model for the memory. An answer that the engine refuses, because somebody it names is not there or an item is not carried, is given again without that, and counted. `meta.json` then has `memory: "kept"` and, in `answers`, the file, its hash, the provider, the number of turns and the number cut.
 
 The answers come from saves without a memory, so no answer knows what an earlier one kept.
+
+A written private turn has no director to say what those who stood by saw of it (`apart`). `apart.mjs` asks the director's model for that one field, from the turn's words, its prose and who is there, and `run.mjs --aparts <file>` puts the answers in the director's seat.
 
 `stock.mjs` counts, without a model, how often the prompts of a saved run hold what a probe asks for. `--no-facts` leaves the facts of the chronicler out of the save. Facts are in the prompts whatever a search finds, so only `--no-facts` shows what the search brings back.
 
