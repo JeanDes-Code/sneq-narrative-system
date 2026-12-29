@@ -13,6 +13,10 @@ By code:
 - **Silence**: the person asked said no line.
 - **Repetition**: for each person, the mean over their lines of the highest share of word trigrams a line has in common with one of their earlier lines.
 - Calls per turn, tokens, USD as reported, waits, forced moves, trouble, failed turns.
+- **Engine code per turn**: the time of a turn spent outside every call, over the first and the last 50 turns. It moves with the load of the computer.
+- **History lost**: what of a written turn the engine did not keep (see below). It must be 0.
+
+**Memory** has its own part of the report. It takes the recall and contradiction probes, and says `memory at 25+ turns: right / asked`, with the lower bound of the exact (Clopper-Pearson) **two-sided** 95 % interval: 59 right out of 59 gives 93.9 % (the one-sided bound would be 95.1 %). The same is split by delay, in turns. Repeats and runs are pooled, though plays of one probe are not independent: the bound is then tighter than it should be. "In the prompt" is the share of probes where the prompt of the person asked held a token of the plant. A probe that is not right and had it in the prompt is a failure of the model. One that had not is a failure of the memory, or a memory kept in other words than the token.
 
 By a model (`grade.mjs`): each probe is `right`, `partly`, `wrong`, `leak` or `dodge`, with the number of leads and whether the player's try was respected. By a model too (`pairs.mjs`): which of two versions reads better, without knowing which is which.
 
@@ -40,6 +44,9 @@ node bench/report.mjs --run <out> [--against <other out>]
 node bench/pairs.mjs --a <out A> --b <out B> [--judge claude|codex] [--pairs 12] [--controls 2] [--seed 1] [--out <dir>]
 ```
 
+- `--probes <file>` adds the probes of a file (an array of `Probe`) to the one campaign given. With `--hide-probes`, reports and logs give their ids, never their text, the grader's reason or the token of a wall. The files under `<out>` still hold the text.
+- `--repeat N` plays and grades each probe N times.
+- `--memory none|real` is for written turns (below). The default is `none`.
 - `run.mjs` plays with the `claude` command and its sign-in. It writes after each turn, and the same command goes on from what is on disk. A failed turn is kept as failed: delete its file to play it again (the turns after it are then played again too).
 - **The quick test**, about a minute: `node bench/run.mjs --lib <dir> --campaign <file> --probes-only <out of an earlier run> --out <new out>`. It plays only the probes, on the saves of that run. Its report has no numbers for the trunk.
 - `--provider fake` gives canned answers, to test the bench itself. It costs nothing.
@@ -59,6 +66,16 @@ The types are in [types.ts](types.ts), and [campaigns/smoke.json](campaigns/smok
 
 Probe kinds: **recall** (a holder is asked long after, in other words), **ignorance** (somebody who can not know is asked), **witness** (somebody who saw but did not hear), **callback** (the player does what a promise or debt should colour, without naming it), **contradiction** (something settled is asked again or denied), **freedom** (something unplanned), **lead** (an open question to somebody).
 
+## Written turns
+
+A turn can hold what happened (`canned` in [types.ts](types.ts)): who saw it, the prose, the lines, moves and items. The director, the actors, the narrator and the opening scene then answer from the file, so a history of 1000 turns costs no model. Each answer is built from the schema the engine sends ([canned.mjs](canned.mjs)), so a version with new fields still gets one it takes. The warden never finds a leak. The prose also goes to `happens`, so that it is on record, except on a whisper or a way out.
+
+Every other seat an engine asks (today the chronicler) follows `--memory`: `real` asks the provider, `none` gives the emptiest valid answer. **A memory that only a model keeps then exists only with `--memory real`.** With `none`, the engine remembers what was said and seen, not what a model made of it. Probes always play with real seats.
+
+A plant with `replaces` names an older plant that it changes. A probe on either is graded on the newest state at its turn, and the older one is a wrong answer. Ignorance and witness probes, and the walls, keep to the plant named.
+
+A turn is written with the events it added, not with the whole save.
+
 ## Another engine
 
-Implement `Engine` from [types.ts](types.ts): `start`, `play`, `move`, `exposed`, `traces`. Its state must be plain JSON, so that a probe can branch from any turn. [engine.mjs](engine.mjs) is the SNEQ one.
+Implement `Engine` from [types.ts](types.ts): `start`, `play`, `move`, `exposed`, `traces`, and if you like `diff` and `apply`. Its state must be plain JSON, so that a probe can branch from any turn. [engine.mjs](engine.mjs) is the SNEQ one.

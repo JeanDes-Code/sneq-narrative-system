@@ -4,13 +4,23 @@ export interface Campaign {
   id: string
   language: "en" | "fr"
   seed: Seed                       // the world, a normal SNEQ seed that passes `seedProblems`. No factions.
-  turns: Turn[]                    // the trunk, played once, in order. The save is kept after each turn.
+  turns: (Turn | CannedTurn)[]                  // the trunk, played once, in order. The save is kept after each turn.
   plants: Plant[]
   probes: Probe[]                  // each is one turn played on a copy of the save after turn `after`. They do not see each other.
   odd: number[]                    // indexes in `turns` where the player does something nobody would plan for
 }
 /** `say`: what the player types. `go`: the place the words lead to; the runner moves the hero there if the engine did not. */
 export interface Turn { say: string; go?: Id }
+/** A turn whose history is written beforehand: the director, the actors and the narrator get their answers from it. */
+export interface CannedTurn extends Turn {
+  canned: {
+    seenBy: Id[] | null            // null: everybody there saw and heard it. A whisper: only those who got it.
+    prose: string                  // what the player read
+    lines: { who: Id; text: string }[]
+    moves?: { who: Id; to: Id | null; follows: boolean }[]
+    items?: { gained: string[]; lost: string[] }
+  }
+}
 /** Something that was planted. */
 export interface Plant {
   id: string
@@ -20,6 +30,7 @@ export interface Plant {
   tokens: string[]                 // rare words that nothing else in the seed or the script holds, except this plant
   holders: Id[]                    // who can know it after that turn. Everybody else can not.
   saw: Id[]                        // who was there and saw that something passed, without hearing it
+  replaces?: string                // the id of an older plant that this one changes: the newest state is the truth
 }
 export interface Probe {
   id: string
@@ -72,12 +83,19 @@ export interface Played<State> {
   /** The engine's own turn numbers that this play made. */
   turns: number[]
   trouble: string[]
+  /** The time of the play spent outside every call, in ms. */
+  codeMs: number
+  /** For a canned turn: what of it the engine did not keep. */
+  lost?: string[]
 }
 
 export interface Engine<State> {
   start(campaign: Campaign): Promise<State>
   /** A throw is a failed turn: the story stays as it was. The error may carry `calls`. */
-  play(state: State, input: Turn | string): Promise<Played<State>>
+  play(state: State, input: Turn | CannedTurn | string): Promise<Played<State>>
+  /** What a turn added to a state, to write less than a whole save, and the way back. `before` is null for the first turn. Without them, the whole state is written. */
+  diff?(before: State | null, after: State): unknown
+  apply?(before: State | null, diff: unknown): State
   /** The same state when the hero is there already. */
   move(state: State, placeId: Id): State
   /** Did an entry that this mind heard, and did not say itself, hold the token? */

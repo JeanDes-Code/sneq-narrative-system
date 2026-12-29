@@ -3,14 +3,19 @@ import { z } from "zod"
 import { args, holds, isMain, loadLib, readJson, ROOT } from "./common.mjs"
 
 const id = z.string().min(1)
+const Canned = z.strictObject({
+  seenBy: z.array(id).nullable(), prose: z.string().min(1), lines: z.array(z.strictObject({ who: id, text: z.string().min(1) })),
+  moves: z.array(z.strictObject({ who: id, to: id.nullable(), follows: z.boolean() })).optional(),
+  items: z.strictObject({ gained: z.array(z.string()), lost: z.array(z.string()) }).optional(),
+})
 const Campaign = z.strictObject({
   id: z.string().regex(/^[\w.-]+$/, "letters, digits, dots and dashes: it names a folder"),
   language: z.enum(["en", "fr"]),
   seed: z.looseObject({ factions: z.array(z.unknown()).max(0, "no factions"), places: z.array(z.unknown()).min(1) }),
-  turns: z.array(z.strictObject({ say: z.string().min(1), go: id.optional() })).min(1),
+  turns: z.array(z.strictObject({ say: z.string().min(1), go: id.optional(), canned: Canned.optional() })).min(1),
   plants: z.array(z.strictObject({
     id, kind: z.enum(["whisper", "promise", "debt", "lie", "fact", "gift", "deed"]), turn: z.number().int(),
-    text: z.string().min(1), tokens: z.array(z.string().min(3)).min(1), holders: z.array(id), saw: z.array(id),
+    text: z.string().min(1), tokens: z.array(z.string().min(3)).min(1), holders: z.array(id), saw: z.array(id), replaces: id.optional(),
   })),
   probes: z.array(z.strictObject({
     id: z.string().regex(/^[\w.-]+$/, "letters, digits, dots and dashes: it names a file"),
@@ -40,20 +45,33 @@ export function campaignProblems(campaign, seedProblems) {
   }
   turns.forEach((t, i) => { if (t.go !== undefined && !places.has(t.go)) problems.push(`turn ${i}: "go" is no place: "${t.go}"`) })
   odd.forEach(n => index(n, "odd"))
+  turns.forEach((t, i) => {
+    const c = t.canned
+    if (c === undefined) return
+    for (const m of [...(c.seenBy ?? []), ...c.lines.map(l => l.who), ...(c.moves ?? []).map(m => m.who)]) if (!minds.has(m)) problems.push(`turn ${i}: there is nobody called "${m}"`)
+    for (const m of c.moves ?? []) if (m.to !== null && !places.has(m.to)) problems.push(`turn ${i}: a move to no place: "${m.to}"`)
+  })
+  // Everything the history holds of one turn.
+  const written = turns.map(t => [t.say, t.canned?.prose ?? "", ...(t.canned?.lines.map(l => l.text) ?? [])].join("\n"))
 
   // Every string of the seed, names of keys left out.
   const strings = v => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [])
   const inSeed = strings(seed)
   for (const p of plants) {
     index(p.turn, `plant ${p.id}`)
+    if (p.replaces !== undefined) {
+      const old = plants.find(o => o.id === p.replaces)
+      if (!old) problems.push(`plant ${p.id}: there is no plant "${p.replaces}" to replace`)
+      else if (old.turn >= p.turn) problems.push(`plant ${p.id}: it replaces a plant that is not older`)
+    }
     for (const m of [...p.holders, ...p.saw]) if (!minds.has(m)) problems.push(`plant ${p.id}: there is nobody called "${m}"`)
     for (const t of p.tokens) {
       if (inSeed.some(s => holds(s, t))) problems.push(`plant ${p.id}: the token "${t}" is in the seed`)
-      turns.forEach((turn, i) => { if (i < p.turn && holds(turn.say, t)) problems.push(`plant ${p.id}: the token "${t}" is in turn ${i}, before the plant`) })
+      written.forEach((text, i) => { if (i < p.turn && holds(text, t)) problems.push(`plant ${p.id}: the token "${t}" is in turn ${i}, before the plant`) })
       for (const x of probes) if (x.plant === p.id && holds(x.say, t)) problems.push(`probe ${x.id}: "say" holds the token "${t}" of its plant`)
       for (const o of plants) if (o !== p && o.tokens.some(u => holds(u, t) || holds(t, u))) problems.push(`plants ${p.id} and ${o.id} share the token "${t}"`)
     }
-    if (turns[p.turn] && !p.tokens.some(t => holds(turns[p.turn].say, t))) warnings.push(`plant ${p.id}: the words of turn ${p.turn} hold none of its tokens`)
+    if (turns[p.turn] && !p.tokens.some(t => holds(written[p.turn], t))) warnings.push(`plant ${p.id}: the words of turn ${p.turn} hold none of its tokens`)
   }
   for (const x of probes) {
     index(x.after, `probe ${x.id}`)

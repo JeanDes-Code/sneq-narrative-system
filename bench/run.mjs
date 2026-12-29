@@ -1,34 +1,57 @@
 // Plays campaigns on one version of the library.
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
-//                      [--provider claude|fake] [--api --max-usd N]
+//                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--probes <file>]
+//                      [--hide-probes] [--repeat N]
 import { copyFileSync, mkdirSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { campaignProblems } from "./check.mjs"
-import { args, isMain, loadLib, probeFile, readIf, readJson, ROOT, runDirs, turnFile, writeJson } from "./common.mjs"
+import { args, isMain, loadLib, newest, probeFile, readIf, readJson, ROOT, runDirs, turnFile, writeJson } from "./common.mjs"
 import { sneqEngine } from "./engine.mjs"
+import { stock, walls } from "./metrics.mjs"
 import { api, claude, fake } from "./providers.mjs"
 
 /** What is kept of a turn that threw. */
-const lost = e => ({ shown: null, calls: e.calls ?? [], beats: [], turns: [], trouble: e.trouble ?? [], failed: e.message })
+const lost = (e, turn) => ({
+  shown: null, calls: e.calls ?? [], beats: [], turns: [], trouble: e.trouble ?? [], failed: e.message,
+  ...(turn?.canned ? { lost: ["the whole turn"] } : {}),
+})
 
 /**
- * One run of one campaign. Every turn is written when it ends, and what is on disk is not played again. `from`: a run
- * whose saves the probes are played on, instead of a trunk. `halted`: throws when the whole run has to stop.
+ * One run of one campaign. Every turn is written when it ends, and what is on disk is not played again. A turn is written
+ * with what it added to the save, not the whole save. `from`: a run whose saves the probes are played on, instead of a
+ * trunk. `repeat`: how often each probe is played. `halted`: throws when the whole run has to stop.
  */
-export async function playRun({ engine, campaign, dir, from = null, halted = () => {} }) {
+export async function playRun({ engine, campaign, dir, from = null, repeat = 1, halted = () => {} }) {
   mkdirSync(dir, { recursive: true })
+  const diff = (before, after) => (engine.diff ? engine.diff(before, after) : after)
+  const apply = (before, added) => (engine.apply ? engine.apply(before, added) : added)
+  const { plants } = campaign
+  const broke = (record, at, state) => walls({ plants, record, at, exposed: (mind, token) => engine.exposed(state, mind, token) })
+  /** The engine's turn numbers of each turn of the script. */
+  const made = []
   const probing = []
   const probe = (p, state) => {
-    if (readIf(probeFile(dir, p.id)) !== null) return
-    probing.push((async () => {
-      let record
-      try {
-        const { state: after, ...played } = await engine.play(state, p.say)
-        record = { ...played, state: after }
-      } catch (e) { record = lost(e) }
-      halted()
-      writeJson(probeFile(dir, p.id), { id: p.id, after: p.after, say: p.say, ...record })
-    })())
+    for (let n = 0; n < repeat; n++) {
+      if (readIf(probeFile(dir, p.id, n)) !== null) continue
+      probing.push((async () => {
+        let record
+        let after = state
+        try {
+          const { state: s, ...played } = await engine.play(state, p.say)
+          after = s
+          record = { ...played, added: diff(state, s) }
+        } catch (e) { record = lost(e) }
+        halted()
+        const plant = plants.find(x => x.id === p.plant)
+        // A witness saw one state pass. Everybody else is asked for the newest one.
+        const asked = plant && (p.kind === "witness" ? plant : newest(plants, plant, p.after).now)
+        const traces = () => engine.traces(after, p.who, made[plant.turn] ?? [])
+        writeJson(probeFile(dir, p.id, n), {
+          id: p.id, after: p.after, say: p.say, ...record,
+          walls: broke(record, p.after, after), stocked: stock({ probe: p, plant: asked, record, traces }),
+        })
+      })())
+    }
   }
 
   let state = null
@@ -38,33 +61,43 @@ export async function playRun({ engine, campaign, dir, from = null, halted = () 
     if (from !== null) {
       if (record === null) throw new Error(`${from} has no turn ${i}: the earlier run did not finish`)
       copyFileSync(turnFile(from, i), turnFile(dir, i))
-    } else if (record === null) {
+      state = apply(state, record.added)
+    } else if (record !== null) {
+      state = apply(state, record.added)
+    } else {
       playing = true
-      if (state === null) state = await engine.start(campaign)
-      try { record = await engine.play(state, turn) }
-      catch (e) { record = { ...lost(e), state } }
+      const before = state
+      state ??= await engine.start(campaign)
+      let played
+      try { played = await engine.play(state, turn) }
+      catch (e) { played = { ...lost(e, turn), state } }
       halted()
-      record = { i, say: turn.say, go: turn.go ?? null, forced: false, ...record }
+      let { state: after, ...rest } = played
+      let forced = false
       if (turn.go !== undefined) {
-        const moved = engine.move(record.state, turn.go)
-        record.forced = moved !== record.state
-        record.state = moved
+        const moved = engine.move(after, turn.go)
+        forced = moved !== after
+        after = moved
       }
+      record = { i, say: turn.say, go: turn.go ?? null, forced, ...rest, walls: broke(rest, i, after), added: diff(before, after) }
       writeJson(turnFile(dir, i), record)
+      state = after
+      // Written turns answer at once: let the probes that run beside them be heard.
+      await new Promise(setImmediate)
     }
-    state = record.state
+    made[i] = record.turns
     for (const p of campaign.probes) if (p.after === i) probe(p, state)
   }
   await Promise.all(probing)
 }
 
-export async function makeEngine({ lib, provider, jobs, out, maxUsd }) {
+export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory }) {
   const library = await loadLib(lib)
   const seats = provider === "fake" ? fake()
     : provider === "api" ? await api({ lib, maxUsd, jobs })
     : claude({ jobs, cwd: join(resolve(out), ".cwd") })
   const halted = () => { if (seats.money?.stopped) throw new Error(`stopped at --max-usd ${maxUsd}: ${seats.money.spent.toFixed(4)} USD spent`) }
-  return { library, engine: sneqEngine({ lib: library, provider: seats }), halted }
+  return { library, engine: sneqEngine({ lib: library, provider: seats, memory }), halted }
 }
 
 async function main() {
@@ -72,6 +105,8 @@ async function main() {
     lib: { type: "string", default: ROOT }, campaign: { type: "string", multiple: true }, out: { type: "string" },
     runs: { type: "string", default: "2" }, jobs: { type: "string", default: "8" }, "probes-only": { type: "string" },
     provider: { type: "string", default: "claude" }, api: { type: "boolean", default: false }, "max-usd": { type: "string" },
+    memory: { type: "string", default: "none" }, probes: { type: "string" }, "hide-probes": { type: "boolean", default: false },
+    repeat: { type: "string", default: "1" },
   })
   const provider = values.api ? "api" : values.provider
   if (!values.out || !values.campaign) throw new Error("usage: node bench/run.mjs --lib <dir> --campaign <file>... --out <dir>")
@@ -79,15 +114,29 @@ async function main() {
   const maxUsd = Number(values["max-usd"])
   if (provider === "api" && !(values.api && maxUsd > 0)) throw new Error("the API costs money: give --api and --max-usd N")
 
+  if (!["none", "real"].includes(values.memory)) throw new Error(`--memory is none or real, not "${values.memory}"`)
+  const repeat = Number(values.repeat)
+  if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat takes a whole number, 1 or more")
+  if (values.probes && values.campaign.length !== 1) throw new Error("--probes goes with one --campaign")
+  if (values["hide-probes"] && !values.probes) throw new Error("--hide-probes hides the probes of --probes: give it")
+  const extra = values.probes ? readJson(values.probes) : []
+  if (!Array.isArray(extra)) throw new Error("--probes takes a file that holds an array of probes")
+  const hidden = values["hide-probes"] ? extra.map(p => p.id) : []
   const from = values["probes-only"] ?? null
   const out = resolve(values.out)
   if (from !== null && resolve(from) === out) throw new Error("--out must be another folder than --probes-only")
   const runs = from === null ? Number(values.runs) : readJson(join(from, "meta.json")).runs
-  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd })
+  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory: values.memory })
 
   const campaigns = values.campaign.map(file => {
     const campaign = readJson(file)
-    const { problems } = campaignProblems(campaign, library.seedProblems)
+    if (extra.length > 0) campaign.probes = [...campaign.probes, ...extra]
+    let { problems } = campaignProblems(campaign, library.seedProblems)
+    // A problem of a hidden probe can quote it: say which one, and no more.
+    if (hidden.length > 0) problems = [...new Set(problems.map(p => {
+      const id = hidden.find(id => p.startsWith(`probe ${id}:`))
+      return id !== undefined ? `probe ${id}: it is hidden, and it has a problem` : p.startsWith("probes.") ? "a probe has a shape problem (hidden)" : p
+    }))]
     if (problems.length > 0) throw new Error(`${file}:\n- ${problems.join("\n- ")}`)
     const kept = readIf(join(out, campaign.id, "campaign.json"))
     if (kept !== null && JSON.stringify(kept) !== JSON.stringify(campaign)) throw new Error(`${out} holds another version of ${campaign.id}: take a new --out`)
@@ -100,11 +149,13 @@ async function main() {
     return campaign
   })
   const ids = [...new Set([...(readIf(join(out, "meta.json"))?.campaigns ?? []), ...campaigns.map(c => c.id)])]
-  writeJson(join(out, "meta.json"), { lib: resolve(values.lib), provider, runs, campaigns: ids, probesOnly: from === null ? null : resolve(from) })
+  const earlier = readIf(join(out, "meta.json"))
+  if (earlier !== null && earlier.memory !== values.memory) throw new Error(`${out} was played with --memory ${earlier.memory}: take a new --out`)
+  writeJson(join(out, "meta.json"), { lib: resolve(values.lib), provider, runs, memory: values.memory, repeat, hidden, campaigns: ids, probesOnly: from === null ? null : resolve(from) })
 
   const started = Date.now()
   const results = await Promise.allSettled(campaigns.flatMap(campaign => runDirs(out, campaign.id, runs).map(async (dir, k) => {
-    await playRun({ engine, campaign, dir, halted, from: from === null ? null : runDirs(from, campaign.id, runs)[k] })
+    await playRun({ engine, campaign, dir, halted, repeat, from: from === null ? null : runDirs(from, campaign.id, runs)[k] })
     console.log(`${campaign.id} run ${k + 1}: done after ${Math.round((Date.now() - started) / 1000)} s`)
   })))
   const failed = results.filter(r => r.status === "rejected")

@@ -61,8 +61,19 @@ export function semaphore(n) {
 
 export const runDirs = (out, id, runs) => Array.from({ length: runs }, (_, k) => join(out, id, `run${k + 1}`))
 export const turnFile = (dir, i) => join(dir, `turn-${String(i).padStart(3, "0")}.json`)
-export const probeFile = (dir, id) => join(dir, `probe-${id}.json`)
-export const gradeFile = (dir, id) => join(dir, `grade-${id}.json`)
+// `~` is in no id: the second and later plays of a probe can not take the file of another.
+const again = n => (n > 0 ? `~${n + 1}` : "")
+export const probeFile = (dir, id, n = 0) => join(dir, `probe-${id}${again(n)}.json`)
+export const gradeFile = (dir, id, n = 0) => join(dir, `grade-${id}${again(n)}.json`)
+
+/** The plant that holds the newest state of this one at turn `at`, and the older states, oldest first. */
+export function newest(plants, plant, at) {
+  let now = plant
+  for (let next; (next = plants.find(p => p.replaces === now.id && p.turn <= at));) now = next
+  const before = []
+  for (let p = now; (p = plants.find(o => o.id === p.replaces));) before.unshift(p)
+  return { now, before }
+}
 
 /** What the player typed and read, the same layout for every engine. */
 export function transcript(say, shown) {

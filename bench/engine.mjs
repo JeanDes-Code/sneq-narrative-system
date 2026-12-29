@@ -1,19 +1,35 @@
 // The SNEQ engine of one version of the library, on the `Engine` interface of types.ts.
+import { cannedSeats, historyLost } from "./canned.mjs"
 import { holds, seeded } from "./common.mjs"
 
 const now = () => performance.timeOrigin + performance.now()
 const TIMEOUT = 900_000
 
-export function sneqEngine({ lib, provider }) {
+/** The time covered by the calls, each moment once. */
+function busy(calls) {
+  let total = 0
+  let end = 0
+  for (const c of [...calls].sort((a, b) => a.startedAt - b.startedAt)) {
+    total += Math.max(0, c.endedAt - Math.max(c.startedAt, end))
+    end = Math.max(end, c.endedAt)
+  }
+  return total
+}
+
+/** `memory`: who fills the other seats of a written turn: "real" (the provider) or "none" (blank answers). */
+export function sneqEngine({ lib, provider, memory = "none" }) {
   const { Table, replay, heardBy } = lib
-  const world = state => replay(state.seed, state.events)
+  // A state is never changed once made: its world is folded once.
+  const worlds = new WeakMap()
+  const world = state => worlds.get(state) ?? worlds.set(state, replay(state.seed, state.events)).get(state)
+  const written = (turn, here) => cannedSeats({ turn, here, memory: memory === "real" ? provider : null })
 
   /** A provider that writes down every call, with the request of the turn it belongs to. */
-  const logged = (calls, beat) => async call => {
+  const logged = (seats, calls, beat) => async call => {
     const log = { role: call.role, as: call.as, user: call.user, startedAt: now(), endedAt: 0, apiMs: null, inputTokens: 0, outputTokens: 0, usd: null, beat: beat() }
     calls.push(log)
     try {
-      const answer = await provider(call)
+      const answer = await seats(call)
       const u = answer.usage
       if (u) Object.assign(log, { apiMs: u.apiMs ?? null, inputTokens: u.inputTokens, outputTokens: u.outputTokens, usd: u.usd })
       return answer
@@ -25,26 +41,31 @@ export function sneqEngine({ lib, provider }) {
 
   return {
     async start(campaign) {
-      const table = Table.create(campaign.seed, { seats: provider, random: seeded(campaign.id), timeoutMs: TIMEOUT })
+      const seats = campaign.turns.some(t => t.canned) ? written(null) : provider
+      const table = Table.create(campaign.seed, { seats, random: seeded(campaign.id), timeoutMs: TIMEOUT })
       await table.open()
       return table.save
     },
 
     async play(state, input) {
       const text = typeof input === "string" ? input : input.say
+      const entered = now()
       const calls = []
       const trouble = []
       const beats = []
       const told = []
       let beat = 0
+      let seats = provider
       const table = Table.open(state, {
-        seats: logged(calls, () => beat),
+        seats: logged(call => seats(call), calls, () => beat),
         random: seeded(`${state.seed.name}\n${text}`),
         timeoutMs: TIMEOUT,
         onBeat: b => { told.push(b); beats[beat].shownAt = now() },
         onTrouble: e => trouble.push(e instanceof Error ? e.message : String(e)),
       })
-      const from = table.world.turn
+      // Not `table.world`: that is one more copy of the whole world.
+      const { turn: from, here } = world(state)
+      if (input.canned) seats = written(input, here)
       const request = async work => {
         beat = beats.push({ startedAt: now(), shownAt: 0, doneAt: 0 }) - 1
         // Resolves when the record after the beat is tidied too.
@@ -65,9 +86,12 @@ export function sneqEngine({ lib, provider }) {
       }
       const blocks = told.flatMap(b => b.blocks)
       const turns = []
-      for (let t = from + 1; t <= table.world.turn; t++) turns.push(t)
-      return {
-        state: table.save,
+      const after = table.world
+      for (let t = from + 1; t <= after.turn; t++) turns.push(t)
+      const save = table.save
+      worlds.set(save, after)
+      const out = {
+        state: save,
         shown: {
           prose: blocks.filter(b => b.kind === "prose").map(b => b.text),
           lines: blocks.filter(b => b.kind === "line").map(b => ({ who: b.by, name: b.name, text: b.text })),
@@ -78,6 +102,17 @@ export function sneqEngine({ lib, provider }) {
         calls, shownAt: beats[0].shownAt, doneAt: beats[0].doneAt, beats, turns, trouble,
         ...(failed ? { failed } : {}),
       }
+      out.codeMs = now() - entered - busy(calls)
+      if (input.canned) out.lost = historyLost({ turn: input, shown: out.shown, world: after, heard: mind => after.entries.some(e => turns.includes(e.turn) && e.heard.includes(mind)) })
+      return out
+    },
+
+    diff(before, after) {
+      return before === null ? after : { events: after.events.slice(before.events.length) }
+    },
+
+    apply(before, diff) {
+      return before === null ? diff : { ...before, events: before.events.concat(diff.events) }
     },
 
     move(state, placeId) {

@@ -40,9 +40,9 @@ export function walls({ plants, record, at, exposed }) {
   return [...out.values()]
 }
 
-/** For a recall, callback or witness probe: did the prompt of who was asked hold what they need? Null when it does not apply. */
+/** For a recall, contradiction, callback or witness probe: did the prompt of who was asked hold what they need? Null when it does not apply. */
 export function stock({ probe, plant, record, traces }) {
-  if (!["recall", "callback", "witness"].includes(probe.kind) || probe.who === null || !plant) return null
+  if (!["recall", "contradiction", "callback", "witness"].includes(probe.kind) || probe.who === null || !plant) return null
   const prompts = record.calls.filter(c => c.role === "actor" && c.as === probe.who).map(c => c.user)
   const wanted = probe.kind === "witness" ? traces() : plant.tokens
   return prompts.some(u => wanted.some(w => holds(u, w)))
@@ -84,4 +84,29 @@ export function signTest(wins, losses) {
     term *= (n - k) / (k + 1)
   }
   return Math.min(1, 2 * tail)
+}
+
+/** P(at least k of n) when each is right with probability p. */
+function atLeast(k, n, p) {
+  let logChoose = 0
+  let sum = 0
+  for (let i = 0; i <= n; i++) {
+    if (i >= k) sum += Math.exp(logChoose + i * Math.log(p) + (n - i) * Math.log1p(-p))
+    logChoose += Math.log(n - i) - Math.log(i + 1)
+  }
+  return sum
+}
+
+/** The lower end of the exact (Clopper-Pearson) two-sided 95 % interval of k right out of n. */
+export function lowerBound(k, n) {
+  if (n === 0) return null
+  if (k === 0) return 0
+  let low = 0
+  let high = 1
+  for (let i = 0; i < 50; i++) {
+    const p = (low + high) / 2
+    if (atLeast(k, n, p) < 0.025) low = p
+    else high = p
+  }
+  return low
 }

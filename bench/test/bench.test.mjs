@@ -83,14 +83,13 @@ describe("a run", () => {
     writeJson(join(out, "meta.json"), { lib: join(scratch, "no-lib"), provider: "fake", runs: 1, campaigns: [smoke.id], probesOnly: null })
     await playRun({ engine, campaign: smoke, dir })
     const turns = smoke.turns.map((_, i) => readJson(turnFile(dir, i)))
+    expect(turns[0].added.seed).toBeDefined()
     expect(turns.map(t => t.failed)).toEqual(smoke.turns.map(() => undefined))
     expect(turns.at(-1).forced).toBe(true)
     for (const p of smoke.probes) {
       const branch = readJson(probeFile(dir, p.id))
-      const before = turns[p.after].state.events
-      expect(branch.state.events.slice(0, before.length)).toEqual(before)
-      // Nothing of the other probes or of later turns is in it.
-      expect(branch.state.events.filter(e => e.k === "turn").length).toBe(before.filter(e => e.k === "turn").length + 1)
+      // It adds one turn to the save of its own turn: nothing of the other probes or of later turns is in it.
+      expect(branch.added.events.filter(e => e.k === "turn")).toHaveLength(1)
     }
   })
 
@@ -99,11 +98,11 @@ describe("a run", () => {
     rmSync(turnFile(dir, 3))
     await playRun({ engine, campaign: smoke, dir })
     expect(readFileSync(turnFile(dir, 0), "utf8")).toBe(before)
-    expect(readJson(turnFile(dir, 5)).state.events.length).toBeGreaterThan(0)
+    expect(readJson(turnFile(dir, 5)).added.events.length).toBeGreaterThan(0)
   })
 
   it("reports it", async () => {
-    const measured = await measure(out)
+    const measured = measure(out)
     expect(measured.runs[0].walls).toEqual([])
     expect(report(measured)).toContain("| recall: asked with the stock | 100.0% |")
   })
