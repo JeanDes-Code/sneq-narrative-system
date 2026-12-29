@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { actorPrompt } from "../src/agents/actor.js"
 import { directorPrompt } from "../src/agents/director.js"
-import { recall } from "../src/view.js"
-import { apply, found, HERO, type Entry, type Event } from "../src/world.js"
+import { playerView, recall } from "../src/view.js"
+import { apply, applyTo, found, HERO, type Entry, type Event } from "../src/world.js"
 import { quay } from "./helpers.js"
 
 /** An old turn for each list of texts, then thirty turns of small talk, so that none of the old ones is recent. */
@@ -60,5 +60,50 @@ describe("a whisper and the search", () => {
     expect(theirs("corl")).not.toContain("third barrel")
     expect(theirs("corl")).toContain("not my business")
     expect(directorPrompt(w, ask)).toContain("third barrel")
+  })
+})
+
+describe("search words of a turn", () => {
+  const keyed = (entries: Entry[], cue: string, keys: Record<number, string[]>, room?: number): string[] =>
+    recall(entries, cue, 12, room, [], undefined, keys).slice(0, -12).map(e => e.text)
+
+  it("bring a turn that does not say the word asked for, in English and in French", () => {
+    const entries = history(["Take these mittens, I knitted them for you."], ["Voici une galette, mangez-la tant qu'elle est chaude."])
+    expect(old(entries, "the gloves")).toEqual([])
+    expect(keyed(entries, "the gloves", { 0: ["gloves", "present"], 1: ["gâteau", "cadeau"] })).toEqual(["Take these mittens, I knitted them for you."])
+    expect(keyed(entries, "et ce gateau ?", { 0: ["gloves"], 1: ["gâteaux", "cadeau"] })).toEqual(["Voici une galette, mangez-la tant qu'elle est chaude."])
+  })
+  it("do not push out a turn that says the word itself", () => {
+    const entries = history(["My gloves are on the sill."], ["Take these mittens, I knitted them for you."], ["Nothing at all."])
+    expect(keyed(entries, "where are my gloves", { 1: ["gloves"] }, 30)).toEqual(["My gloves are on the sill."])
+  })
+  it("answer the player's words, and not what goes on around", () => {
+    const entries = history(["Take these mittens, I knitted them for you."])
+    expect(keyed(entries, "what about it?", { 0: ["gloves"] })).toEqual([])
+    expect(recall(entries, ["what about it?", "Her gloves steam by the stove."], 12, 6000, [], undefined, { 0: ["gloves"] }).slice(0, -12)).toEqual([])
+  })
+  it("count once, and not at all for a word that the turn says", () => {
+    const entries = history(["A red kite over the sluice."], ["A red kite, a kite of paper."])
+    expect(old(entries, "kite", 40)).toEqual(["A red kite over the sluice."])
+    expect(keyed(entries, "kite", { 1: ["kite", "kite", "kites"] }, 40)).toEqual(["A red kite over the sluice."])
+  })
+})
+
+describe("the keys of a whisper", () => {
+  const said = (turn: number, heard: string[], text: string): Event => ({ k: "entry", entry: { turn, time: 0, place: "quay", kind: "said", by: "maud", text, heard } })
+  it("are in no prompt, and bring nothing to somebody who did not hear it", () => {
+    const events = [said(1, [HERO, "maud"], "Take these mittens, I knitted them for you."), said(1, [HERO, "maud", "corl"], "Cold night."),
+      ...Array.from({ length: 20 }, (_, i) => said(2 + i, [HERO, "maud", "corl"], `Nothing doing (${i}).`))]
+    const w = apply(found(quay()), events)
+    w.turn = 1
+    applyTo(w, { k: "keys", words: ["gloves", "heirloom"] })
+    w.turn = 40
+    const theirs = (who: string): string => actorPrompt(w, { who, does: "answers", gives: [] }, ["What about the gloves?"])
+    expect(theirs("maud")).toContain("mittens")
+    // Corl heard something of that turn, so the turn is found for him, with what he heard of it and no more.
+    expect(theirs("corl")).toContain("Cold night")
+    expect(theirs("corl")).not.toContain("mittens")
+    for (const prompt of [theirs("maud"), theirs("corl"), directorPrompt(w, "What about the gloves?")]) expect(prompt).not.toContain("heirloom")
+    expect(JSON.stringify(playerView(w))).not.toContain("heirloom")
   })
 })

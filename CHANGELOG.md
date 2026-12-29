@@ -14,6 +14,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - `World.claims`: what people told the hero, kept apart from the facts.
 - `sneq play`, `sneq check`, `sneq look`.
 - Old memories are found by a ranked search of what the mind heard: whole turns, rare words first, no model call. Actors get up to about 1500 tokens of them and the director 2500.
+- The chronicler also writes search words for a turn (`keys`): other words it could be asked about by, such as the kind of thing. The search counts them for whoever heard something of that turn, at a quarter of a word that was said, for the player's own words. No prompt and no player view holds them. They are kept in `World.keys` by a `keys` event, and a save without them works as before.
 - A new fact from the record goes only to those who were there for all of the turn, so a whisper stays private. On a journey it also depends on what the fact is about (somebody met on arrival gets nothing that names what was left behind or a companion who came along), and it stays with the hero when the beat has clues, when a fact of the turn was not told, or the fact quotes something a witness, or a faction they report to, lacks.
 - A fact counts as told when the line holds it word for word, or when the chronicler finds it in the line (`told`). What the director had somebody give is shown as a clue when they did not list it, lied or said nothing.
 - A stopped or blank `seen` or `then` no longer hands the player's own words to other people.

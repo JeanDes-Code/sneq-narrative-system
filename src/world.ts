@@ -132,6 +132,11 @@ export interface World {
   /** Checks that failed, and how much the hero knew then. The same try waits until they know more. */
   failed: { on: Id; skill: string | null; learned: number }[]
   beats: Beat[]
+  /**
+   * Turn to the words somebody could ask about it by, which what happened does not hold. They only help the search of old
+   * memories: no prompt and no player is ever shown them. A save from before them has none.
+   */
+  keys?: Record<number, string[]>
   /** The last request the host sent, so that a retry gets the same beat. */
   request: { id: string; body: string } | null
 }
@@ -159,6 +164,8 @@ export type Event =
   /** `leaks`: the free lines among them that give a secret away. The host leaves them out. */
   | { k: "host"; value: unknown; leaks?: string[] }
   | { k: "beat"; beat: Beat }
+  /** Search words for the turn this is written in. */
+  | { k: "keys"; words: string[] }
 
 /** A place as an author or the architect writes it. */
 export interface PlaceSeed {
@@ -288,6 +295,7 @@ export function applyTo(w: World, e: Event): void {
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return
     case "place": addPlace(w, e.seed); return
     case "host": return
+    case "keys": (w.keys ??= {})[w.turn] = e.words; return
     case "beat":
       w.beats.push(e.beat)
       if (e.beat.answer === null) w.due = w.due.filter(d => d.place !== w.here)

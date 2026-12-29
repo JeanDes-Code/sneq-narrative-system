@@ -92,6 +92,9 @@ Whoever can know things: the hero, a person or a **Faction**.
 Something said, done or seen in front of people. Its "heard" list is everyone who could see or hear it.
 _Avoid_: Memory (for the stored thing: a memory is an **Entry** as one **Mind** recalls it)
 
+**Keys**:
+A few words the **Chronicler** writes about a **Turn**, by which somebody could ask about it much later and that the scene does not use. The search of old memories counts them. Nobody is shown them.
+
 **Claim**:
 What a character told the hero, kept apart from the **Facts** because it may be a lie.
 

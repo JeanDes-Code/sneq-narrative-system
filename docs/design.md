@@ -54,7 +54,9 @@ A prompt cannot hold a long campaign, so a mind gets its last 12 entries and the
 
 It is a search by words (BM25, so that a rare word weighs more than a common one). Case, accents and a plural "s" are ignored, words are cut to five letters, and a short list of English and French function words is left out. A turn is found and given whole, because a question and its answer are two entries. The rare words of the best turns are then searched as well. The first line of the cue, the player's words, weighs ten times more than what goes on around: the director's lines about the room are many and drown the question.
 
-Words are all it has. It does not find a memory that the question names only in other words, such as "that fox" for a vixen, or a purse for a debt of fourteen pence. `bench/stock.mjs` measures how often the prompts of a saved run hold what is asked for.
+Words are all it has, so the chronicler adds some as things happen. After each scene it writes its `keys`: a few words by which somebody could ask about it much later, and that the scene does not use, such as the kind of thing, or that it was a gift or a debt. They are kept with the turn (`World.keys`) and searched as its words, for whoever heard something of that turn, who still gets only the entries they heard. A key counts a quarter as much as a word that was said, once, adds nothing to the length of the turn, and is matched against the player's words only, not against what goes on around. No prompt and no player is ever shown one. A chronicler that fails costs only them and its own record.
+
+A memory asked for in words that neither the scene nor its keys have is still not found. `bench/stock.mjs` measures how often the prompts of a saved run hold what is asked for.
 
 ## Truth
 

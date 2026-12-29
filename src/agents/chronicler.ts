@@ -12,6 +12,8 @@ export const Chronicle = z.object({
   told: z.array(z.string()),
   gained: z.array(z.string()),
   lost: z.array(z.string()),
+  // With none, or none written, the rest of the answer still stands.
+  keys: z.array(z.string()).default([]),
 })
 export type Chronicle = z.infer<typeof Chronicle>
 
@@ -22,6 +24,7 @@ export const CHRONICLER_SYSTEM = `You keep the record of a story, so that nothin
 - "about": ids from <ids>.
 - "told": the ids in <perhaps-told> that a spoken line of that person really gives the player, in any words or language. A denial, a hint or a question gives nothing. [] when there is no <perhaps-told>. What <perhaps-told> holds never goes in "facts".
 - "gained", "lost": things the hero now carries or no longer carries, only when the prose shows it change hands. "lost" uses the words of <carries>. What <carries> lists is carried already: do not add it again under another name.
+- "keys": words for finding this scene again. Long after, somebody may ask about it in other words than it used. Give up to 8 single words, in <language>, that such a question could hold. A word that <scene> or <player> already has is found without your help, a name included: give only other words. For what somebody may ask about later, say what kind of thing it is (for a violin: instrument), the everyday word for a rare one, what was done (such as a gift, a purchase, a promise, a debt, a secret, a lie, a quarrel, a loss, a request, news), and the occasion. They are never shown to anybody. Take them from what this scene shows alone, never from <known> or <perhaps-told>. [] for small talk or routine that leaves nothing to ask about.
 - ${DATA}`
 
 /** A fact somebody means to have told, in words that do not show it to code. */

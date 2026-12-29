@@ -279,6 +279,21 @@ describe("a save", () => {
 })
 
 describe("the record of a scene", () => {
+  it("keeps the search words with their turn, few and short, and takes them back with it", async () => {
+    const answer = (keys?: string[]) => ({ facts: [], claims: [], told: [], gained: [], lost: [], ...(keys === undefined ? {} : { keys }) })
+    const many = [" gloves ", "gloves", "", "x".repeat(60), ...Array.from({ length: 20 }, (_, i) => `word${i}`)]
+    const { table: t, troubles } = table({ chronicler: [answer(many), answer()] })
+    await t.say("I knit.")
+    expect(t.world.keys![1]).toEqual(["gloves", "x".repeat(40), ...Array.from({ length: 8 }, (_, i) => `word${i}`)])
+    expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+    // An answer with no keys costs them and nothing else.
+    await t.say("I rest.")
+    expect(Object.keys(t.world.keys!)).toEqual(["1"])
+    expect(troubles).toEqual([])
+    await t.undo()
+    await t.undo()
+    expect(t.world.keys).toBeUndefined()
+  })
   it("keeps what somebody claimed apart from what is so", async () => {
     const { table: t } = table({
       director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says: "He never came home." })],
