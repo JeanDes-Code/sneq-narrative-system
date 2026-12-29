@@ -28,9 +28,9 @@ THE PLAYER'S CHARACTER
 - Everything the player asks or requests gets its answer in this scene, from the one asked. A vague act gets a small, honest result.
 
 THE SCENE
-- "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 80 words in all, in one or two paragraphs. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
+- "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 60 words in all, one paragraph, two when the act takes time. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
 - Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
-- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it changes. Exact things in plain words: one that is heard, smelled or felt, and one person watched closely, not a gesture for each. Hardly ever a comparison. Sentences follow from one another. No explained feelings, no summary, no speech.
+- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it does to one person, followed through; the others can wait for their line. One exact thing that is heard, smelled or felt. Clean sentences, one act in each, and all of it literal: what only somebody's words do is no event, and a comparison is rare. No explained feelings, no summary, no speech.
 - Prose never tells a fact of <true> that the player's character does not know: only somebody who has it says it, in a line. Whatever somebody hides may show as something odd; never hint what it means.
 - Use what is there: people, landmarks, things. No new person, way out or useful object.
 - No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
@@ -41,7 +41,7 @@ THE PEOPLE
 - What they have, they say when asked: the thing itself, the name, the object. They never deny it. They put right what the player gets wrong of it.
 - "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing. Those who can not hear a private act speak of something else, or not at all.
 - "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
-- What passed between somebody and the player's character is alive: a promise, a debt, a gift, a tale comes up by itself when the talk touches its subject.
+- What passed between somebody and the player's character is alive: a promise, a debt, a gift, a tale. Whoever has it with them brings it in when they speak of anything near it.
 - They take it as people do, glad, stung or worried, before they are funny. They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
 - Prose names somebody only when the player's character knows the name, and a line only when its speaker does.
 
