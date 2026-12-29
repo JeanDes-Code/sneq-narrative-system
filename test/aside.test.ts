@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { replay } from "../src/table.js"
-import { HERO, type Entry, type Seed } from "../src/world.js"
+import { mindView } from "../src/view.js"
+import { found, HERO, type Entry, type Seed } from "../src/world.js"
 import { check, line, plan, quay, table } from "./helpers.js"
 
 const WHISPER = 'I whisper to her: "Meet me under the pier."'
@@ -88,5 +89,36 @@ describe("a word apart", () => {
     expect(replay(seed, events)).toEqual(before)
     const old = events.filter(e => !(e.k === "entry" && e.entry.apart))
     expect(aside(replay(seed, old).entries)).toEqual([])
+  })
+  it.each([
+    ["English", WHISPER, "The stranger asks the dockhand to meet by the pier.", "Fine."],
+    ["French", "Je lui souffle : « Retrouve-moi sous la jetée. »", "L'inconnu lui parle de la jetée près des caisses.", "D'accord."],
+    ["what is answered", "I whisper to her.", "The stranger hears the dockhand mention a ledger.", "The ledger is false."],
+  ])("never carries the whisper in other words: %s", async (_, say, apart, says) => {
+    const { table: t } = table({ director: [plan({ seenBy: ["maud"], apart, speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says })] })
+    await t.say(say)
+    expect(aside(t.world.entries)[0]!.text).toMatch(PLAIN)
+  })
+  it("gives the plain line to somebody who reacts after the answer that the director's line repeats", async () => {
+    const { table: t, seats } = table({
+      director: [plan({ seenBy: ["maud"], apart: "The stranger hears the dockhand mention a ledger.", speakers: [{ who: "maud", does: "answers", gives: [] }, { who: "corl", does: "reacts", gives: [] }] })],
+      actor: [line({ says: "The ledger is false." })],
+    })
+    await t.say("I whisper to her.")
+    expect(seats.of("actor", "corl")[0]!.user).not.toContain("ledger")
+  })
+  it("is told to whoever stood by as what they saw, and ties the stranger to a name they know", async () => {
+    const { table: t, seats } = table({ director: [whisper(SEEN), ask] }, {}, three())
+    await t.say(WHISPER)
+    await t.say("Maud, who did I speak with?")
+    const user = seats.of("actor", "corl")[0]!.user
+    expect(user).toContain(`You saw this yourself, from out of earshot: ${SEEN}`)
+    expect(user.includes('calls this person "the stranger"')).toBe(t.world.names["corl"]!.includes(HERO))
+  })
+  it("has its own room in a long memory, though no word of the question is in it", async () => {
+    const world = found(quay())
+    const entry = (turn: number, text: string, apart?: true): Entry => ({ turn, time: 0, place: "quay", kind: "seen", by: null, text, heard: ["corl"], ...(apart ? { apart } : {}) })
+    world.entries.push(entry(1, SEEN, true), ...Array.from({ length: 200 }, (_, i) => entry(i + 2, `Rain falls on barrel ${i}.`)))
+    expect(mindView(world, "corl", "the rain and the barrel").memories.map(e => e.text)).toContain(SEEN)
   })
 })

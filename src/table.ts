@@ -17,7 +17,7 @@ import {
   applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
-import { called, carries, factsOf, inTheirWords, keptBack, seal } from "./view.js"
+import { called, carries, factsOf, inTheirWords, keptBack, seal, sharedWords } from "./view.js"
 
 export interface Save { v: 1; seed: Seed; events: Event[] }
 
@@ -53,6 +53,15 @@ const UNCLEAR = "The stranger does or says something that cannot be made out."
 
 /** Speech set off by quotes. An apostrophe inside a word is none. */
 const QUOTED = /["“”«»]|(^|[\s(])['‘][^'’]+['’](?![\p{L}])/u
+
+/** What stands between quotes in the player's words. */
+const SPOKEN = /"([^"]*)"|“([^”]*)”|«([^»]*)»/g
+
+/** The words that whoever stands by knows from looking: who is there, the place and what stands in it. */
+function inSight(w: World): string[] {
+  const place = w.places[w.here]!
+  return [w.hero.name, "stranger", "étranger", "inconnu", ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
+}
 
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {
@@ -266,11 +275,13 @@ export class Table {
     if (plan.dropsCheck && w.pending !== null) d.put({ k: "pending", pending: null })
     // What they saw of it goes to them as the director put it, or as code can: it is never left out.
     const offered = by.length === 0 ? null : line(plan.apart)
-    const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) ? offered : null
+    const whispered = [...text.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!)
+    // A line that shares a word with the whisper or with the answer to it may carry it, in words the warden has no reason to stop.
+    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...(whispered.length === 0 ? [text] : whispered), ...answers], inSight(w)).length > 0
+    const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
     const fallback = by.length === 0 ? null : wentApart(w, near, by)
     // What is there to see and hear of the act, and whose names it says.
-    const act = (to: Draft, seen: string | null, aside: string | null): void => {
-      if (aside !== null) to.put({ k: "entry", entry: { turn: w.turn, time: w.time, place: w.here, kind: "seen", by: null, text: aside, heard: [...by], apart: true } })
+    const act = (to: Draft, seen: string | null): void => {
       to.put({ k: "entry", entry: this.#entry(w, "did", HERO, seen ?? text, seen === null ? [] : near) })
       if (seen === null && near.length > 0) to.put({ k: "entry", entry: { ...this.#entry(w, "seen", null, UNCLEAR, near), heard: [...near] } })
       for (const p of present(w)) if (holds(text, p.name)) to.put({ k: "name", mind: HERO, of: p.id })
@@ -293,10 +304,11 @@ export class Table {
     const warden = this.#leaks(w, free, text, echoes)
     const early = new Draft(structuredClone(w))
     const first = safe ?? fallback
-    act(early, told, first)
+    act(early, told)
     const before = early.events.length
-    // Somebody out of earshot gets what there is to see from where they stand.
-    const outside = (aside: string | null, happens: readonly string[]): string[] => (aside === null ? [...signs, ...happens] : [aside, ...signs])
+    // Somebody out of earshot gets what there is to see from where they stand. `answers`: what was said back so far.
+    const outside = (aside: string | null, happens: readonly string[]) => (answers: readonly string[]): string[] =>
+      (aside === null ? [...signs, ...happens] : [tellsOf(aside, answers) ? fallback! : aside, ...signs])
     const speaking = this.#actors(early, cues, [told ?? UNCLEAR, ...signs, ...plan.happens], near, outside(first, plan.happens)).then(v => ({ v }), (error: unknown) => ({ error }))
     // A warden that throws the turn away still waits for the actors: the host has to hear what they spent.
     const read = await warden.finally(() => speaking)
@@ -307,13 +319,18 @@ export class Table {
     const happens = plan.happens.filter(h => kept(h) !== "")
     const seen = told === null || bad.includes(told) ? null : told
     const aside = safe === null || bad.includes(safe) ? fallback : safe
-    act(d, seen, aside)
+    act(d, seen)
     tellHost(bad)
     let acted: Acted
     const unheard = cues.some(c => !near.includes(c.who))
     if (happens.length < plan.happens.length || seen !== told || (unheard && aside !== first)) acted = await this.#actors(d, cues, [seen ?? UNCLEAR, ...signs, ...happens], near, outside(aside, happens))
     else if ("error" in spoken) throw spoken.error
     else { acted = spoken.v; d.put(...early.events.slice(before)) }
+    // The line is kept when the answers are in: one of them may be what it says.
+    if (aside !== null) {
+      const answers = acted.lines.flatMap(l => (l.says === null || !near.includes(l.by) ? [] : [l.says]))
+      d.put({ k: "entry", entry: { turn: w.turn, time: w.time, place: w.here, kind: "seen", by: null, text: tellsOf(aside, answers) ? fallback! : aside, heard: [...by], apart: true } })
+    }
     this.#witness(d, signs)
     // As on a roll: what a private act changes is seen by those who could see it.
     this.#witness(d, happens, near)
@@ -373,7 +390,7 @@ export class Table {
   }
 
   /** `outside`: what somebody who can not hear gets instead of `now`. */
-  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null, outside: readonly string[] = now.slice(1)): Promise<Acted> {
+  async #actors(d: Draft, cues: readonly Cue[], now: readonly string[], near: readonly Id[] | null, outside: (answers: readonly string[]) => readonly string[] = () => now.slice(1)): Promise<Acted> {
     const out: Scene["lines"] = []
     const shows: string[] = []
     const unsure: Unsure[] = []
@@ -386,7 +403,8 @@ export class Table {
       const aware = heard.includes(p.id)
       const before = out.flatMap(l => (l.says === null || !aware ? [] : [`${called(w, p.id, l.by)}: "${l.says}"`]))
       // Without an actor the others still speak, and what was to be given is still shown.
-      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside), cue.gives)
+      const answered = out.flatMap(l => (l.says === null || !heard.includes(l.by) ? [] : [l.says]))
+      const line = await this.#as(w, p.id, actorJob(w, cue, aware ? [...now, ...before] : outside(answered)), cue.gives)
         .catch((e: unknown) => {
           if (!(e instanceof SeatError)) throw e
           troubles.push(e)

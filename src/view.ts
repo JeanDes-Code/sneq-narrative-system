@@ -36,6 +36,8 @@ export const keptBack = (w: World, p: Person, allowed: readonly Id[] = []): Id[]
   Object.keys(p.covers).filter(f => !knows(w, HERO, f) && !allowed.includes(f))
 
 const RECENT = 12
+/** Characters kept for what was seen from out of earshot. Such a line is rare and shares no word with a question about it. */
+const APART = 2000
 /** Characters of older lines, about 1500 tokens. */
 const OLDER = 6000
 /** Characters of the facts noted in play that a mind gets, about 500 tokens, and how many of the newest are among them. */
@@ -66,6 +68,18 @@ function terms(text: string): string[] {
     cut.set(text, out)
   }
   return out
+}
+
+// Words of place, number and movement that any account of two people going apart may use, whatever they said.
+const EVERYDAY = ("one two three first last down up out into over under after before back off away again then now here there still just only " +
+  "put get got go going gone come came take took stand sit " +
+  "un deux trois premier dernier bas haut dehors apres avant loin encore puis ici la juste seulement mis mettre va aller vient venir prend prendre")
+
+/** The rarer words that `line` has in common with what was said, those of `allowed` aside. As the search cuts them. */
+export function sharedWords(line: string, said: readonly string[], allowed: readonly string[]): string[] {
+  const free = new Set([EVERYDAY, ...allowed].flatMap(terms))
+  const spoken = new Set(said.flatMap(terms))
+  return [...new Set(terms(line))].filter(t => spoken.has(t) && !free.has(t))
 }
 
 /** The words around the player's own count this much: there are many of them, and they are about the room. */
@@ -185,7 +199,18 @@ export function pickFacts(facts: readonly Fact[], cue: string | readonly string[
 export function mindView(w: World, mind: Id, cue: string | readonly string[] = "", allowed: readonly Id[] = []): MindView {
   const person = w.people[mind]
   const back = person === undefined ? [] : keptBack(w, person, allowed)
-  const memories = recall(heardBy(w, mind), cue, RECENT, OLDER, [], e => memoryLine(w, mind, e).length)
+  const heard = heardBy(w, mind)
+  const size = (e: Entry): number => memoryLine(w, mind, e).length
+  // The newest of those have their room. An older one can still be searched for.
+  const apart = new Set<Entry>()
+  let room = APART
+  for (const e of heard.filter(e => e.apart).reverse()) {
+    if (size(e) + 1 > room) break
+    room -= size(e) + 1
+    apart.add(e)
+  }
+  const recalled = new Set(recall(heard.filter(e => !apart.has(e)), cue, RECENT, OLDER, [], size))
+  const memories = heard.filter(e => apart.has(e) || recalled.has(e))
   return {
     facts: pickFacts(factsOf(w, mind).filter(f => !back.includes(f.id)), cue, f => notedIn(f) === null || allowed.includes(f.id), new Set(memories.map(e => e.turn))),
     covers: back.map(f => person!.covers[f]!),
@@ -220,6 +245,8 @@ export function inTheirWords(w: World, mind: Id, text: string): string {
 export function memoryLine(w: World, mind: Id, e: Entry): string {
   const ago = w.time - e.time
   const when = ago < 1 ? "" : ago < 24 ? `[${Math.round(ago)} h ago] ` : `[${Math.round(ago / 24)} days ago] `
+  // What was seen from too far to hear is told to whoever saw it as their own. A faction only has it from them.
+  if (e.apart && w.factions[mind] === undefined) return `${when}You saw this yourself, from out of earshot: ${e.text}`
   // An act is written with "the stranger" in it.
   if (e.kind !== "said" || e.by === null) return `${when}${e.text}`
   const who = called(w, mind, e.by)

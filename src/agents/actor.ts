@@ -56,7 +56,7 @@ export function actorPrompt(w: World, cue: Cue, now: readonly string[]): string 
   return join([
     `<language>${w.language}</language>`,
     ...block("you", [`${p.name}. ${p.look}`, `Voice: ${p.voice}`, `You want: ${p.wants}`, `You fear: ${p.fears}`, ...(p.state === "hurt" ? ["You are hurt."] : [])]),
-    ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
+    ...block("around-you", [`${place.name}. ${place.look} ${hour(w)}`, `${called(w, p.id, "hero")}: ${w.hero.look} You are ${p.stance} to them.${called(w, p.id, "hero") === w.hero.name ? ' What you remember calls this person "the stranger".' : ""}`, ...others.map(x => `${called(w, p.id, x.id)}: ${x.look}`)]),
     ...list("knows", view.facts.filter(f => !cue.gives.includes(f.id)).map(f => `${f.id}: ${theirs(f.text)}`)),
     ...list("heard-around", view.rumours),
     ...list("keeps-back", view.covers),
