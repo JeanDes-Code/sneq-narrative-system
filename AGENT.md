@@ -11,10 +11,14 @@ Instructions for coding agents working in this repository.
 ```bash
 pnpm install --frozen-lockfile
 pnpm test            # vitest; no network, no model
-pnpm typecheck       # src and test; this is the lint
+pnpm typecheck       # src and test
+pnpm lint            # oxlint; warnings fail too (.oxlintrc.json)
 pnpm build
 pnpm vitest run -t "keeps a whisper"         # one test by name
+git config core.hooksPath .githooks          # once per clone
 ```
+
+With that setting, `.githooks/pre-commit` runs `pnpm typecheck` and `pnpm lint` before each commit.
 
 ## Where things are
 
