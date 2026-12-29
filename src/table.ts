@@ -262,7 +262,7 @@ export class Table {
     const then = plan.travel?.then ?? null
     // Lines that may say the player's words back.
     const echoes = [...(told === text ? [] : [told]), ...(then === null ? [] : [then])]
-    const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...hostLines, ...echoes]
+    const free = [...plan.happens, ...(check === null ? [] : [check.tries, check.why, check.won, check.lost, check.cost, check.boon]), ...(handoff === null ? [] : [handoff.why, handoff.goal]), ...plan.items.gained, ...hostLines, ...echoes]
     // What there is to notice here waits for the hero to come back when they are on their way out.
     const signs = plan.travel === null ? dueHere(w) : []
     const quiet = plan.travel === null ? quietHere(w) : []
@@ -284,6 +284,8 @@ export class Table {
 
     d.put(...plan.harmed.map((h): Event => ({ k: "state", who: h.who, to: h.state })))
     d.put(...plan.moves.map((m): Event => ({ k: "move", who: m.who, to: m.follows ? w.here : m.to, follows: m.follows })))
+    const items = { gained: plan.items.gained.filter(i => kept(i) !== ""), lost: plan.items.lost }
+    if (items.gained.length + items.lost.length > 0) d.put({ k: "items", ...items })
     if (plan.hours > 0) d.put({ k: "time", hours: plan.hours })
     let pending: Pending | null = null
     if (handoff !== null) pending = { kind: "handoff", ...handoff, why: kept(handoff.why), goal: kept(handoff.goal) }
@@ -307,7 +309,7 @@ export class Table {
       acted = await this.#actors(d, plan.speakers, [there ?? "The stranger arrives.", ...signs], met)
     }
     const stopsAt = pending === null ? null : pending.kind === "check" ? `${pending.tries}. ${pending.why}` : pending.why
-    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, arrives: plan.travel !== null })
+    return this.#tell(d, { player: text, happened: [...signs, ...happens], clues: [...quiet, ...clues, ...acted.shows], lines: acted.lines, stopsAt, items, arrives: plan.travel !== null })
   }
 
   async #travel(d: Draft, to: { to: Id | null; somewhereNew: string | null }): Promise<void> {

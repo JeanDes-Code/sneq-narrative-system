@@ -538,3 +538,30 @@ describe("one seat that fails", () => {
     expect(t.save.events).toEqual([])
   })
 })
+
+describe("what changes hands by the act", () => {
+  const give = plan({ seen: "The stranger hands her the bread and takes the hook.", items: { gained: ["a boat hook"], lost: ["a heel of bread", "a crown"] } })
+
+  it("changes what the hero carries, and tells the narrator and the chronicler", async () => {
+    const { table: t, seats } = table({ director: [give, give] }) // asked again about the crown
+    await t.say("I swap my bread for her hook.")
+    expect(t.world.hero.items).toEqual(["a short axe", "six silver coins", "a boat hook"])
+    expect(t.changes).toContainEqual({ k: "items", gained: ["a boat hook"], lost: ["a heel of bread"] })
+    expect(seats.of("narrator")[0]!.user).toContain("<changes-hands>\n- Now carried: a boat hook\n- No longer carried: a heel of bread\n</changes-hands>")
+    expect(seats.of("chronicler")[0]!.user).toContain("- a boat hook")
+  })
+  it("takes out what the hero does not carry", () => {
+    const { plan: vetted, problems } = vet(found(quay()), give, twoDice)
+    expect(vetted.items.lost).toEqual(["a heel of bread"])
+    expect(problems).toEqual(['the hero does not carry "a crown"'])
+  })
+  it("changes them although a check or a screen follows", async () => {
+    const rules: Rules = { ...twoDice, screens: [{ id: "fight", when: "Somebody attacks." }] }
+    const items = { gained: ["a boat hook"], lost: [] }
+    for (const after of [{ check: check() }, { handoff: { screen: "fight", against: "corl", why: "He swings.", goal: "Run." } }]) {
+      const { table: t } = table({ director: [plan({ items, ...after })] }, { rules })
+      await t.say("I grab the hook and go at him.")
+      expect(t.world.hero.items).toContain("a boat hook")
+    }
+  })
+})

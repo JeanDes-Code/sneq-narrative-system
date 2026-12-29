@@ -57,7 +57,7 @@ function heldBack(w: World, who: Id, fact: Id, trustOpens: boolean): string | nu
   return `${who} keeps "${fact}" back and is ${p.stance} to the hero: it takes a check on ${who} that wins it`
 }
 
-const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length === 0
+const isEmpty = (p: Plan): boolean => p.happens.length + p.clues.length + p.speakers.length + p.moves.length + p.harmed.length + p.realises.length + p.items.gained.length + p.items.lost.length === 0
   && p.check === null && p.handoff === null && p.travel === null
 
 /** Takes out of a plan what cannot be, and says why. The rest of the plan stands. */
@@ -80,7 +80,7 @@ export function vet(w: World, raw: Plan, rules: Rules): { plan: Plan; problems: 
     return {
       problems, plan: {
         ...read, answer: read.answer === null ? null : line(read.answer, "answer") || null, seen: "", seenBy: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
-        check: null, handoff: null, travel: null, moves: [], harmed: [], hours: 0,
+        check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
       },
     }
   }
@@ -165,6 +165,10 @@ export function vet(w: World, raw: Plan, rules: Rules): { plan: Plan; problems: 
       happens: clean(read.happens.slice(0, 3), "happens"),
       moves: read.moves.filter(m => about(m.who) && (m.to === null || w.places[m.to] !== undefined || no(`there is no place "${m.to}"`))),
       harmed: read.harmed.filter(h => about(h.who)),
+      items: {
+        gained: clean(read.items.gained, "items"),
+        lost: read.items.lost.filter(i => w.hero.items.includes(i) || no(`the hero does not carry "${i}"`)),
+      },
       hours: Number.isFinite(read.hours) ? Math.min(48, Math.max(0, read.hours)) : 0,
     },
   }

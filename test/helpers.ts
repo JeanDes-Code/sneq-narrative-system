@@ -9,7 +9,7 @@ export const quay = (): Seed => JSON.parse(readFileSync(new URL("../worlds/lante
 
 export const plan = (p: Partial<Plan> = {}): Plan => ({
   heard: "story", answer: null, seen: "", seenBy: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
-  check: null, handoff: null, travel: null, moves: [], harmed: [], hours: 0, ...p,
+  check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0, ...p,
 })
 export const line = (l: Partial<Line> = {}): Line => ({ says: "Hm.", does: null, lying: false, tells: [], stance: null, ...l })
 export const check = (c: Partial<NonNullable<Plan["check"]>> = {}): NonNullable<Plan["check"]> => ({

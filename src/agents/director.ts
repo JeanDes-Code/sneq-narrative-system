@@ -28,6 +28,7 @@ export const Plan = z.object({
   travel: z.object({ to: z.string().nullable(), somewhereNew: z.string().nullable(), then: z.string().nullable() }).nullable(),
   moves: z.array(z.object({ who: z.string(), to: z.string().nullable(), follows: z.boolean() })),
   harmed: z.array(z.object({ who: z.string(), state: z.enum(["well", "hurt", "dead"]) })),
+  items: z.object({ gained: z.array(z.string()), lost: z.array(z.string()) }),
   hours: z.number(),
 })
 const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
@@ -47,6 +48,7 @@ WHAT HAPPENS
 - "happens": up to 3 short plain sentences on what the hero can see change in the world because of this. Facts for the narrator, no style. Leave it empty when talk is all there is. Never put there what somebody says, a clue, a look at what a thing means, or anything the hero could not see. What <shown-now> holds is told already: do not repeat it.
 - Only the people, landmarks and places listed exist. The dead do nothing.
 - "clues": ids of clues marked free that this act would find, because the hero looks at, searches or handles that very thing. A clue marked check is won by a check only.
+- "items": what the hero takes, gets, gives away, spends or loses by this act itself, not by a result still to come. "lost" uses the words of "Carries". Both are [] most of the time.
 - "hours": how much time the act takes. 0 for talk and small acts, 1 to 12 for work, a wait, a rest or a way.
 
 PEOPLE
