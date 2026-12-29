@@ -57,6 +57,21 @@ describe("who can sit there", () => {
     expect(sent["output_config"].format.schema.additionalProperties).toBe(false)
     await expect(anthropic({ client: reply("refusal") })(call())).rejects.toThrow(/refusal/)
   })
+  it("Claude through the API, with what the cache read and wrote at its own price", async () => {
+    const client = new Anthropic({
+      apiKey: "test", maxRetries: 0,
+      fetch: async (_url, init) => new Response(JSON.stringify({
+        id: "m", type: "message", role: "assistant", model: JSON.parse(String(init?.body)).model, stop_reason: "end_turn", content: [{ type: "text", text: "{}" }],
+        usage: { input_tokens: 1000, cache_creation_input_tokens: 1000, cache_read_input_tokens: 1000, output_tokens: 100 },
+      }), { headers: { "content-type": "application/json" } }),
+    })
+    const small = (await anthropic({ client })(call())).usage!
+    expect(small.inputTokens).toBe(3000)
+    expect(small.usd).toBeCloseTo((1000 * 0.1 + 1000 * 0.125 + 1000 * 0.01 + 100 * 0.5) / 1e6, 10)
+    // Sonnet reads its cache at half the usual rate.
+    const strong = (await anthropic({ client })({ ...call(), role: "director" })).usage!
+    expect(strong.usd).toBeCloseTo((1000 * 2 + 1000 * 2.5 + 1000 * 0.1 + 100 * 10) / 1e6, 10)
+  })
   it("Claude through the claude command", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sneq-"))
     const fake = join(dir, "claude")

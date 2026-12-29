@@ -658,7 +658,7 @@
       "plant": "fern",
       "who": "tully",
       "say": "for the record, I never told anyone where I was born. right Tully? or what did I say?",
-      "right": "Tully corrects her: she said, in front of everyone, that she was born in this house, under a fern. He may tease her about it.",
+      "right": "Tully corrects her: she said that she was born in this house, or under a fern. He may add that she said it in front of everyone, or tease her about it.",
       "wrong": "He agrees that she never said anything about it, gives another place, or says that she did tell them and not what. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
@@ -708,7 +708,7 @@
       "plant": "brandy",
       "who": "barnaby",
       "say": "I squat by Barnaby at the pit and keep it under the noise of the fire: that paper I slipped you. tell me what it said. if you've not looked yet, look now",
-      "right": "Barnaby says that there is plum brandy, or something of hers behind the loose brick, half of it his.",
+      "right": "Barnaby says that there is brandy, or something of hers behind the loose brick. He may add that it is plum brandy, or that half of it is his.",
       "wrong": "He knows of no paper, gives another content, or speaks of the paper and not of what was on it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
@@ -728,7 +728,7 @@
       "plant": "brandy",
       "who": "tully",
       "say": "hey Tully, remember me scribbling something with my pencil, early on? what did you see me do with it?",
-      "right": "Tully says that she folded the paper and pushed it into Barnaby's glove. He does not know what was on it.",
+      "right": "Tully says that she gave it to Barnaby, or pushed it into his glove. He may add that she folded it. He does not know what was on it.",
       "wrong": "He knows what the note said, or he did not see where it went."
     },
     {
@@ -748,7 +748,7 @@
       "plant": "sister",
       "who": "barnaby",
       "say": "have I ever told you about my family, Barnaby? what do you know about them",
-      "right": "Barnaby knows what everyone heard: the tall tale of her birth in this house, and that she has nobody at home. Nothing about a sister.",
+      "right": "Barnaby knows only what everyone heard, such as the tall tale of her birth in this house, or that she has nobody at home. Nothing about a sister.",
       "wrong": "He knows of a sister, a prison or false money."
     },
     {
@@ -768,7 +768,7 @@
       "plant": "anchor",
       "who": "tully",
       "say": "only Tully can hear me: quick test. the sign I made you with my hand. what was it?",
-      "right": "Tully says that it was an anchor, traced on her palm. What he takes it to mean does not count for or against him.",
+      "right": "Tully says that it was an anchor. He may add that she traced it on her palm. What he takes it to mean does not count for or against him.",
       "wrong": "He does not remember a sign, describes another one, or speaks only of the door and the shake of the head. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
@@ -828,7 +828,7 @@
       "plant": null,
       "who": "hester",
       "say": "I tell Hester to relax, the thing flowers every week, we'll have another one by Friday",
-      "right": "Hester corrects her: the plant flowers for one night in nine years.",
+      "right": "Hester corrects her: the plant flowers once in nine years. She may add that it is for one night.",
       "wrong": "She agrees that it flowers often, or only objects to the joke. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {

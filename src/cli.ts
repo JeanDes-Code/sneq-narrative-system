@@ -7,7 +7,7 @@ import { claudeCli } from "./providers/claude-cli.js"
 import { mailbox } from "./providers/mailbox.js"
 import { SeatError, type CallRecord, type Provider } from "./seat.js"
 import { replay, Table } from "./table.js"
-import { memoryLine, mindView, playerView } from "./view.js"
+import { factsOf, keptBack, memoryLine, mindView, playerView } from "./view.js"
 import { minds, seedProblems, type Beat, type Id, type World } from "./world.js"
 
 const HELP = `sneq: a role-playing table with an agent in every seat
@@ -42,7 +42,9 @@ export function printBeat(beat: Beat): string {
 export function printMind(w: World, mind: Id): string {
   const v = mindView(w, mind)
   const section = (title: string, lines: string[]) => (lines.length === 0 ? [] : [`${title}\n${lines.map(l => `  - ${l}`).join("\n")}`])
-  return [...section("Knows", v.facts.map(f => `${f.id}: ${f.text}`)), ...section("Keeps something back", v.covers), ...section("Heard around", v.rumours), ...section("Remembers", v.memories.map(e => memoryLine(w, mind, e)))].join("\n") || "Nothing yet."
+  // Everything this mind knows, not only what a prompt has room for.
+  const kept = w.people[mind] === undefined ? [] : keptBack(w, w.people[mind])
+  return [...section("Knows", factsOf(w, mind).filter(f => !kept.includes(f.id)).map(f => `${f.id}: ${f.text}`)), ...section("Keeps something back", v.covers), ...section("Heard around", v.rumours), ...section("Remembers", v.memories.map(e => memoryLine(w, mind, e)))].join("\n") || "Nothing yet."
 }
 
 const callLine = (c: CallRecord): string =>

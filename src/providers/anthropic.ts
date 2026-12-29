@@ -21,8 +21,13 @@ export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
   faction: { model: HAIKU, effort: "low" },
 }
 
-/** USD for a million tokens, input and output, read on 2026-12-24. A model that is not here is billed as unknown. */
-const PRICES: Record<string, [number, number]> = { [SONNET]: [2, 10], [HAIKU]: [0.1, 0.5], "claude-opus-5-6": [4, 20] }
+/**
+ * USD for a million tokens: input, output, and input read from the cache, on 2026-12-29. A write to the 5-minute cache
+ * costs 1.25 of the input price. A model that is not here is billed as unknown. Haiku costs more above 100,000 tokens
+ * of prompt, which no seat comes near.
+ */
+const PRICES: Record<string, [number, number, number]> = { [SONNET]: [2, 10, 0.1], [HAIKU]: [0.1, 0.5, 0.01], "claude-opus-5-6": [4, 20, 0.2] }
+const WRITE = 1.25
 
 export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<Role, ClaudeSeat>> } = {}): Provider {
   const client = options.client ?? new Anthropic()
@@ -50,8 +55,7 @@ export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<
       value: JSON.parse(text) as unknown,
       usage: {
         model: message.model, inputTokens: u.input_tokens + written + read, outputTokens: u.output_tokens,
-        // Without the cache discount: an upper bound, less the 1.25 of a first write.
-        usd: price === undefined ? null : ((u.input_tokens + written + read) * price[0] + u.output_tokens * price[1]) / 1e6,
+        usd: price === undefined ? null : ((u.input_tokens + written * WRITE) * price[0] + u.output_tokens * price[1] + read * price[2]) / 1e6,
       },
     }
   }

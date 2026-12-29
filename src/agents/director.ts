@@ -3,7 +3,7 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
-import { heardBy, memoryLineFor, recall } from "../view.js"
+import { heardBy, memoryLineFor, notedIn, pickFacts, recall } from "../view.js"
 import { HERO, clueLives, holds, knows, present, truth, type Fact, type Id, type World } from "../world.js"
 import { block, DATA, hour, join, list } from "./shared.js"
 
@@ -85,20 +85,27 @@ ${rules.travels === false ? '- "travel" is always null.' : `- "travel" only when
 ${rules.host === undefined ? "" : `THIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n\n`}Check, handoff and travel exclude each other. Write in the language of the story, ids as they are.
 ${DATA}`
 
-const RELEVANT = 40
-/** Characters of older lines in the director's prompt, about 2500 tokens. */
-const SO_FAR = 10_000
+/** Characters of older lines in the director's prompt, about 1750 tokens. */
+const SO_FAR = 7000
+/** Characters of the other true facts, and how many of the newest are among them. */
+const TRUE = 4000
+const NEWEST = 4
 
-/** The facts that bear on this moment first, so that a long campaign still fits. */
-export function relevantFacts(w: World, cue: string): Fact[] {
+/**
+ * The true facts of this moment. Always: what was written and bears on who and what is here, what somebody here keeps
+ * back, and what a clue here or the open check can lay bare. The rest is searched, so that a long campaign still fits.
+ */
+export function relevantFacts(w: World, cue: string, recalled: ReadonlySet<number> = new Set()): Fact[] {
   const here = new Set<Id>([w.here, ...w.places[w.here]!.landmarks.map(l => l.id), ...present(w).map(p => p.id)])
-  const score = (f: Fact): number => {
-    if (f.about.some(a => here.has(a))) return 3
-    if (present(w).some(p => knows(w, p.id, f.id)) || Object.values(w.clues).some(c => here.has(c.at) && c.fits.includes(f.id))) return 2
-    return f.about.some(a => holds(cue, w.people[a]?.name ?? w.places[a]?.name ?? "")) ? 2 : 1
-  }
-  return Object.values(w.facts).filter(f => truth(w, f.id) === "true")
-    .map((f, i) => ({ f, s: score(f), i })).sort((a, b) => b.s - a.s || b.i - a.i).slice(0, RELEVANT).map(x => x.f)
+  const needed = new Set<Id>([
+    ...present(w).flatMap(p => Object.keys(p.covers)),
+    ...Object.values(w.clues).filter(c => here.has(c.at) && clueLives(w, c)).flatMap(c => c.fits),
+    ...(w.pending?.kind === "check" ? w.pending.wins : []),
+  ])
+  const bears = (f: Fact): boolean => f.about.some(a => here.has(a) || holds(cue, w.people[a]?.name ?? w.places[a]?.name ?? ""))
+    || present(w).some(p => knows(w, p.id, f.id))
+  const facts = Object.values(w.facts).filter(f => truth(w, f.id) === "true")
+  return pickFacts(facts, cue, f => needed.has(f.id) || (notedIn(f) === null && bears(f)), recalled, TRUE, NEWEST)
 }
 
 export function directorPrompt(w: World, text: string, more = ""): string {
@@ -107,16 +114,20 @@ export function directorPrompt(w: World, text: string, more = ""): string {
   const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const hero = w.hero
+  const soFar = recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length)
+  const facts = relevantFacts(w, text, new Set(soFar.map(e => e.turn)))
+  // A person's ids are listed for what the prompt shows: the rest would grow without end.
+  const shown = new Set(facts.map(f => f.id))
   return join([
     `<language>${w.language}</language>`,
     ...block("hero", [`${hero.name}. ${hero.look}`, `Past: ${hero.past}`, `Skills: ${hero.skills.join(", ") || "none"}. Carries: ${hero.items.join(", ") || "nothing"}.`]),
     ...block("place", [`${place.id}: ${place.name}. ${place.look}`, ...place.landmarks.map(l => `- ${l.id}: ${l.name}. ${l.look}`), hour(w)]),
     ...block("people", here.map(p => {
-      const known = Object.keys(w.knows[p.id] ?? {})
+      const known = Object.keys(w.knows[p.id] ?? {}).filter(f => shown.has(f))
       const kept = Object.keys(p.covers).filter(f => !knows(w, HERO, f))
       return `${p.id}: ${p.name}, ${p.called}. ${p.stance}, ${p.state}${p.follows ? ", goes with the hero" : ""}. Wants: ${p.wants} Fears: ${p.fears} Knows: ${known.join(", ") || "nothing listed"}.${kept.length === 0 ? "" : ` Keeps back: ${kept.join(", ")}.`}`
     })),
-    ...list("true", relevantFacts(w, text).map(f => `${f.id}: ${f.text} (${knows(w, HERO, f.id) ? "the hero knows" : "the hero does not know"})`)),
+    ...list("true", facts.map(f => `${f.id}: ${f.text} (${knows(w, HERO, f.id) ? "the hero knows" : "the hero does not know"})`)),
     ...block("open", open.map(q => `${q.asks}\n${q.options.filter(o => truth(w, o.fact) === "open").map(o => `  - ${o.fact}: ${w.facts[o.fact]!.text}${o.insiders.length === 0 ? "" : ` (known then to ${o.insiders.join(", ")})`}`).join("\n")}`)),
     ...list("clues", Object.values(w.clues).filter(c => spots.includes(c.at) && clueLives(w, c)).map(c => `${c.id}, on ${c.at}, ${c.free ? "free" : "check"}: ${c.text} Fits: ${c.fits.join(", ")}.`)),
     ...list("known-places", Object.values(w.places).filter(p => p.id !== w.here && p.visited).map(p => `${p.id}: ${p.name}`)),
@@ -124,7 +135,7 @@ export function directorPrompt(w: World, text: string, more = ""): string {
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
     ...list("talk-here", w.rumours.filter(r => r.place === w.here && r.arrives <= w.time).slice(-5).map(r => r.text)),
     ...list("shown-now", w.due.filter(d => d.place === w.here).map(d => d.text)),
-    ...block("so-far", recall(heardBy(w, HERO), text, 14, SO_FAR, here.map(p => p.id), e => memoryLineFor(w, e).length).map(e => memoryLineFor(w, e))),
+    ...block("so-far", soFar.map(e => memoryLineFor(w, e))),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
     `<player>\n${text}\n</player>`,

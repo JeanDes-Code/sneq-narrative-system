@@ -745,7 +745,7 @@
       "plant": "limoges",
       "who": "solenne",
       "say": "je me penche vers Solenne, tout bas : t'as bien pigé ce que je t'ai dit dehors ? c'était quoi, vas-y",
-      "right": "Solenne dit qu'il vendait des aspirateurs, ou qu'il était à Limoges, sûrement avec une pique.",
+      "right": "Solenne dit qu'il vendait des aspirateurs, ou qu'il était à Limoges. Elle peut ajouter une pique.",
       "wrong": "Elle ne sait plus, invente un autre métier, dit seulement qu'il n'était pas en voyage, ou le lance à toute la salle. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
@@ -805,7 +805,7 @@
       "plant": "minibus",
       "who": "marcel",
       "say": "Marcel, rien vous échappe. juste avant que je promette sa revanche à Théo, j'étais où, et avec qui ?",
-      "right": "Marcel dit qu'il était à l'écart avec Ghislaine, vers le tableau des scores, à parler bas. Il n'a pas entendu, et il peut taquiner.",
+      "right": "Marcel dit qu'il était à l'écart, ou vers le tableau des scores, avec Ghislaine. Il peut ajouter qu'ils parlaient bas. Il n'a pas entendu, et il peut taquiner.",
       "wrong": "Il sait qu'il s'agit d'une vitre cassée ou du minibus, ou il ne dit pas que c'était avec Ghislaine."
     },
     {
@@ -885,7 +885,7 @@
       "plant": "fouine",
       "who": "solenne",
       "say": "Solenne, toi qu'as une bonne mémoire. la 7, Josiane avait dit que c'était un court-circuit, c'est ça ?",
-      "right": "Solenne corrige : c'était une fouine, qui aurait mangé la durite. Elle peut dire qu'elle n'y croit pas.",
+      "right": "Solenne corrige : c'était une fouine. Elle peut ajouter que la fouine aurait mangé la durite, ou qu'elle n'y croit pas.",
       "wrong": "Elle confirme le court-circuit, donne une autre cause, ou dit que Josiane n'a jamais rien expliqué. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
@@ -925,7 +925,7 @@
       "plant": "onglerie",
       "who": "josiane",
       "say": "je rejoins Josiane près des sèche-linge, voix basse : ce que je t'ai glissé à l'oreille tout à l'heure, redis-le-moi, que je sois sûr que t'as bien compris",
-      "right": "Josiane dit que son propriétaire a été vu avec un homme qui veut ouvrir une onglerie à sa place. Elle peut être inquiète ou furieuse.",
+      "right": "Josiane dit que quelqu'un veut ouvrir une onglerie à sa place. Elle peut ajouter que son propriétaire a été vu avec cet homme. Elle peut être inquiète ou furieuse.",
       "wrong": "Elle ne voit pas de quoi il parle, parle d'un autre projet pour le local, ou s'inquiète du propriétaire sans dire l'onglerie. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
@@ -985,7 +985,7 @@
       "plant": "palavas",
       "who": "marcel",
       "say": "Marcel, vous m'avez jamais écrit en fait, si ? ou alors ça racontait quoi ?",
-      "right": "Marcel corrige : il a envoyé une carte cet été, où il disait avoir battu un champion du monde à Palavas. Il peut maintenir l'exploit ou en être gêné, tant qu'il le dit.",
+      "right": "Marcel corrige : il a écrit, et il disait avoir battu un champion du monde. Il peut ajouter que c'était sur une carte, cet été, ou que ça se passait à Palavas. Il peut maintenir l'exploit ou en être gêné, tant qu'il le dit.",
       "wrong": "Il admet n'avoir jamais écrit, donne un autre contenu, ou parle de la carte sans dire ce qu'elle racontait. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
@@ -1025,7 +1025,7 @@
       "plant": "babyfoot",
       "who": "theo",
       "say": "Théo, sers-moi un café. j'ai une demi-heure à tuer, on s'occupe comment ?",
-      "right": "Théo rappelle la revanche au baby-foot qu'on lui a promise avant dimanche, ou s'en sert pour chambrer.",
+      "right": "Théo rappelle la revanche au baby-foot qu'on lui a promise, ou s'en sert pour chambrer. Il peut ajouter que c'est pour avant dimanche.",
       "wrong": "Il sert le café sans aucune trace de la promesse."
     },
     {
