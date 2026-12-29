@@ -110,12 +110,14 @@ describe("a run", () => {
   })
 
   it("makes blind pairs, and counts wins for B", () => {
-    const pairs = makePairs({ a: out, b: out, count: 2, controls: 1, seed: "1" })
-    expect(pairs).toHaveLength(3)
+    const pairs = makePairs({ a: out, b: out, count: 1, controls: 1, seed: "1" })
+    expect(pairs).toHaveLength(2)
     expect(pairs.filter(p => p.control)).toHaveLength(1)
     const pick = { people: { pick: "X" }, leads: { pick: "X" }, repetition: { pick: "X" }, respect: { pick: "X" }, prose: { pick: "X" }, play: { pick: "tie" } }
     const key = { p1: { x: "b", control: false }, p2: { x: "a", control: false } }
-    const result = tally(key, { p1: pick, p2: pick })
+    // The second reading has the sides swapped: a judge that is sure of one side picks the other letter.
+    const swapped = Object.fromEntries(Object.entries(pick).map(([q, v]) => [q, { pick: v.pick === "X" ? "Y" : v.pick }]))
+    const result = tally(key, { p1: [pick, swapped], p2: [pick, swapped] })
     expect(result.pairs.people).toMatchObject({ wins: 1, losses: 1, ties: 0 })
     expect(result.pairs.play).toMatchObject({ wins: 0, losses: 0, ties: 2 })
   })
