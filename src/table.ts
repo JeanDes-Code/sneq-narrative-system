@@ -474,9 +474,18 @@ export class Table {
       .filter(p => (travelled && p.follows ? turn : here).every(e => e.heard.includes(p.id)) && (only === null || only.includes(p.id)))
       .filter(p => !travelled || p.follows || about.some(a => there.has(a)))
       .map(p => p.id)
+    // A fact that quotes what one of them does not have would break the seal on each of their later turns.
+    const quotes = (text: string, who: Id): boolean => {
+      const back = keptBack(w, w.people[who]!)
+      const has = new Set(factsOf(w, who).map(k => k.id).filter(id => !back.includes(id)))
+      return Object.values(w.facts).some(k => !has.has(k.id) && [k.text, ...k.tells].some(t => holds(text, t)))
+    }
     d.put(...fresh.map((f, i): Event => {
       const about = f.about.filter(a => ids.has(a))
-      return { k: "fact", how: "saw", knownBy: [HERO, ...witnesses(about)], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }
+      // With clues in the beat, what it shows may be theirs alone: only the hero is known to have it.
+      let others = beat.clues.length > 0 ? [] : witnesses(about)
+      if (others.some(who => quotes(f.text, who))) others = []
+      return { k: "fact", how: "saw", knownBy: [HERO, ...others], fact: { id: `turn${w.turn}.${i + 1}`, text: f.text.trim(), tells: [], about } }
     }))
     const met = present(w).map(p => p.id)
     d.put(...c.claims.slice(0, 2).filter(x => met.includes(x.by) && x.text.trim() !== "").map((x): Event => ({ k: "claim", by: x.by, text: x.text.trim() })))

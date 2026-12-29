@@ -236,7 +236,7 @@ describe("a save", () => {
     const again = Table.open(JSON.parse(JSON.stringify(t.save)), { seats: script().provider })
     expect(again.world).toEqual(t.world)
     expect(again.world.hero.items).toContain("a nail")
-    expect(knows(again.world, "maud", "turn1.1")).toBe(true)
+    expect(knows(again.world, HERO, "turn1.1")).toBe(true)
   })
   it("does not move when a call fails", async () => {
     const { table: t } = table({ director: [plan({ clues: ["quay.c-scrape"], hours: 5 })], narrator: [() => { throw new Error("offline") }] })
@@ -409,6 +409,33 @@ describe("what the chronicler keeps", () => {
       await t.say("Come."); await t.say("I go.")
       expect(knows(t.world, "corl", "turn2.1")).toBe(got)
     }
+  })
+})
+
+describe("a new fact that could say too much", () => {
+  const facts = quay().places[0]!
+  const lamp = facts.facts.find(f => f.id === "quay.lamp")!.text
+  const keep = (text: string) => ({ facts: [{ text, about: [] }], claims: [], gained: [], lost: [] })
+  const corl = () => plan({ seen: "The stranger turns to him.", speakers: [{ who: "corl", does: "answers", gives: [] }] })
+
+  it("goes to the hero alone when the beat has clues", async () => {
+    const { table: t } = table({ director: [plan({ seen: "The stranger listens.", clues: ["quay.c-scrape"] })], chronicler: [keep("Something alive is in the crates.")] })
+    await t.say("I listen.")
+    expect(t.world.knows["maud"]!["turn1.1"]).toBeUndefined()
+    expect(knows(t.world, HERO, "turn1.1")).toBe(true)
+  })
+  it.each([["the text", `The hero learned this: ${lamp}`], ["a tell", "Somebody said the boy went to the green lamp at dawn."]])("goes to the hero alone when it holds %s of a fact a witness lacks", async (_, text) => {
+    const { table: t, troubles } = table({
+      director: [plan({ seen: "The stranger asks her.", speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] }), corl()],
+      actor: [line({ says: "Fine night.", lying: true }), line({ says: "Fine night.", lying: true })], chronicler: [{ facts: [], claims: [], gained: [], lost: [] }, keep(text)],
+    })
+    await t.say("Where is he?")
+    await t.say("Well?")
+    expect(knows(t.world, HERO, "turn2.1")).toBe(true)
+    expect(t.world.knows["corl"]!["turn2.1"]).toBeUndefined()
+    expect(t.world.knows["maud"]!["turn2.1"]).toBeUndefined()
+    await t.say("And now?")
+    expect(troubles).toEqual([])
   })
 })
 
