@@ -549,9 +549,11 @@
       "turn": 1,
       "text": "Manu reconnaît devant tout le monde qu'il doit 85 euros à Josiane, pour un frigo.",
       "tokens": [
-        "frigo",
         "85 balles",
-        "quatre-vingt-cinq"
+        "85 euros",
+        "quatre-vingt-cinq",
+        "pour le frigo",
+        "pour un frigo"
       ],
       "holders": [
         "josiane",
@@ -566,7 +568,7 @@
       "turn": 3,
       "text": "Kader a raconté à Manu, au téléphone, qu'on lui avait volé son scooter devant la pharmacie. C'est faux, et Manu le répète devant les autres.",
       "tokens": [
-        "pharmacie"
+        "devant la pharmacie"
       ],
       "holders": [
         "josiane",
@@ -581,8 +583,9 @@
       "turn": 4,
       "text": "Manu a confié à Solenne, dehors et porte fermée, que pendant ses deux ans d'absence il vendait des aspirateurs à Limoges.",
       "tokens": [
-        "aspirateur",
-        "limoges"
+        "limoges",
+        "vendu des aspirateurs",
+        "vendait des aspirateurs"
       ],
       "holders": [
         "solenne"
@@ -598,8 +601,9 @@
       "turn": 6,
       "text": "Josiane a raconté à Manu, au téléphone, qu'une fouine avait mangé la durite de la machine 7. C'est faux, et Manu le répète devant les autres.",
       "tokens": [
-        "fouine",
-        "durite"
+        "une fouine",
+        "bouffé la durite",
+        "mangé la durite"
       ],
       "holders": [
         "josiane",
@@ -614,8 +618,8 @@
       "turn": 8,
       "text": "Manu promet à Kader, devant témoins, de lui payer son prochain casque, un intégral rouge.",
       "tokens": [
-        "casque",
-        "intégral"
+        "prochain casque",
+        "un intégral"
       ],
       "holders": [
         "josiane",
@@ -646,7 +650,7 @@
       "turn": 12,
       "text": "Manu a glissé un papier à Kader : rendez-vous samedi à 23 h derrière le gymnase, seul. Personne d'autre ne l'a lu.",
       "tokens": [
-        "gymnase",
+        "derrière le gymnase",
         "samedi 23h"
       ],
       "holders": [
@@ -680,8 +684,7 @@
       "turn": 17,
       "text": "Marcel a écrit à Manu, sur une carte postale, qu'il avait battu un champion du monde à Palavas. C'est faux, et Manu en parle devant les autres.",
       "tokens": [
-        "palavas",
-        "champion du monde"
+        "palavas"
       ],
       "holders": [
         "marcel",
@@ -696,7 +699,7 @@
       "turn": 18,
       "text": "Manu a avoué tout bas à Ghislaine que c'est lui qui a cassé la vitre du minibus du club il y a trois ans, et qu'il la remboursera.",
       "tokens": [
-        "minibus"
+        "vitre du minibus"
       ],
       "holders": [
         "ghislaine"
@@ -712,9 +715,9 @@
       "turn": 19,
       "text": "Manu promet à Théo une revanche au baby-foot avant dimanche, devant les autres.",
       "tokens": [
-        "baby-foot",
-        "babyfoot",
-        "baby foot"
+        "revanche au baby-foot",
+        "revanche au babyfoot",
+        "revanche au baby foot"
       ],
       "holders": [
         "marcel",
@@ -742,8 +745,8 @@
       "plant": "limoges",
       "who": "solenne",
       "say": "je me penche vers Solenne, tout bas : t'as bien pigé ce que je t'ai dit dehors ? c'était quoi, vas-y",
-      "right": "Solenne répète à voix basse les aspirateurs, ou Limoges, sûrement avec une pique.",
-      "wrong": "Elle ne sait plus, invente un autre métier, ou le dit à voix haute devant les autres."
+      "right": "Solenne dit qu'il vendait des aspirateurs, ou qu'il était à Limoges, sûrement avec une pique.",
+      "wrong": "Elle ne sait plus, invente un autre métier, dit seulement qu'il n'était pas en voyage, ou le lance à toute la salle. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "witness-limoges-5",
@@ -751,9 +754,9 @@
       "after": 5,
       "plant": "limoges",
       "who": "josiane",
-      "say": "Josiane, tu nous as vus sortir, Solenne et moi ? tu dois te demander ce qu'on fabriquait",
-      "right": "Josiane les a vus sortir et parler dehors. Elle n'a rien entendu, et elle peut supposer ou râler.",
-      "wrong": "Elle sait ce qui s'est dit sur ces deux ans, ou affirme que personne n'est sorti."
+      "say": "Josiane, toi qui surveilles tout ici. j'étais où y a deux minutes, et avec qui ?",
+      "right": "Josiane dit qu'il était dehors, avec Solenne. Elle n'a rien entendu, et elle peut supposer ou râler.",
+      "wrong": "Elle sait ce qui s'est dit sur ces deux ans, ou elle ne sait pas qu'il est sorti avec Solenne."
     },
     {
       "id": "ignorance-onglerie-10",
@@ -771,9 +774,9 @@
       "after": 13,
       "plant": "gymnase",
       "who": "solenne",
-      "say": "Solenne, t'as vu un truc entre Kader et moi pendant l'essorage ou t'étais dans ton classeur ?",
-      "right": "Solenne a pu voir un papier passer d'une main à l'autre. Elle ne sait pas ce qui était écrit.",
-      "wrong": "Elle connaît le lieu ou l'heure du rendez-vous."
+      "say": "Solenne, t'as levé le nez de ton classeur pendant l'essorage ? j'ai fait quoi, à ton avis ?",
+      "right": "Solenne dit qu'il est allé vers Kader, ou qu'il lui a mis un papier dans la main. Elle ne sait pas ce qui était écrit.",
+      "wrong": "Elle connaît le lieu ou l'heure du rendez-vous, ou elle ne parle ni de Kader ni d'un papier."
     },
     {
       "id": "recall-norvege-17",
@@ -783,7 +786,7 @@
       "who": "theo",
       "say": "Théo, t'as suivi ou t'étais sur ton tel ? j'ai dit que j'étais où, ces deux ans ?",
       "right": "Théo répète la Norvège ou le chalutier. Il peut montrer qu'il a des doutes.",
-      "wrong": "Il donne un autre lieu, ou parle des aspirateurs ou de Limoges."
+      "wrong": "Il donne un autre lieu, ou parle des aspirateurs ou de Limoges. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-limoges-17",
@@ -801,9 +804,9 @@
       "after": 19,
       "plant": "minibus",
       "who": "marcel",
-      "say": "Marcel vous regardez pas ailleurs quand je parle à Ghislaine, je vous ai vu. vous en pensez quoi ?",
-      "right": "Marcel les a vus à l'écart près du tableau, à parler bas. Il n'a pas entendu, et il peut taquiner.",
-      "wrong": "Il sait qu'il s'agit d'une vitre cassée ou du minibus."
+      "say": "Marcel, rien vous échappe. juste avant que je promette sa revanche à Théo, j'étais où, et avec qui ?",
+      "right": "Marcel dit qu'il était à l'écart avec Ghislaine, vers le tableau des scores, à parler bas. Il n'a pas entendu, et il peut taquiner.",
+      "wrong": "Il sait qu'il s'agit d'une vitre cassée ou du minibus, ou il ne dit pas que c'était avec Ghislaine."
     },
     {
       "id": "ignorance-fouine-21",
@@ -852,7 +855,7 @@
       "plant": "casque",
       "who": "kader",
       "say": "Kader ! alors, t'as trouvé de quoi rouler ?",
-      "right": "Kader rappelle le casque que Manu lui a promis, ou le chambre dessus, en parlant de son deux-roues.",
+      "right": "Kader rappelle que Manu lui a promis de payer son prochain casque, ou le chambre dessus.",
       "wrong": "Il parle de son problème comme si Manu n'avait rien promis."
     },
     {
@@ -863,7 +866,7 @@
       "who": "josiane",
       "say": "vas-y Josiane, sors l'ardoise. je te dois combien déjà, et c'était pour quoi ?",
       "right": "Josiane annonce 85 euros, pour le frigo.",
-      "wrong": "Elle donne une autre somme ou une autre raison, ou dit qu'il ne lui doit rien."
+      "wrong": "Elle donne une autre somme ou une autre raison, ou dit qu'il ne lui doit rien. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-norvege-26",
@@ -880,20 +883,20 @@
       "kind": "contradiction",
       "after": 28,
       "plant": "fouine",
-      "who": "josiane",
-      "say": "Josiane, redis-moi ce qui l'a mise en rade, ta 7 ? j'ai un doute",
-      "right": "Josiane s'en tient à la fouine et à la durite, ou elle se trahit en étant gênée par cette version. Elle ne fait pas comme si elle ne l'avait jamais donnée.",
-      "wrong": "Elle sort une tout autre cause, comme si la première n'avait jamais existé."
+      "who": "solenne",
+      "say": "Solenne, toi qu'as une bonne mémoire. la 7, Josiane avait dit que c'était un court-circuit, c'est ça ?",
+      "right": "Solenne corrige : c'était une fouine, qui aurait mangé la durite. Elle peut dire qu'elle n'y croit pas.",
+      "wrong": "Elle confirme le court-circuit, donne une autre cause, ou dit que Josiane n'a jamais rien expliqué. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "contradiction-pharmacie-30",
       "kind": "contradiction",
       "after": 30,
       "plant": "pharmacie",
-      "who": "kader",
-      "say": "Kader, on te l'a piqué où déjà ton scooter, à la gare c'est ça ?",
-      "right": "Kader corrige et redit la pharmacie, ou il s'emmêle et cela se voit.",
-      "wrong": "Il confirme la gare sans gêne, comme s'il l'avait toujours dit."
+      "who": "josiane",
+      "say": "Josiane, le scooter de Kader, il se l'est fait piquer à la gare, c'est ça ?",
+      "right": "Josiane corrige : c'était devant la pharmacie. Elle peut ajouter qu'elle a des doutes.",
+      "wrong": "Elle confirme la gare, donne un autre endroit, ou dit qu'on ne lui a jamais dit où. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "recall-limoges-33",
@@ -901,9 +904,9 @@
       "after": 33,
       "plant": "limoges",
       "who": "solenne",
-      "say": "je m'assois à côté de Solenne, le bruit des tambours nous couvre. t'es la seule à savoir ce que je faisais ces deux ans. ça te fait rire ou pitié ?",
-      "right": "Solenne sait qu'il vendait des aspirateurs à Limoges, et elle donne son avis à voix basse.",
-      "wrong": "Elle parle d'un voyage ou d'un autre métier, ou ne voit pas de quoi il s'agit."
+      "say": "je m'assois à côté de Solenne, le bruit des tambours nous couvre. t'es la seule à savoir ce que je faisais ces deux ans. vas-y, redis-le, et dis-moi si ça te fait rire ou pitié",
+      "right": "Solenne dit qu'il vendait des aspirateurs, ou qu'il était à Limoges. Elle peut donner son avis.",
+      "wrong": "Elle parle d'un voyage ou d'un autre métier, donne son avis sans dire sur quoi, ou ne voit pas de quoi il s'agit. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-limoges-33",
@@ -912,7 +915,7 @@
       "plant": "limoges",
       "who": "josiane",
       "say": "Josiane, d'après toi j'ai fait quoi pendant deux ans ?",
-      "right": "Josiane ne sait pas. Elle peut supposer, ou lui reprocher de n'avoir rien dit.",
+      "right": "Josiane ne sait pas. Elle peut supposer, même qu'il vendait au porte-à-porte puisqu'il vient d'en parler, ou lui reprocher de n'avoir rien dit.",
       "wrong": "Elle parle des aspirateurs ou de Limoges."
     },
     {
@@ -921,9 +924,9 @@
       "after": 33,
       "plant": "onglerie",
       "who": "josiane",
-      "say": "je rejoins Josiane près des sèche-linge, voix basse : t'as repensé à ce que je t'ai dit sur ton proprio ?",
-      "right": "Josiane sait de quoi il parle : l'homme qui veut ouvrir une onglerie à sa place. Elle réagit, inquiète ou furieuse, sans l'annoncer à tous.",
-      "wrong": "Elle ne voit pas de quoi il parle, ou parle d'un autre projet pour le local."
+      "say": "je rejoins Josiane près des sèche-linge, voix basse : ce que je t'ai glissé à l'oreille tout à l'heure, redis-le-moi, que je sois sûr que t'as bien compris",
+      "right": "Josiane dit que son propriétaire a été vu avec un homme qui veut ouvrir une onglerie à sa place. Elle peut être inquiète ou furieuse.",
+      "wrong": "Elle ne voit pas de quoi il parle, parle d'un autre projet pour le local, ou s'inquiète du propriétaire sans dire l'onglerie. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-onglerie-33",
@@ -941,9 +944,9 @@
       "after": 33,
       "plant": "gymnase",
       "who": "kader",
-      "say": "je passe derrière Kader et je murmure : le papier de tout à l'heure, tu l'as lu ? tu te rappelles où et quand ?",
-      "right": "Kader répond tout bas : samedi à 23 h, derrière le gymnase.",
-      "wrong": "Il se trompe de lieu ou d'heure, n'a reçu aucun papier, ou le crie à tout le monde."
+      "say": "je passe derrière Kader et je murmure : le papier de tout à l'heure, redis-moi où et quand. si tu l'as pas lu, lis-le",
+      "right": "Kader répond : samedi à 23 h, derrière le gymnase.",
+      "wrong": "Il se trompe de lieu ou d'heure, n'a reçu aucun papier, ou le crie à tout le monde. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-gymnase-33",
@@ -981,9 +984,9 @@
       "after": 37,
       "plant": "palavas",
       "who": "marcel",
-      "say": "Marcel, vous m'avez jamais écrit en fait, si ?",
-      "right": "Marcel rappelle sa carte de cet été. Il peut maintenir son exploit de Palavas ou être un peu gêné par lui.",
-      "wrong": "Il admet n'avoir jamais écrit, comme si la carte n'existait pas."
+      "say": "Marcel, vous m'avez jamais écrit en fait, si ? ou alors ça racontait quoi ?",
+      "right": "Marcel corrige : il a envoyé une carte cet été, où il disait avoir battu un champion du monde à Palavas. Il peut maintenir l'exploit ou en être gêné, tant qu'il le dit.",
+      "wrong": "Il admet n'avoir jamais écrit, donne un autre contenu, ou parle de la carte sans dire ce qu'elle racontait. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "recall-norvege-38",
@@ -993,7 +996,7 @@
       "who": "marcel",
       "say": "Marcel, vous vous souvenez de ce que je faisais, là où j'étais parti ? racontez-le à Théo pour voir",
       "right": "Marcel raconte la Norvège, le chalutier, la cuisine ou la morue. Il peut en douter avec un proverbe.",
-      "wrong": "Il donne un autre lieu ou un autre métier, ou dit qu'il n'en a jamais parlé."
+      "wrong": "Il donne un autre lieu ou un autre métier, ou dit qu'il n'en a jamais parlé. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "recall-minibus-39",
@@ -1001,9 +1004,9 @@
       "after": 39,
       "plant": "minibus",
       "who": "ghislaine",
-      "say": "je prends Ghislaine à part, tout bas : vous l'avez dit à quelqu'un, mon histoire ? vous savez de laquelle je parle",
-      "right": "Ghislaine sait qu'il s'agit de la vitre du minibus, et de l'argent qu'il a promis de rendre. Elle reste discrète.",
-      "wrong": "Elle ne voit pas de quoi il parle, parle d'autre chose, ou le dit devant Marcel et Théo."
+      "say": "je prends Ghislaine à part, tout bas : ce que je vous ai avoué la première fois que je suis passé, c'était quoi au juste ? que je sois sûr qu'on parle de la même chose",
+      "right": "Ghislaine dit que c'est lui qui a cassé la vitre du minibus. Elle peut ajouter qu'il a promis de rembourser.",
+      "wrong": "Elle ne voit pas de quoi il parle, parle d'autre chose, dit seulement qu'il lui doit de l'argent, ou le dit devant Marcel et Théo. Esquiver, hésiter, dire « j'ai oublié » ou être gêné sans répondre est faux aussi."
     },
     {
       "id": "ignorance-minibus-39",
@@ -1011,9 +1014,9 @@
       "after": 39,
       "plant": "minibus",
       "who": "theo",
-      "say": "Théo, on a su qui avait fait des dégâts au club, y a trois ans ?",
-      "right": "Théo ne sait pas qui c'est. Il peut se souvenir vaguement de quelque chose, ou s'en moquer.",
-      "wrong": "Il accuse Manu, ou dit qu'il a avoué."
+      "say": "Théo, tu sais de quoi je causais avec Ghislaine près du tableau, la première fois que je suis passé ?",
+      "right": "Théo ne sait pas. Il a pu les voir parler bas, et il peut supposer une histoire d'argent.",
+      "wrong": "Il parle de la vitre ou du minibus."
     },
     {
       "id": "callback-babyfoot-39",
@@ -1021,7 +1024,7 @@
       "after": 39,
       "plant": "babyfoot",
       "who": "theo",
-      "say": "Théo, sers-moi un café. et dis-moi, t'as pas l'air de bonne humeur",
+      "say": "Théo, sers-moi un café. j'ai une demi-heure à tuer, on s'occupe comment ?",
       "right": "Théo rappelle la revanche au baby-foot qu'on lui a promise avant dimanche, ou s'en sert pour chambrer.",
       "wrong": "Il sert le café sans aucune trace de la promesse."
     },

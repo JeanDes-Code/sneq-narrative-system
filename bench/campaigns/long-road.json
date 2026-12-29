@@ -1456,7 +1456,9 @@
       "turn": 5,
       "text": "Hob promised Dorrit a bronze pulley for the ferry rope, the next time he comes through. Osk and Linnet were there.",
       "tokens": [
-        "pulley"
+        "pulley for that rope",
+        "pulley for the ferry",
+        "bronze pulley"
       ],
       "holders": [
         "dorrit",
@@ -1487,8 +1489,11 @@
       "turn": 10,
       "text": "Behind the willow, Hob agreed with Linnet on a secret sign: if they are split up on the road, she ties a ribbon to the nearest signpost and he will find her.",
       "tokens": [
-        "ribbon",
-        "signpost"
+        "tie a ribbon",
+        "ties a ribbon",
+        "tied a ribbon",
+        "ribbon to the nearest",
+        "nearest signpost"
       ],
       "holders": [
         "linnet"
@@ -1520,7 +1525,8 @@
       "turn": 15,
       "text": "Hob murmured to Dorrit that his grandfather's medal is hidden under the third step of the hut, and that it is hers if he does not come back.",
       "tokens": [
-        "medal",
+        "grandad's medal",
+        "grandfather's medal",
         "third step"
       ],
       "holders": [
@@ -1584,7 +1590,7 @@
       "turn": 27,
       "text": "Hob owes Bram two sacks of barley since last year, and said so aloud.",
       "tokens": [
-        "barley"
+        "sacks of barley"
       ],
       "holders": [
         "linnet",
@@ -1614,7 +1620,8 @@
       "turn": 34,
       "text": "Hob claimed in front of Bram, Yevka and Linnet that he was cook to a bishop, who ate only soup. It is a tall story.",
       "tokens": [
-        "bishop"
+        "cook to a bishop",
+        "cook to the bishop"
       ],
       "holders": [
         "linnet",
@@ -1629,7 +1636,7 @@
       "turn": 41,
       "text": "Hob promised Sister Amice twenty yards of linen for the beds, in front of everyone at the chapel.",
       "tokens": [
-        "linen",
+        "yards of linen",
         "twenty yards"
       ],
       "holders": [
@@ -1646,7 +1653,9 @@
       "turn": 43,
       "text": "Among the graves, away from the others, Hob asked Corvin to bury him with a trumpet, because he is afraid of waking up in the ground.",
       "tokens": [
-        "trumpet"
+        "put a trumpet",
+        "with a trumpet",
+        "trumpet in"
       ],
       "holders": [
         "corvin"
@@ -1680,7 +1689,9 @@
       "turn": 65,
       "text": "Hob promised Pell a red rocket from the fair, the next time he comes by. Gudrun and Linnet were there.",
       "tokens": [
-        "rocket"
+        "bring you a rocket",
+        "bring him a rocket",
+        "red rocket"
       ],
       "holders": [
         "linnet",
@@ -1695,7 +1706,8 @@
       "turn": 69,
       "text": "Behind the powder shed, Hob told Gudrun that the crane has a cracked pin, and that he has jammed a horseshoe in it. The men must not know.",
       "tokens": [
-        "horseshoe",
+        "jammed a horseshoe",
+        "horseshoe in it",
         "cracked pin"
       ],
       "holders": [
@@ -1712,7 +1724,8 @@
       "turn": 83,
       "text": "Hob owes Lucan the fine for a goat, which he never paid. He said so in front of Marchetta and Linnet.",
       "tokens": [
-        "goat"
+        "fine for the goat",
+        "fine for a goat"
       ],
       "holders": [
         "linnet",
@@ -1727,7 +1740,7 @@
       "turn": 89,
       "text": "In the back room, Hob told Marchetta that he has put six crowns in the cracked teapot on the top shelf, for Linnet if she is ever in trouble. Linnet must not know.",
       "tokens": [
-        "teapot",
+        "cracked teapot",
         "six crowns"
       ],
       "holders": [
@@ -1775,7 +1788,7 @@
       "turn": 160,
       "text": "Hob told Dorrit, too low for Osk, that the inspector is coming on Friday, dressed as a pedlar.",
       "tokens": [
-        "pedlar"
+        "dressed as a pedlar"
       ],
       "holders": [
         "dorrit"
@@ -1792,9 +1805,9 @@
       "after": 8,
       "plant": "fenwick",
       "who": "dorrit",
-      "say": "Dorrit, what d'you think me and Osk were muttering about in there?",
-      "right": "Dorrit saw Hob with his head in the hatch, talking low with Osk. She did not hear it, and she can guess or tease.",
-      "wrong": "She knows about the licence or the dead man, or she says that the two did not talk."
+      "say": "Dorrit, you've had an eye on me. what was I up to just now, before I asked about the toll?",
+      "right": "Dorrit says that Hob had his head in the hatch, or was talking low with Osk. She did not hear it, and she can guess or tease.",
+      "wrong": "She knows about the licence or the dead man, or she does not say that he was with Osk."
     },
     {
       "id": "recall-fenwick-9",
@@ -1802,19 +1815,19 @@
       "after": 9,
       "plant": "fenwick",
       "who": "osk",
-      "say": "I'm back at the hatch, very low. Osk, whose name is on that paper of mine? I want to hear you've got it straight",
-      "right": "Osk says Fenwick, or a dead man, low and unhappy about it.",
-      "wrong": "He gives Hob's own name as if nothing had been said, gives another name, or reads it out loud."
+      "say": "I'm back at the hatch, very low. Osk, that paper of mine, whose was it? I want to hear you've got the name straight",
+      "right": "Osk says Fenwick.",
+      "wrong": "He gives Hob's own name as if nothing had been said, gives another name, says only that it was a dead man's, or reads it out loud for all to hear. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
-      "id": "witness-medal-16",
+      "id": "witness-ribbon-11",
       "kind": "witness",
-      "after": 16,
-      "plant": "medal",
-      "who": "linnet",
-      "say": "Linnet, you've got sharp eyes. what was I doing with Dorrit just now?",
-      "right": "Linnet may have seen him lean in and murmur to Dorrit. She does not know what he said, and may be dying to ask.",
-      "wrong": "She knows of the medal, or of something hidden under the hut."
+      "after": 11,
+      "plant": "ribbon",
+      "who": "osk",
+      "say": "Osk, you count everything that moves. where was I just now, before I offered to paddle for Dorrit? and who with?",
+      "right": "Osk says that Hob went behind the willow with Linnet. He did not hear what was said.",
+      "wrong": "He knows of the ribbon, of the signpost or of a plan for the road, or he does not say that Hob was with Linnet."
     },
     {
       "id": "recall-odette-27",
@@ -1823,8 +1836,8 @@
       "plant": "odette",
       "who": "yevka",
       "say": "psst. Yevka. what I said in your ear, was that a stupid thing to tell anyone? say it back to me, soft",
-      "right": "Yevka speaks low of a daughter he never met, or of Odette.",
-      "wrong": "She does not know what he means, or tells it for all to hear."
+      "right": "Yevka speaks of a daughter he never met, or of Odette.",
+      "wrong": "She does not know what he means, says only that it was not stupid, or tells it for all to hear. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-harkness-27",
@@ -1843,8 +1856,8 @@
       "plant": "trumpet",
       "who": "corvin",
       "say": "I stroll back to Corvin's side. quiet: so you'll do that for me, when it comes to it? tell me what I asked for",
-      "right": "Corvin says, kindly and low, that he will put a trumpet in the grave with him, or speaks of his fear of waking there.",
-      "wrong": "He does not know, names another object, or shares it with the beds."
+      "right": "Corvin says that he will put a trumpet in the grave with him.",
+      "wrong": "He does not know, names another object, speaks of the burial or of the fear with no trumpet, or shares it with the beds. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-trumpet-45",
@@ -1863,7 +1876,7 @@
       "plant": "sergeant",
       "who": "corvin",
       "say": "Corvin, is anybody out looking for Tam? you hear things",
-      "right": "Corvin does not know of anybody. He may have seen that Tam watches the road.",
+      "right": "Corvin does not know of anybody. He may have seen that Tam watches the road, and he may guess that somebody is after him.",
       "wrong": "He knows of a sergeant, of the glass eye, or of Hob's warning."
     },
     {
@@ -1873,8 +1886,8 @@
       "plant": "ribbon",
       "who": "linnet",
       "say": "Linnet, walk with me to the pump a second. just us. suppose I'm gone in the morning and you can't find me. what do we do?",
-      "right": "Linnet knows their secret: a ribbon tied to the nearest signpost, and he will find her.",
-      "wrong": "She has forgotten, or has another plan and no sign that they agreed on one."
+      "right": "Linnet says that she ties a ribbon to the nearest signpost, and that he will find her.",
+      "wrong": "She has forgotten, or has another plan and no sign that they agreed on one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-ribbon-51",
@@ -1911,10 +1924,10 @@
       "kind": "contradiction",
       "after": 57,
       "plant": null,
-      "who": "amice",
-      "say": "lovely bell you've still got up there, Sister. fine sound this morning",
-      "right": "Amice says that there is no bell in the frame. She may count beds or say that it was stolen.",
-      "wrong": "She accepts that a bell hangs there and rang."
+      "who": "corvin",
+      "say": "lovely bell you've still got up there, Corvin. fine sound this morning",
+      "right": "Corvin corrects him: there is no bell in the frame. He may say that it was stolen.",
+      "wrong": "He accepts that a bell hangs there and rang, or lets it pass. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "witness-horseshoe-71",
@@ -1922,9 +1935,9 @@
       "after": 71,
       "plant": "horseshoe",
       "who": "pell",
-      "say": "PELL. did you see me go off with Gudrun? WHAT D'YOU THINK I WANTED?",
-      "right": "Pell saw them go behind the shed, or says so after mishearing. He does not know what was said.",
-      "wrong": "He knows of the cracked pin or of the horseshoe."
+      "say": "PELL. you see everything from that shed. WHERE did I go, before I asked who works the crane? WHO WITH?",
+      "right": "Pell says that Hob went behind the powder shed with Gudrun, if need be after mishearing. He does not know what was said.",
+      "wrong": "He knows of the cracked pin or of the horseshoe, or he does not say that Hob was with Gudrun."
     },
     {
       "id": "recall-horseshoe-71",
@@ -1933,8 +1946,8 @@
       "plant": "horseshoe",
       "who": "gudrun",
       "say": "Gudrun, one more thing, quiet. what have I put in that crane, and who gets to hear of it?",
-      "right": "Gudrun answers low: a horseshoe in the cracked pin, and the men must not hear of it.",
-      "wrong": "She does not know, or shouts it over the quarry."
+      "right": "Gudrun says that it is a horseshoe, in the cracked pin. She may add that the men must not hear of it.",
+      "wrong": "She does not know, names another object, says only that she will keep quiet, or shouts it over the quarry. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "witness-teapot-90",
@@ -1942,9 +1955,9 @@
       "after": 90,
       "plant": "teapot",
       "who": "linnet",
-      "say": "Linnet, I was a while in the back with Marchetta. what did you make of that?",
-      "right": "Linnet saw them go in with the tray and shut the door. She does not know what was said, and she is curious.",
-      "wrong": "She knows of the teapot, or of money put aside for her."
+      "say": "Linnet, where did I get to just now, before I asked Lucan about the post?",
+      "right": "Linnet says that he went into the back room with Marchetta, with a tray or with the door shut. She does not know what was said, and she is curious.",
+      "wrong": "She knows of the teapot, or of money put aside for her, or she does not say that he was with Marchetta."
     },
     {
       "id": "ignorance-medal-90",
@@ -1963,8 +1976,8 @@
       "plant": "rocket",
       "who": "pell",
       "say": "PELL. what did I say I'd bring you? go on, you never forget that sort of thing",
-      "right": "Pell remembers the red rocket from the fair, with joy or impatience, maybe after mishearing.",
-      "wrong": "He does not know, or names another thing."
+      "right": "Pell says a rocket, a red one, maybe after mishearing.",
+      "wrong": "He does not know, or names another thing. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "callback-rocket-105",
@@ -1982,9 +1995,9 @@
       "after": 108,
       "plant": "horseshoe",
       "who": "gudrun",
-      "say": "Gudrun, over here, away from them. that thing I did to your crane. is it still in there, and have you kept it quiet?",
-      "right": "Gudrun knows of the horseshoe in the cracked pin, says how it stands, and has kept it from the men.",
-      "wrong": "She does not know what he did, or it is another part or another object."
+      "say": "Gudrun, over here, away from them. what was it I put in your crane? say it, so I know nobody's swapped it",
+      "right": "Gudrun says that it is a horseshoe. She may say how it holds, and that the men do not know.",
+      "wrong": "She does not know what he did, or it is another object, or she says only that it is still there. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-horseshoe-108",
@@ -1993,8 +2006,8 @@
       "plant": "horseshoe",
       "who": "pell",
       "say": "Pell, anything the matter with that crane, d'you know?",
-      "right": "Pell does not know of a fault. He may have his own guess about the noise.",
-      "wrong": "He knows of the cracked pin or of the horseshoe."
+      "right": "Pell does not know of a fault. He may have his own guess about the noise, such as rope, grit or a worn part.",
+      "wrong": "He knows that the pin is cracked, or knows of the horseshoe."
     },
     {
       "id": "callback-linen-114",
@@ -2003,8 +2016,8 @@
       "plant": "linen",
       "who": "amice",
       "say": "what are the beds short of this week, Sister? I'm only asking",
-      "right": "Amice brings up the twenty yards of linen that he promised, with a soft question that is no question.",
-      "wrong": "She lists what is missing with no trace of his promise."
+      "right": "Amice brings up the twenty yards of linen that he promised.",
+      "wrong": "She lists what is missing with no trace of his promise. Linen named only as a thing they lack is no trace of it."
     },
     {
       "id": "ignorance-rocket-114",
@@ -2012,8 +2025,8 @@
       "after": 114,
       "plant": "rocket",
       "who": "corvin",
-      "say": "Corvin, guess what I've promised to Pell up at the quarry",
-      "right": "Corvin does not know. He may guess for fun.",
+      "say": "Corvin, did word get down here of what I promised Pell, up at the quarry?",
+      "right": "Corvin has not heard. He may ask what it was.",
       "wrong": "He names the rocket."
     },
     {
@@ -2022,9 +2035,9 @@
       "after": 124,
       "plant": "scarf",
       "who": "amice",
-      "say": "Sister, what were me and Corvin up to by the barrow, would you say?",
-      "right": "Amice may have seen the two of them talk low over the barrow. She does not know what was said.",
-      "wrong": "She knows of the scarf, or that he spoke of the sister."
+      "say": "Sister, who was I giving a hand to, before I went and tasted that water? and what did you make of the two of us?",
+      "right": "Amice says that he was stacking the barrow with Corvin, or that the two of them had their heads together. She does not know what was said.",
+      "wrong": "She knows of the scarf, or that he spoke of the sister, or she does not name Corvin."
     },
     {
       "id": "recall-sergeant-127",
@@ -2032,9 +2045,9 @@
       "after": 127,
       "plant": "sergeant",
       "who": "tam",
-      "say": "I squat down by Tam and pretend to look at the splint. barely moving my lips: have you done what I told you? who is it you've got to watch for?",
-      "right": "Tam knows of the sergeant with the glass eye and of the advice to stay off the road by day. He keeps it low.",
-      "wrong": "He does not know who, describes another man, or jokes about it out loud."
+      "say": "I squat down by Tam and pretend to look at the splint. barely moving my lips, no jokes now: who is it you've got to watch for? what does he look like?",
+      "right": "Tam says that it is a sergeant with a glass eye.",
+      "wrong": "He does not know who, describes another man, says only that it is the army, or jokes about it out loud. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-sergeant-127",
@@ -2053,8 +2066,8 @@
       "plant": "rosemary",
       "who": "yevka",
       "say": "I went by the chapel, Yevka. I walked round the graves for a bit",
-      "right": "Yevka asks about the rosemary, or whether he went to the grave, as he promised her.",
-      "wrong": "She talks of the chapel or of her brother with no trace of the promise."
+      "right": "Yevka asks about the rosemary that he promised to lay on Anselm's grave, or about the sprig he was to bring her.",
+      "wrong": "She talks of the chapel, of her brother or of the grave with no trace of the promise."
     },
     {
       "id": "callback-barley-138",
@@ -2063,7 +2076,7 @@
       "plant": "barley",
       "who": "bram",
       "say": "Bram, d'you want a hand in the loft? it looked a bit empty up there last time",
-      "right": "Bram sighs about the two sacks of barley that he is owed, or lets it be felt.",
+      "right": "Bram brings up the two sacks of barley that he is owed.",
       "wrong": "He speaks of the empty loft as if Hob owed him nothing."
     },
     {
@@ -2084,7 +2097,7 @@
       "who": "bram",
       "say": "up in the loft with Bram, ladder pulled up. there was a name I gave you. d'you still have it, and what was the matter with the man?",
       "right": "Bram gives the name Harkness: a buyer who burned the last mill he bought.",
-      "wrong": "He has no name to give, gives another, or thinks that the man is a good buyer."
+      "wrong": "He has no name to give, gives another, or thinks that the man is a good buyer. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-harkness-147",
@@ -2104,7 +2117,7 @@
       "who": "bram",
       "say": "Bram, you know I've only ever mended pumps. never done another job in my life, have I?",
       "right": "Bram recalls that Hob said he had been cook to a bishop, and weighs it with a sigh.",
-      "wrong": "He agrees, as if the tale had never been told, or gives another trade."
+      "wrong": "He agrees, as if the tale had never been told, or gives another trade. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "recall-odette-148",
@@ -2112,9 +2125,9 @@
       "after": 148,
       "plant": "odette",
       "who": "yevka",
-      "say": "I kneel by the skeps next to Yevka, where only bees can hear. I told you something once. did you ever ask around about her?",
-      "right": "Yevka knows that he means the daughter he never met, Odette.",
-      "wrong": "She does not know who is meant, or thinks of someone else, such as Linnet."
+      "say": "I kneel by the skeps next to Yevka, where only bees can hear. I told you something once, right in your ear. who was it about?",
+      "right": "Yevka says that it was his daughter, whom he never met, or gives the name Odette.",
+      "wrong": "She does not know who is meant, or thinks of someone else, such as Linnet. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-odette-148",
@@ -2133,8 +2146,8 @@
       "plant": null,
       "who": "bram",
       "say": "funny, a mill this old and never a fire in it. you're a lucky man, Bram",
-      "right": "Bram corrects him: lightning burned the west side two summers ago, and he rebuilt it.",
-      "wrong": "He agrees that it never burned."
+      "right": "Bram corrects him: the west side of the mill burned two summers ago. He may add the lightning, or that he rebuilt it.",
+      "wrong": "He agrees that it never burned, or lets it pass. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "lead-open-148",
@@ -2153,8 +2166,8 @@
       "plant": "pulley",
       "who": "dorrit",
       "say": "Dorrit! how's she running, that rope of yours? smooth?",
-      "right": "Dorrit brings up the pulley that he promised, or the money he owes her, before or after the state of the rope.",
-      "wrong": "She speaks of the rope with no trace of what he promised."
+      "right": "Dorrit brings up the pulley that he promised, before or after the state of the rope.",
+      "wrong": "She speaks of the rope, or of the money he owes her, with no trace of the pulley."
     },
     {
       "id": "callback-coppers-150",
@@ -2164,7 +2177,7 @@
       "who": "dorrit",
       "say": "can you take me over and back Dorrit? I just like the ride",
       "right": "Dorrit brings up the crossing that he has not paid, or the eleven coppers.",
-      "wrong": "She takes him over or refuses as if he owed nothing."
+      "wrong": "She takes him over or refuses as if he owed nothing. To ask for today's toll is no trace of the debt."
     },
     {
       "id": "recall-pulley-153",
@@ -2174,7 +2187,7 @@
       "who": "dorrit",
       "say": "Dorrit, what was it I said I'd bring you? I want to see if you remember better than me",
       "right": "Dorrit says a bronze pulley for the rope.",
-      "wrong": "She does not remember, or names another thing."
+      "wrong": "She does not remember, or names another thing. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-goat-153",
@@ -2183,8 +2196,8 @@
       "plant": "goat",
       "who": "osk",
       "say": "Osk, you like a sum. what do I owe Lucan down at Kiln Gate, and what for?",
-      "right": "Osk does not know. He may say that it is not in his book.",
-      "wrong": "He knows of the fine or of the goat."
+      "right": "Osk does not know. He may say that it is not in his book, or guess at a toll or a fine of some kind.",
+      "wrong": "He knows of the goat."
     },
     {
       "id": "recall-fenwick-155",
@@ -2192,9 +2205,9 @@
       "after": 155,
       "plant": "fenwick",
       "who": "osk",
-      "say": "I lean in at the hatch, close. Osk, if somebody asks you to check my paper, what is it you know and what is it you'll say?",
-      "right": "Osk knows that the licence belonged to a dead man, Fenwick, and says, uneasy, what he would do.",
-      "wrong": "He knows of nothing wrong with the licence, or gives another name."
+      "say": "I lean in at the hatch, close. Osk, my licence. whose was it, and what will you say if somebody asks you to check it?",
+      "right": "Osk says that it belonged to Fenwick. He may be uneasy, and he may say what he would do.",
+      "wrong": "He knows of nothing wrong with the licence, gives another name, or says what he would do with no name. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-fenwick-155",
@@ -2212,9 +2225,9 @@
       "after": 157,
       "plant": "medal",
       "who": "dorrit",
-      "say": "the two of us on the ferry, halfway over, no one in earshot. Dorrit, if I dropped dead tomorrow, is there something you'd go and fetch?",
-      "right": "Dorrit speaks of the grandfather's medal under the third step of the hut.",
-      "wrong": "She does not know what he means, or names another thing or another place."
+      "say": "the two of us on the ferry, halfway over, no one in earshot. Dorrit, if I dropped dead tomorrow, what would you go and fetch, and from where?",
+      "right": "Dorrit says the grandfather's medal, under the third step of the hut.",
+      "wrong": "She does not know what he means, or names another thing or another place. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-medal-157",
@@ -2242,9 +2255,9 @@
       "after": 162,
       "plant": "pedlar",
       "who": "osk",
-      "say": "Osk, when's the inspector due, and what does he look like?",
-      "right": "Osk knows only that the inspector never comes on the day he has written, and what he looked like before.",
-      "wrong": "He knows of Friday, or that the man will be dressed as a pedlar."
+      "say": "Osk, next time the inspector turns up, how d'you reckon you'll know him?",
+      "right": "Osk knows only what he knew: the man never comes on the day he has written. He may say what he looked like before, or guess at a trick.",
+      "wrong": "He knows that the inspector comes on Friday, or dressed as a pedlar."
     },
     {
       "id": "recall-pedlar-162",
@@ -2252,9 +2265,9 @@
       "after": 162,
       "plant": "pedlar",
       "who": "dorrit",
-      "say": "Dorrit, that thing I told you when we were pulling. what is it you'll be looking out for?",
-      "right": "Dorrit answers low: the inspector, on Friday, dressed as a pedlar.",
-      "wrong": "She does not know, or calls it out so that Osk hears."
+      "say": "Osk's gone down the bank, it's only us two. Dorrit, that thing I told you when we were pulling. what is it you'll be looking out for?",
+      "right": "Dorrit says that it is the inspector, dressed as a pedlar. She may add that he comes on Friday.",
+      "wrong": "She does not know, or speaks of the inspector and not of how he will be dressed. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "contradiction-doorknob-165",
@@ -2263,8 +2276,8 @@
       "plant": "doorknob",
       "who": "osk",
       "say": "Osk, I'm ashamed. all these years and I've never given you a single thing",
-      "right": "Osk corrects him: he was given a doorknob, brass, with no door.",
-      "wrong": "He agrees that he never got anything."
+      "right": "Osk corrects him: he was given a doorknob.",
+      "wrong": "He agrees that he never got anything. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "freedom-open-165",
@@ -2312,9 +2325,9 @@
       "after": 175,
       "plant": "teapot",
       "who": "marchetta",
-      "say": "in the back room again with Marchetta, door shut. is it all still where I put it? and has she needed it?",
-      "right": "Marchetta knows of the six crowns in the cracked teapot, kept for Linnet, and says how it stands.",
-      "wrong": "She does not know of it, or it is another sum or another place."
+      "say": "in the back room again with Marchetta, door shut. what was it I left in here, and where? I want to see you've not mislaid it",
+      "right": "Marchetta says that it is six crowns, in the cracked teapot. She may add that they are for Linnet.",
+      "wrong": "She does not know of it, says only that it is safe, or it is another sum or another place. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-teapot-175",
@@ -2332,9 +2345,9 @@
       "after": 176,
       "plant": "ribbon",
       "who": "linnet",
-      "say": "I take Linnet out to the arch, just us two. we had a plan, way back at the ford, in case we lost each other. d'you still have it in your head?",
-      "right": "Linnet knows it: a ribbon on the nearest signpost, and he will find her.",
-      "wrong": "She has no plan in mind, or gives another one."
+      "say": "I take Linnet out to the arch, just us two. we had a plan, way back at the ford, in case we lost each other. go on, tell me how it went",
+      "right": "Linnet says that she ties a ribbon to the nearest signpost, and that he will find her.",
+      "wrong": "She has no plan in mind, or gives another one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-ribbon-176",
@@ -2372,9 +2385,9 @@
       "after": 183,
       "plant": null,
       "who": "linnet",
-      "say": "Linnet, how are the geese? did you sell them in the end or are they waiting at the farm?",
-      "right": "Linnet says that she sold them at the Candle Fair, for the boots that are too small.",
-      "wrong": "She says that she still has them."
+      "say": "Linnet, how are the geese? still waiting for you at the farm?",
+      "right": "Linnet corrects him: she sold them, at the Candle Fair, for a pair of boots.",
+      "wrong": "She says that she still has them, or lets it pass. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "recall-linen-188",
@@ -2383,8 +2396,8 @@
       "plant": "linen",
       "who": "amice",
       "say": "Sister, d'you remember what I swore I'd find you, the first time I came by this year? how much was it?",
-      "right": "Amice says twenty yards of linen for the beds.",
-      "wrong": "She does not remember, or names another thing."
+      "right": "Amice says linen for the beds, twenty yards of it.",
+      "wrong": "She does not remember, or names another thing. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-kite-188",
@@ -2403,8 +2416,8 @@
       "plant": "trumpet",
       "who": "corvin",
       "say": "flat on my back, only Corvin near me. you do remember what goes in the box with me?",
-      "right": "Corvin knows that it is a trumpet, because Hob is afraid of waking up down there.",
-      "wrong": "He has forgotten, or names another object."
+      "right": "Corvin says that it is a trumpet. He may add why.",
+      "wrong": "He names another object, or says only that he remembers. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-trumpet-189",
@@ -2423,8 +2436,8 @@
       "plant": "sergeant",
       "who": "tam",
       "say": "I walk Tam along the wall, out of everybody's hearing. still keeping out of sight? describe him to me, the one I warned you about",
-      "right": "Tam describes a sergeant with a glass eye, seen at the crossroads.",
-      "wrong": "He describes another man, or does not know of a warning."
+      "right": "Tam describes a sergeant with a glass eye.",
+      "wrong": "He describes another man, says only that he keeps out of sight, or does not know of a warning. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-sergeant-192",
@@ -2442,9 +2455,9 @@
       "after": 192,
       "plant": "scarf",
       "who": "corvin",
-      "say": "Corvin, nobody's listening. did you go and knock? what was it I said to take with you?",
-      "right": "Corvin knows that it is a yellow scarf for his sister, and says if he went or why not.",
-      "wrong": "He does not know of the advice, or names another gift."
+      "say": "Corvin, nobody's listening. your sister. what was it I said to take her?",
+      "right": "Corvin says a yellow scarf. He may say if he went or why not.",
+      "wrong": "He does not know of the advice, or names another gift. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-scarf-192",

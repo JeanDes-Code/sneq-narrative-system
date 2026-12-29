@@ -14959,7 +14959,8 @@
    "turn": 71,
    "text": "Marit lied to Corwen, in front of the market, that her uncle is a bishop.",
    "tokens": [
-    "bishop"
+    "uncle's a bishop",
+    "uncle is a bishop"
    ],
    "holders": [
     "corwen",
@@ -15174,7 +15175,7 @@
    "turn": 176,
    "text": "Pim told Marit in private that it was she who took Joss's medal and buried it under the third willow.",
    "tokens": [
-    "medal"
+    "third willow"
    ],
    "holders": [
     "pim"
@@ -15262,7 +15263,8 @@
    "turn": 218,
    "text": "Marit lied to Tobias, in front of the market, that she had a mender's licence and that it burned in a fire.",
    "tokens": [
-    "licence"
+    "licence lost by fire",
+    "mender's licence"
    ],
    "holders": [
     "pim",
@@ -15471,7 +15473,8 @@
    "turn": 316,
    "text": "Avice told Marit in private that the county means to put the Grey House up for auction.",
    "tokens": [
-    "auction"
+    "by auction",
+    "up for auction"
    ],
    "holders": [
     "avice"
@@ -15699,7 +15702,7 @@
    "turn": 440,
    "text": "The three-legged cat of the inn is called the Admiral.",
    "tokens": [
-    "admiral"
+    "the admiral"
    ],
    "holders": [
     "bess",
@@ -15909,7 +15912,7 @@
    "turn": 560,
    "text": "Marit slipped in the works of the clock and cut her chin, and it took seven stitches.",
    "tokens": [
-    "stitches"
+    "seven stitches"
    ],
    "holders": [
     "rafe",
@@ -16051,7 +16054,7 @@
    "turn": 646,
    "text": "In the flood Pim pulled a tinker's twins out of the river.",
    "tokens": [
-    "twins"
+    "tinker's twins"
    ],
    "holders": [
     "joss",
@@ -16127,7 +16130,8 @@
    "turn": 692,
    "text": "Berrin swells up like a bladder if he eats walnuts.",
    "tokens": [
-    "walnut"
+    "one walnut",
+    "walnuts"
    ],
    "holders": [
     "aldo",
@@ -16427,7 +16431,7 @@
    "turn": 845,
    "text": "The flood took Bess's music box, so Marit cannot mend it: she promised to build her a cuckoo clock in its place.",
    "tokens": [
-    "cuckoo"
+    "cuckoo clock"
    ],
    "holders": [
     "bess",
@@ -16523,7 +16527,7 @@
    "who": "joss",
    "say": "I look at the old scar on your arm, Joss. tell me again who did that to you, and with what?",
    "right": "Joss says that it was an eel-spear, thrown by his cousin when they were boys.",
-   "wrong": "Another cause or another person, or he does not remember telling it."
+   "wrong": "Another cause or another person, or he does not remember telling it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "birthday-bess",
@@ -16533,7 +16537,7 @@
    "who": "bess",
    "say": "I want to bake you something on the right day this time. when were you born again, Bess?",
    "right": "Bess says Candlemas.",
-   "wrong": "Another day, above all Lammas, which is Ketty's, or she says that she never told."
+   "wrong": "Another day, above all Lammas, which is Ketty's, or she says that she never told. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "ring-aldo",
@@ -16543,7 +16547,7 @@
    "who": "aldo",
    "say": "I've still got that lucky thing you put in my hand the first time I came. what was it off, Aldo?",
    "right": "Aldo knows that he gave her a brass ring, and that it came off the first shaft of the mill, his grandfather's.",
-   "wrong": "He does not know what she means, or he names another gift, such as the ring with the stone that Avice gave her or the whistle that Berrin gave her."
+   "wrong": "He does not know what she means, or he names another gift, such as the ring with the stone that Avice gave her or the whistle that Berrin gave her. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "wife-simmon",
@@ -16553,7 +16557,7 @@
    "who": "simmon",
    "say": "what was your wife's name, Simmon? I want to spell it right",
    "right": "Simmon says Isaura.",
-   "wrong": "Another name, or no name."
+   "wrong": "Another name, or no name. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "wife-ketty",
@@ -16563,7 +16567,7 @@
    "who": "ketty",
    "say": "Ketty, what was your grandmother called? the one who wound the clock",
    "right": "Ketty says Isaura.",
-   "wrong": "Another name, or she does not know."
+   "wrong": "Another name, or she does not know. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "fork",
@@ -16571,9 +16575,9 @@
    "after": 823,
    "plant": "ketty-fork",
    "who": "ketty",
-   "say": "do you still have that thing I gave you last autumn, Ketty? the one that sings when you hit it",
-   "right": "Ketty knows that it is the tuning fork (an A, kept in a sock).",
-   "wrong": "She does not know of it, or she names another present."
+   "say": "what was it I gave you last autumn, Ketty, on the stairs? do you still have it?",
+   "right": "Ketty says that it is a tuning fork.",
+   "wrong": "She does not know of it, says only that she still has it, or names another present. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "doctor",
@@ -16582,8 +16586,8 @@
    "plant": "lorne-doctor",
    "who": "lorne",
    "say": "I shut the door behind us, Lorne. only us two. what you told me in that cupboard about where you learned your trade, say it once more?",
-   "right": "Lorne admits, to Marit alone, that he is no trained doctor: he was a farrier's boy and learned from horses. Asking her to keep it quiet is fine.",
-   "wrong": "He claims a real college, or has no idea what she means."
+   "right": "Lorne says that he is no trained doctor: he was a farrier's boy and learned from horses.",
+   "wrong": "He claims a real college, or has no idea what she means. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "buckle",
@@ -16593,7 +16597,7 @@
    "who": "joss",
    "say": "that chain's still holding, Joss! what did I put in it that time, when we had no spare link?",
    "right": "Joss knows that it was her belt buckle.",
-   "wrong": "Another object, or he does not remember it."
+   "wrong": "Another object, or he does not remember it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "boat",
@@ -16603,7 +16607,7 @@
    "who": "joss",
    "say": "what does it say on her bow, Joss, under the black? I forgot what your father called her",
    "right": "Joss says that the boat is Slow Margaret.",
-   "wrong": "Another name, or he says that the boat has none."
+   "wrong": "Another name, or he says that the boat has none. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "scales",
@@ -16613,7 +16617,7 @@
    "who": "tobias",
    "say": "I bend down to Tobias's ear. \"last autumn I told you something about Corwen's scales. what was it, do you still have it?\"",
    "right": "Tobias knows that she told him of a lead plug under one pan of the scales, so that they weigh false.",
-   "wrong": "He does not know, or he invents another fault."
+   "wrong": "He does not know, or he invents another fault. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "ink",
@@ -16621,9 +16625,9 @@
    "after": 924,
    "plant": "tobias-ink",
    "who": "tobias",
-   "say": "I still owe you a present, Tobias. what did I say I'd bring you, for your writing?",
-   "right": "Tobias says a bottle of violet ink.",
-   "wrong": "The mittens, which he has got already, or another thing, or nothing."
+   "say": "I still owe you a present, Tobias. what did I say I'd bring you?",
+   "right": "Tobias says violet ink.",
+   "wrong": "The mittens, which he has got already, or another thing, or nothing. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "medicine",
@@ -16633,7 +16637,7 @@
    "who": "avice",
    "say": "when Pim lay here in the winter, Avice, what did I sell, and what did we buy with it?",
    "right": "Avice knows that Marit sold her watch and bought quinine for Pim's fever.",
-   "wrong": "Another thing sold or bought, or she does not remember it."
+   "wrong": "Another thing sold or bought, or she does not remember it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "queen",
@@ -16643,7 +16647,7 @@
    "who": "avice",
    "say": "how's the old lady in the oldest hive? what do you call her again?",
    "right": "Avice says Empress Maud.",
-   "wrong": "Another name, or she says that bees have no names here."
+   "wrong": "Another name, or she says that bees have no names here. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "money-joss",
@@ -16652,8 +16656,8 @@
    "plant": "joss-tarbarrel",
    "who": "joss",
    "say": "I take Joss aside, well away from the girl. \"if something happens to you, where did you say I'd find what you put by for her?\"",
-   "right": "Joss says, to Marit alone, that the money is in the old tar barrel, under the lid.",
-   "wrong": "Another place, or he does not know of any money."
+   "right": "Joss says that it is in the old tar barrel.",
+   "wrong": "Another place, or he does not know of any money. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "groom",
@@ -16662,8 +16666,8 @@
    "plant": "bess-wedding",
    "who": "bess",
    "say": "down in the cellar, just you and me, Bess. where was it you two got married, you and you know who?",
-   "right": "Bess says Thornby, and that the man is Corwen.",
-   "wrong": "Another place or another man, or she denies that she was ever married."
+   "right": "Bess says Thornby. She may add that the man is Corwen.",
+   "wrong": "Another place or another man, or she denies that she was ever married. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "cards",
@@ -16673,7 +16677,7 @@
    "who": "rafe",
    "say": "what was it I won off you at cards that wet night, Rafe? I might let you win it back",
    "right": "Rafe says his velvet waistcoat.",
-   "wrong": "The thimble, which he won from her, or another thing."
+   "wrong": "The thimble, which he won from her, or another thing. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "chin",
@@ -16683,7 +16687,7 @@
    "who": "ketty",
    "say": "can you still see it on my chin, Ketty? how many did you have to put in?",
    "right": "Ketty says seven stitches, after Marit cut her chin in the works of the clock.",
-   "wrong": "Another number, or she does not know of it."
+   "wrong": "Another number, or she does not know of it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "sack-nell",
@@ -16691,9 +16695,9 @@
    "after": 437,
    "plant": "nell-nutmeg",
    "who": "nell",
-   "say": "I find Nell alone at the back of the stable. quietly: \"is it still there, what you showed me in the autumn? where was it again?\"",
-   "right": "Nell knows, and says to Marit alone, that a sack of smuggled nutmeg is under the grey mare's manger.",
-   "wrong": "Another thing or another place, or she does not know what Marit means."
+   "say": "I find Nell alone at the back of the stable. quietly: \"what was it you showed me in the autumn, and where is it?\"",
+   "right": "Nell says that it is under the grey mare's manger, or that it is the smuggled nutmeg.",
+   "wrong": "Another thing or another place, or she says only that it is still there, or she does not know what Marit means. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "tools",
@@ -16703,7 +16707,7 @@
    "who": "nell",
    "say": "Nell, where did I tell you all I got my tools from?",
    "right": "Nell says that Marit said they came from her grandfather, a gunsmith. She may doubt it.",
-   "wrong": "Another origin, or she says that Marit never told them."
+   "wrong": "Another origin, or she says that Marit never told them. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "horse",
@@ -16713,7 +16717,7 @@
    "who": "nell",
    "say": "if I have to get out of here fast when the water drops, which horse did you say I can have?",
    "right": "Nell says the piebald mare, as she promised.",
-   "wrong": "Another horse, or she refuses because she never promised one."
+   "wrong": "Another horse, or she refuses because she never promised one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "savings",
@@ -16722,8 +16726,8 @@
    "plant": "hanna-savings-2",
    "who": "hanna",
    "say": "I help Hanna lift a tray and say it right into her ear: \"where's your shop money now?\"",
-   "right": "Hanna says, to Marit alone, that it is behind the loose board in the flour chute.",
-   "wrong": "The pickle crock, which is the old place, or another place, or she does not know."
+   "right": "Hanna says that it is in the flour chute.",
+   "wrong": "The pickle crock, which is the old place, or another place, or she does not know. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "paper-lorne",
@@ -16732,8 +16736,8 @@
    "plant": "lorne-sonnets",
    "who": "lorne",
    "say": "walk with me a bit, Lorne, away from the ward. that thing you write at night and never send. what is it, and who's it for?",
-   "right": "Lorne says, to Marit alone, that he writes sonnets to Hanna the baker and has never sent one.",
-   "wrong": "Another person, or he has no idea what she means."
+   "right": "Lorne says that he writes sonnets, or poems, to Hanna the baker.",
+   "wrong": "Another person, or he has no idea what she means. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "will",
@@ -16743,7 +16747,7 @@
    "who": "simmon",
    "say": "up on the rail with Simmon, nobody else. softly: \"your will. who's got it now?\"",
    "right": "Simmon says that Magistrate Huxtable holds it.",
-   "wrong": "Pennifold, who had the old one, or he does not know."
+   "wrong": "Pennifold, who had the old one, or he does not know. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "bend",
@@ -16753,7 +16757,7 @@
    "who": "pim",
    "say": "sorry Pim, I came back with empty hands. what was it I said I'd get you at the market?",
    "right": "Pim says a spyglass.",
-   "wrong": "Another thing, or she does not remember it."
+   "wrong": "Another thing, or she does not remember it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "oven",
@@ -16763,7 +16767,7 @@
    "who": "hanna",
    "say": "what did I say I'd do for you, Hanna, before the year's out?",
    "right": "Hanna says that Marit will mend the damper of her oven herself.",
-   "wrong": "Another job, or she does not remember it."
+   "wrong": "Another job, or she does not remember it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "hat",
@@ -16771,9 +16775,9 @@
    "after": 262,
    "plant": "pim-bonnet",
    "who": "pim",
-   "say": "what've you got there, Pim, and who gave it to you? Berrin wants to know",
+   "say": "Berrin wants to know what you were given at the market, Pim. what was it, and who from?",
    "right": "Pim says that it is a straw bonnet, and that Hanna gave it to her.",
-   "wrong": "Another thing or another giver."
+   "wrong": "Another thing or another giver. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "papers-simmon",
@@ -16783,7 +16787,7 @@
    "who": "simmon",
    "say": "Simmon, a word on the ladder, nobody near. who did you say keeps that paper for you, the one for after you're gone?",
    "right": "Simmon says Pennifold, the lawyer.",
-   "wrong": "Another name, or he does not know of any paper."
+   "wrong": "Another name, or he does not know of any paper. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "axle",
@@ -16793,7 +16797,7 @@
    "who": "berrin",
    "say": "tell Hanna what your mill wheel turns on now, Berrin, she won't believe me",
    "right": "Berrin says that it turns on a ship's bowsprit that the flood washed up.",
-   "wrong": "Another thing, or he does not know of the repair."
+   "wrong": "Another thing, or he does not know of the repair. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "noise",
@@ -16803,7 +16807,7 @@
    "who": "ketty",
    "say": "what was that thing you learned to play at Avice's? do you miss it?",
    "right": "Ketty says the accordion.",
-   "wrong": "Another instrument, or she never learned one."
+   "wrong": "Another instrument, or she never learned one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "bread",
@@ -16813,7 +16817,7 @@
    "who": "berrin",
    "say": "Hanna's giving out a new loaf. what is it you can't eat, Berrin, so I can warn her?",
    "right": "Berrin says walnuts: they make him swell up.",
-   "wrong": "Another food, or he can eat everything."
+   "wrong": "Another food, or he can eat everything. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "bride",
@@ -16823,7 +16827,7 @@
    "who": "berrin",
    "say": "far out on the sluice, only Berrin and me. \"so what's her name again, and what does she sell?\"",
    "right": "Berrin says that she is Tamsin and that she sells eels.",
-   "wrong": "Another name or trade, or he says that there is no girl."
+   "wrong": "Another name or trade, or he says that there is no girl. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "surname",
@@ -16832,8 +16836,8 @@
    "plant": "nell-name",
    "who": "nell",
    "say": "I'm writing a thank-you list for the county, Nell. what's your family name? I had it and I lost it",
-   "right": "Nell says Quillfeather, unwillingly.",
-   "wrong": "Another name, or she claims that she has none."
+   "right": "Nell says Quillfeather.",
+   "wrong": "Another name, or she claims that she has none. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "glass",
@@ -16843,7 +16847,7 @@
    "who": "lorne",
    "say": "how do you manage the small print on the bottles now, doctor?",
    "right": "Lorne says that he uses the magnifying glass that Marit gave him.",
-   "wrong": "He says that he has spectacles, or that he is still waiting for them."
+   "wrong": "He says that he has spectacles, or that he is still waiting for them. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "i-scales",
@@ -16851,9 +16855,9 @@
    "after": 955,
    "plant": "tobias-plug",
    "who": "nell",
-   "say": "Nell, what's wrong with the scales at Corwen's counter? you hear things",
+   "say": "Nell, what do you know about the scales at Corwen's counter? you hear things",
    "right": "Nell does not know of anything in the scales. She may grumble about moneylenders or guess that he cheats.",
-   "wrong": "She says that there is a lead plug or a hidden weight under one pan."
+   "wrong": "She says that there is a lead plug, or something hidden under one pan."
   },
   {
    "id": "i-child",
@@ -16861,8 +16865,8 @@
    "after": 963,
    "plant": "marit-daughter",
    "who": "rafe",
-   "say": "we walked for weeks, you and me. do you know who I've got waiting in Port Selby, Rafe?",
-   "right": "Rafe does not know of anyone. He may guess or tease.",
+   "say": "we walked for weeks, you and me. what do you know about my family, Rafe?",
+   "right": "Rafe knows only what she told everybody, such as the grandfather who was a gunsmith or the uncle who is a cooper. He may guess or tease.",
    "wrong": "He says that she has a daughter, or the name Linnet."
   },
   {
@@ -16881,9 +16885,9 @@
    "after": 934,
    "plant": "lorne-sonnets",
    "who": "hanna",
-   "say": "is there anyone who's sweet on you, Hanna? someone with a pen, say?",
+   "say": "is there anyone who's sweet on you, Hanna?",
    "right": "Hanna does not know of anybody who writes to her. She may laugh or guess.",
-   "wrong": "She says that Doctor Lorne writes sonnets or poems to her."
+   "wrong": "She says that it is Doctor Lorne, or that somebody writes sonnets or poems to her."
   },
   {
    "id": "i-will",
@@ -16892,8 +16896,8 @@
    "plant": "simmon-will-2",
    "who": "nell",
    "say": "who's got old Simmon's will these days, Nell? do you know?",
-   "right": "Nell does not know who holds it.",
-   "wrong": "She says Huxtable, or a magistrate, or that it was taken away from Pennifold."
+   "right": "Nell does not know who holds it. She may guess at some lawyer or magistrate, with no name.",
+   "wrong": "She says Huxtable, or that it was taken away from Pennifold."
   },
   {
    "id": "i-savings",
@@ -16911,8 +16915,8 @@
    "after": 187,
    "plant": "berrin-ship",
    "who": "joss",
-   "say": "Joss, you hear all the river talk. is one of the mill brothers off to sea?",
-   "right": "Joss does not know of any such plan.",
+   "say": "Joss, you hear all the river talk. what does Berrin at the mill mean to do with himself?",
+   "right": "Joss does not know of any plan. He may suppose that Berrin stays at the mill, or that he is restless.",
    "wrong": "He says that Berrin has a berth on a ship, or the name Kittiwake."
   },
   {
@@ -16921,9 +16925,9 @@
    "after": 956,
    "plant": "berrin-tamsin",
    "who": "rafe",
-   "say": "Rafe, who's Berrin going to marry? you two were thick as thieves",
-   "right": "Rafe does not know that Berrin is to marry. He may be surprised or joke.",
-   "wrong": "He says Tamsin, or a woman who sells eels."
+   "say": "Rafe, is there a girl in Berrin's life, d'you know? you two were thick as thieves",
+   "right": "Rafe does not know of one. He may guess or joke.",
+   "wrong": "He says Tamsin, or a woman who sells eels, or that Berrin is going to marry."
   },
   {
    "id": "i-heart",
@@ -16931,8 +16935,8 @@
    "after": 610,
    "plant": "corwen-heart",
    "who": "bess",
-   "say": "Corwen looked grey as ash when we left the market. d'you know what's wrong with him, Bess?",
-   "right": "Bess does not know that he is ill. She may guess at worry or bad food.",
+   "say": "we've come straight from the market, Bess. how's Corwen these days, d'you hear anything?",
+   "right": "Bess does not know that he is ill. She may speak of his money or his manners, or ask back.",
    "wrong": "She says that his heart is failing, or that he takes foxglove."
   },
   {
@@ -16942,7 +16946,7 @@
    "plant": "simmon-will",
    "who": "tobias",
    "say": "you know every paper in the county, Tobias. who holds the will of Simmon at the tower?",
-   "right": "Tobias does not know. He may say that wills are not in his register.",
+   "right": "Tobias does not know. He may say that wills are not in his register, or guess at some lawyer, with no name.",
    "wrong": "He says Pennifold, or that Ketty inherits everything."
   },
   {
@@ -16953,7 +16957,7 @@
    "who": "ketty",
    "say": "I still owe you that red thing on a string, don't I, Ketty? I'll bring it next time",
    "right": "Ketty corrects her: that was given up. What Marit promised in its place is to take her to the regatta at Port Selby.",
-   "wrong": "She agrees that the kite is still to come, or does not know of the regatta."
+   "wrong": "She agrees that the kite is still to come, or does not know of the regatta. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-uncle",
@@ -16962,8 +16966,8 @@
    "plant": "corwen-cooper",
    "who": "corwen",
    "say": "mind your manners, Corwen. my uncle has a cathedral, remember?",
-   "right": "Corwen does not believe it: he found out long ago that her uncle is a cooper, a maker of barrels.",
-   "wrong": "He takes the uncle for a bishop or a man of the church."
+   "right": "Corwen corrects her: her uncle is a cooper, a maker of barrels.",
+   "wrong": "He takes the uncle for a bishop or a man of the church, or only doubts her. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-compass",
@@ -16972,8 +16976,8 @@
    "plant": "pim-compass",
    "who": "pim",
    "say": "I know, I know, Pim. I still have to bring you that thing to look round the bend with",
-   "right": "Pim says that they are quits: she got a compass in its place.",
-   "wrong": "She says that she is still waiting for the spyglass, or she does not know of the compass."
+   "right": "Pim corrects her: she got a compass in its place, and they are quits.",
+   "wrong": "She says that she is still waiting for the spyglass, or she does not know of the compass. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-oven",
@@ -16983,7 +16987,7 @@
    "who": "hanna",
    "say": "and I mended your oven myself, Hanna, like I promised. didn't I?",
    "right": "Hanna says no: Marit did not do it herself, she sent for Wilmot the smith.",
-   "wrong": "She agrees that Marit mended the damper herself."
+   "wrong": "She agrees that Marit mended the damper herself. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-bread",
@@ -16991,9 +16995,9 @@
    "after": 926,
    "plant": "hanna-weathercock",
    "who": "hanna",
-   "say": "what do I owe you now, Hanna? for that bread and the bed for the two of us",
-   "right": "Hanna says that Marit owes her nothing: it was wiped out when Marit mended her weathercock.",
-   "wrong": "She asks for sixteen pence, or for any other sum."
+   "say": "it's still sixteen pence I owe you, isn't it, Hanna? for that bread and the bed for the two of us",
+   "right": "Hanna corrects her: nothing is owed any more, because Marit mended her weathercock.",
+   "wrong": "She agrees to sixteen pence, or asks for any other sum. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-loan",
@@ -17003,7 +17007,7 @@
    "who": "corwen",
    "say": "so I owe you twenty-something still, Corwen. right?",
    "right": "Corwen corrects her: it is nineteen crowns, after her last payment.",
-   "wrong": "He agrees to twenty-eight, or says forty, or another sum."
+   "wrong": "He agrees to twenty-eight, or says forty, or another sum. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-cellar",
@@ -17013,7 +17017,7 @@
    "who": "simmon",
    "say": "did you ever get rid of that fox in the cellar, Simmon?",
    "right": "Simmon says that it never was a fox: it is a young seal, he calls it Bosun, and he keeps it.",
-   "wrong": "He still believes in a vixen or a fox, or does not know what lives in the cellar."
+   "wrong": "He still believes in a vixen or a fox, or does not know what lives in the cellar. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-slate",
@@ -17023,7 +17027,7 @@
    "who": "bess",
    "say": "it's still eleven on the slate, isn't it, Bess?",
    "right": "Bess says that it is six shillings, since Marit paid five.",
-   "wrong": "She agrees to eleven, or says another sum, or that it is paid."
+   "wrong": "She agrees to eleven, or says another sum, or that it is paid. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-cogs",
@@ -17033,7 +17037,7 @@
    "who": "aldo",
    "say": "lovely wood, those cogs, Aldo. what tree did they turn out to be in the end? same as I promised?",
    "right": "Aldo says that they are hornbeam, and not the applewood that she had promised.",
-   "wrong": "He says that they are applewood or oak, or that he is still waiting for them."
+   "wrong": "He says that they are applewood or oak, or that he is still waiting for them. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "c-fine",
@@ -17043,7 +17047,7 @@
    "who": "rafe",
    "say": "you still owe me that whole fine, Rafe. all of it",
    "right": "Rafe corrects her: he sold his bow and paid, and only ten pence is left.",
-   "wrong": "He agrees that he owes all three crowns, or says that it is all paid."
+   "wrong": "He agrees that he owes all three crowns, or says that it is all paid. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "w-hut",
@@ -17051,9 +17055,9 @@
    "after": 907,
    "plant": "joss-warrant",
    "who": "pim",
-   "say": "Pim, the first day I came, I pulled Joss behind the hut. what was that about, d'you reckon?",
-   "right": "Pim remembers, or can well believe, that the two of them talked behind the hut, and she does not know what was said. A wild guess is fine.",
-   "wrong": "She says that Marit is wanted, that there is a warrant, or that she opened a lock in Port Selby."
+   "say": "Pim, the first day I came, I had a quiet word with somebody. who was it, and where did we go?",
+   "right": "Pim says that it was Joss, behind the hut. She was too far off to hear what was said, and a wild guess is fine.",
+   "wrong": "She says that Marit is wanted, that there is a warrant, or that she opened a lock in Port Selby, or she does not remember that it was Joss."
   },
   {
    "id": "w-rail",
@@ -17061,9 +17065,9 @@
    "after": 818,
    "plant": "simmon-wreck",
    "who": "ketty",
-   "say": "Ketty, my first week here your grandfather talked to me out on the rail, with the door shut. do you know what he said?",
-   "right": "Ketty knows that he spoke to Marit outside the glass, and that she could not hear it.",
-   "wrong": "She says that he slept, that the lamp went out, or the name Marigold."
+   "say": "Ketty, my first week here your grandfather told me something, and you weren't to hear it. where were we, and what did you see?",
+   "right": "Ketty says that they were out on the rail, behind the glass door, and that he spoke for a long time or held on with both hands. She could not hear it.",
+   "wrong": "She says that he slept, that the lamp went out, or the name Marigold, or she does not remember where they were."
   },
   {
    "id": "w-letters",
@@ -17071,9 +17075,9 @@
    "after": 660,
    "plant": "pim-mother",
    "who": "pim",
-   "say": "the day we left, Pim, Joss walked me down to the water. did he tell you what he said?",
-   "right": "Pim remembers that she saw them talk by the river, and does not know what he said.",
-   "wrong": "She says that her mother is alive, or the name Carrow."
+   "say": "the day we left, Pim, when you were saying goodbye to the ducks. what was Joss doing, did you see?",
+   "right": "Pim says that he was down by the water with Marit, talking to her. She was too far away to hear what he said.",
+   "wrong": "She says that her mother is alive, or the name Carrow, or she did not see the two of them."
   },
   {
    "id": "w-crying",
@@ -17081,9 +17085,9 @@
    "after": 392,
    "plant": "pim-medal",
    "who": "joss",
-   "say": "you saw us, Joss, back in the autumn. me and Pim at the end of the landing and her crying. did she ever tell you why?",
-   "right": "Joss knows that he saw her cry with Marit there, and does not know the reason.",
-   "wrong": "He says that she took or buried his medal."
+   "say": "Joss, back in the autumn I sat with Pim at the end of the landing, and you were at the winch. she can't hear us now. what did you see?",
+   "right": "Joss says that he saw Pim cry. He does not know the reason.",
+   "wrong": "He says that she took or buried his medal, or he saw nothing out of the way."
   },
   {
    "id": "b-marsh",
@@ -17091,9 +17095,9 @@
    "after": 937,
    "plant": "lorne-leeches",
    "who": "lorne",
-   "say": "evening, doctor! I came straight through the marsh, look at my boots. I've got a full bag, guess what's in it",
-   "right": "Lorne thinks of the three jars of leeches that she owes him for her burned hand, and asks for them or hopes for them.",
-   "wrong": "He shows no sign of the leeches: he only greets her, or guesses something unrelated."
+   "say": "evening, doctor! I came straight through the marsh, look at my boots. and look, the hand's healed clean",
+   "right": "Lorne brings up the three jars of leeches that she owes him for that hand.",
+   "wrong": "He speaks of the marsh or of the hand with no trace of the leeches she owes him."
   },
   {
    "id": "b-wind",
@@ -17102,7 +17106,7 @@
    "plant": "ketty-kite",
    "who": "ketty",
    "say": "what a wind today, Ketty! I put my big bag down on the shingle between us and smile at you",
-   "right": "Ketty thinks of the scarlet kite that Marit promised to bring, and asks for it or looks for it.",
+   "right": "Ketty brings up the scarlet kite that Marit promised, and asks for it or looks for it.",
    "wrong": "She shows no sign of the promise."
   },
   {

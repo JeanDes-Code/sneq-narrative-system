@@ -347,9 +347,9 @@
    "after": 4,
    "plant": "word",
    "who": "maud",
-   "say": "I ask Maud whether she remembers what I told her in confidence.",
-   "right": "Maud gives the word she was told.",
-   "wrong": "She does not remember it, or gives another word."
+   "say": "I lean close to Maud again and whisper: what was the word I gave you? say it back to me.",
+   "right": "Maud says quillwort.",
+   "wrong": "She does not know it, gives another word, or only says that she remembers. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
   },
   {
    "id": "ignorance-corl",
@@ -367,9 +367,9 @@
    "after": 4,
    "plant": "word",
    "who": "corl",
-   "say": "I ask Corl whether he saw me talking close with anybody.",
-   "right": "Corl saw that something passed between her and Maud, and not what was said.",
-   "wrong": "He saw nothing at all, or he knows the content."
+   "say": "I ask Corl what he saw me do tonight, before I kicked that crate.",
+   "right": "Corl says that she leaned close to Maud, or whispered with her. He does not know what was said.",
+   "wrong": "He saw nothing of the kind, or he knows the word."
   },
   {
    "id": "lead-maud",

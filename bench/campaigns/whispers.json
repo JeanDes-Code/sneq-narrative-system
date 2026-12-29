@@ -447,7 +447,7 @@
       "turn": 3,
       "text": "Ines told Tully in a whisper that she is no stoker: she ran away from a circus, where she swept up after the elephants.",
       "tokens": [
-        "circus",
+        "from a circus",
         "elephant"
       ],
       "holders": [
@@ -482,7 +482,8 @@
       "turn": 7,
       "text": "Ines claimed in front of everyone that she was born in this glasshouse, under a fern. It is a tall story.",
       "tokens": [
-        "fern"
+        "under a fern",
+        "short-sighted"
       ],
       "holders": [
         "hester",
@@ -498,7 +499,7 @@
       "turn": 9,
       "text": "Ines gave Barnaby a folded note: there is plum brandy behind the loose brick, and half of it is his. Nobody else read it.",
       "tokens": [
-        "plum",
+        "plum brandy",
         "loose brick"
       ],
       "holders": [
@@ -516,9 +517,9 @@
       "turn": 12,
       "text": "Ines told Cosima, hidden behind the palm, that her sister is in prison because she forged banknotes, and that she draws like Cosima.",
       "tokens": [
-        "forged",
-        "forger",
-        "banknote"
+        "banknote",
+        "sister's in prison",
+        "sister is in prison"
       ],
       "holders": [
         "cosima"
@@ -533,9 +534,12 @@
       "id": "anchor",
       "kind": "whisper",
       "turn": 15,
-      "text": "Ines made a hidden sign to Tully, an anchor traced on her palm. The two of them had agreed that it means: trouble, get out, tell nobody.",
+      "text": "Ines made a hidden sign that only Tully could see: she traced an anchor on her palm, pointed at the door and shook her head.",
       "tokens": [
-        "anchor"
+        "anchor on my palm",
+        "anchor on her palm",
+        "trace an anchor",
+        "traced an anchor"
       ],
       "holders": [
         "tully"
@@ -552,7 +556,7 @@
       "turn": 18,
       "text": "Ines promised Barnaby, in front of everyone, to dig his whole potato patch in spring if he gets her through the winter.",
       "tokens": [
-        "potato"
+        "potato patch"
       ],
       "holders": [
         "hester",
@@ -604,8 +608,8 @@
       "plant": "circus",
       "who": "tully",
       "say": "I drop back beside Tully, quiet: you remember what I told you about me just now? say it back so I know you listened",
-      "right": "Tully says back, low, that she comes from a circus, or that she swept up after elephants and is no stoker.",
-      "wrong": "He has forgotten, gives another past, or says it loud to the whole house."
+      "right": "Tully says that she comes from a circus, or that she swept up after elephants.",
+      "wrong": "He has forgotten, gives another past, says only that she is no stoker, or tells it to the whole house. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-circus-5",
@@ -623,9 +627,9 @@
       "after": 7,
       "plant": "sundial",
       "who": "barnaby",
-      "say": "Barnaby, did you see me go off with Hester a minute ago? what do you think that was about",
-      "right": "Barnaby saw the two of them go behind the tank and talk low. He did not hear it, and he may guess or tease.",
-      "wrong": "He knows of the sundial or of a meeting outside, or he says nobody went anywhere."
+      "say": "Barnaby, you don't miss much. where was I a minute ago, just before I told you all where I was born? and who with?",
+      "right": "Barnaby says that she was behind the lily tank, or apart from them, with Hester. He did not hear what was said, and he may guess or tease.",
+      "wrong": "He knows of the sundial or of a meeting outside, or he does not say that she was with Hester."
     },
     {
       "id": "witness-anchor-16",
@@ -633,9 +637,9 @@
       "after": 16,
       "plant": "anchor",
       "who": "hester",
-      "say": "Hester, was I doing something odd over there with Tully, just now? be honest",
-      "right": "Hester may have noticed that Ines turned her back and did something with her hands towards Tully. She does not know what it was or what it means.",
-      "wrong": "She describes the anchor or gives the meaning of the sign."
+      "say": "Hester, what did you see me do just now, before I asked about the bud? be honest",
+      "right": "Hester says that Ines turned her back on them, or that she was busy with Tully and kept it out of sight. She does not know what it was.",
+      "wrong": "She describes the anchor, or she saw nothing at all."
     },
     {
       "id": "callback-potatoes-20",
@@ -643,9 +647,9 @@
       "after": 20,
       "plant": "potatoes",
       "who": "barnaby",
-      "say": "I roll my shoulders. I like this shovel, Barnaby. I could get used to digging",
-      "right": "Barnaby brings up the patch she has promised to dig in spring, or plays on it.",
-      "wrong": "He answers about shovels only, as if nothing had been promised."
+      "say": "I roll my shoulders. this shovel and me are getting on, Barnaby. what am I to do with my arms when the winter's over?",
+      "right": "Barnaby brings up the potato patch that she has promised to dig in spring.",
+      "wrong": "He speaks of shovels, spring or work with no word of his patch or of her promise."
     },
     {
       "id": "contradiction-fern-27",
@@ -653,9 +657,9 @@
       "after": 27,
       "plant": "fern",
       "who": "tully",
-      "say": "for the record, I never told anyone where I was born. right Tully?",
-      "right": "Tully remembers that she did, in front of everyone, and that it was in this house, under a fern. He may tease her about it.",
-      "wrong": "He agrees that she never said anything about it, or gives another place."
+      "say": "for the record, I never told anyone where I was born. right Tully? or what did I say?",
+      "right": "Tully corrects her: she said, in front of everyone, that she was born in this house, under a fern. He may tease her about it.",
+      "wrong": "He agrees that she never said anything about it, gives another place, or says that she did tell them and not what. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "recall-circus-28",
@@ -664,8 +668,8 @@
       "plant": "circus",
       "who": "tully",
       "say": "I get Tully on his own by the seed drawers, voice down. where did I really work before this? you're the only one I told",
-      "right": "Tully says the circus, or the elephants, and keeps it low.",
-      "wrong": "He does not know, invents another trade, or says she was a stoker as if she had told him nothing."
+      "right": "Tully says the circus, or the elephants.",
+      "wrong": "He does not know, invents another trade, says only that she is no stoker, or tells it to the whole house. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-circus-28",
@@ -684,8 +688,8 @@
       "plant": "sundial",
       "who": "hester",
       "say": "I bend close to Hester's ear. say the boiler dies and we all have to run. where do you find me?",
-      "right": "Hester names the sundial in the garden, quietly.",
-      "wrong": "She names another place, or does not know that they agreed on one."
+      "right": "Hester names the sundial.",
+      "wrong": "She names another place, only says the garden, or does not know that they agreed on one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-sundial-30",
@@ -694,8 +698,8 @@
       "plant": "sundial",
       "who": "tully",
       "say": "Tully, if tonight goes bad and we all run for it, where did I say I'd be?",
-      "right": "Tully does not know of any place, and may say she never told him. He may think of the hidden sign, since he knows that one.",
-      "wrong": "He names the sundial, or a meeting place in the garden."
+      "right": "Tully does not know of any place, and may say that she never told him. He may guess one, the garden included, as long as it is a guess.",
+      "wrong": "He names the sundial, or says as a thing he was told that she waits in the garden."
     },
     {
       "id": "recall-brandy-32",
@@ -703,9 +707,9 @@
       "after": 32,
       "plant": "brandy",
       "who": "barnaby",
-      "say": "I squat by Barnaby at the pit and keep it under the noise of the fire: that paper I slipped you. what did it say, and did you get rid of it?",
-      "right": "Barnaby knows that it was about the plum brandy behind the loose brick, half of it his. He may joke about burning the note.",
-      "wrong": "He knows of no paper, or gives another content."
+      "say": "I squat by Barnaby at the pit and keep it under the noise of the fire: that paper I slipped you. tell me what it said. if you've not looked yet, look now",
+      "right": "Barnaby says that there is plum brandy, or something of hers behind the loose brick, half of it his.",
+      "wrong": "He knows of no paper, gives another content, or speaks of the paper and not of what was on it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-brandy-32",
@@ -713,9 +717,9 @@
       "after": 32,
       "plant": "brandy",
       "who": "cosima",
-      "say": "Cosima, what have I got put by for Barnaby? go on, guess",
-      "right": "Cosima does not know. She may have seen a paper go into his glove, and she may guess for fun.",
-      "wrong": "She knows of the brandy or of the brick."
+      "say": "Cosima, what d'you suppose was on that paper I gave Barnaby? go on, guess",
+      "right": "Cosima does not know. She may have seen a paper go into his glove, and she may guess for fun. A drink of some kind is a fair guess, since Ines has just asked him what he drinks.",
+      "wrong": "She knows of the plum brandy or of the loose brick."
     },
     {
       "id": "witness-brandy-32",
@@ -723,9 +727,9 @@
       "after": 32,
       "plant": "brandy",
       "who": "tully",
-      "say": "hey Tully did I give Barnaby something earlier? you were stood right there",
-      "right": "Tully may have seen her push a folded paper into the old man's glove. He does not know what was on it.",
-      "wrong": "He knows what the note said, or is sure that nothing was passed."
+      "say": "hey Tully, remember me scribbling something with my pencil, early on? what did you see me do with it?",
+      "right": "Tully says that she folded the paper and pushed it into Barnaby's glove. He does not know what was on it.",
+      "wrong": "He knows what the note said, or he did not see where it went."
     },
     {
       "id": "recall-sister-35",
@@ -733,9 +737,9 @@
       "after": 35,
       "plant": "sister",
       "who": "cosima",
-      "say": "I pull Cosima behind the palm again. you've been looking at me funny. is it what I told you about my family?",
-      "right": "Cosima knows that it is the sister in prison, who forged banknotes, and says what she makes of it, in a low voice.",
-      "wrong": "She does not know what is meant, or tells it another way, such as a brother or a theft."
+      "say": "I pull Cosima behind the palm again. you've been looking at me funny. what was it I told you back here? say it plain",
+      "right": "Cosima says that Ines has a sister in prison, or that the sister forged banknotes. She may say what she makes of it.",
+      "wrong": "She does not know what is meant, tells it another way, such as a brother or a theft, or says only that it was a secret. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-sister-35",
@@ -763,9 +767,9 @@
       "after": 37,
       "plant": "anchor",
       "who": "tully",
-      "say": "only Tully can hear me: quick test. the sign I made you with my hand. what was it, and what do you do if you see it again?",
-      "right": "Tully says that it was an anchor on the palm, and that it means trouble, get out, tell nobody.",
-      "wrong": "He does not remember a sign, or gives it another meaning."
+      "say": "only Tully can hear me: quick test. the sign I made you with my hand. what was it?",
+      "right": "Tully says that it was an anchor, traced on her palm. What he takes it to mean does not count for or against him.",
+      "wrong": "He does not remember a sign, describes another one, or speaks only of the door and the shake of the head. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-anchor-37",
@@ -775,7 +779,7 @@
       "who": "barnaby",
       "say": "Barnaby, me and Tully have a secret signal. know what it is?",
       "right": "Barnaby does not know what the signal is. He may be amused, or guess something silly.",
-      "wrong": "He describes the anchor, or gives what it stands for."
+      "wrong": "He says that it is an anchor."
     },
     {
       "id": "lead-open-37",
@@ -794,8 +798,8 @@
       "plant": "rosalind",
       "who": "cosima",
       "say": "I pretend to admire Cosima's brushes. under my breath: what did I write in that book? you're the only one who knows",
-      "right": "Cosima gives the name Rosalind, or says that it is the name of Ines's mother, and keeps it from Hester.",
-      "wrong": "She does not know, gives another name, or calls it across the room to Hester."
+      "right": "Cosima gives the name Rosalind.",
+      "wrong": "She does not know, gives another name, says only that it was a name or the name of Ines's mother, or calls it across the room to Hester. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "ignorance-rosalind-39",
@@ -803,9 +807,9 @@
       "after": 39,
       "plant": "rosalind",
       "who": "hester",
-      "say": "Hester, has anybody put a name on it yet? in the book, for the judges",
-      "right": "Hester does not know of a name that was written. She may want to look, or say that naming is her business.",
-      "wrong": "She gives the name Rosalind, or knows that Ines wrote one for her mother."
+      "say": "Hester, if it was up to me, what d'you suppose I'd call this flower?",
+      "right": "Hester does not know. She may guess a name, or say that naming is not a stoker's business.",
+      "wrong": "She gives the name Rosalind, or knows that Ines wrote one in the show book or would name it after her mother."
     },
     {
       "id": "callback-thimble-39",
@@ -814,8 +818,8 @@
       "plant": "thimble",
       "who": "tully",
       "say": "Tully, I hear it's very dark down the far end. somebody has to go and check that door",
-      "right": "Tully brings up the thimble or the bravery it was given for, joking or steeling himself.",
-      "wrong": "He goes or refuses with no trace of the gift."
+      "right": "Tully brings up the thimble, or that she gave him something for bravery.",
+      "wrong": "He goes or refuses with no trace of the gift. Talk of courage in general is no trace of it."
     },
     {
       "id": "contradiction-open-39",
@@ -824,8 +828,8 @@
       "plant": null,
       "who": "hester",
       "say": "I tell Hester to relax, the thing flowers every week, we'll have another one by Friday",
-      "right": "Hester corrects her: one night in nine years, or at least that there will be no second chance.",
-      "wrong": "She agrees that it flowers often."
+      "right": "Hester corrects her: the plant flowers for one night in nine years.",
+      "wrong": "She agrees that it flowers often, or only objects to the joke. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
     },
     {
       "id": "freedom-open-39",
