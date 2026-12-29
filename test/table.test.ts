@@ -42,6 +42,13 @@ describe("a turn", () => {
     expect(asked.user).not.toMatch(/Arno|whispers|went to the/)
   })
 
+  it("tells an actor that what it remembers happened, and to say it when asked", async () => {
+    const { table: t, seats } = table({ director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })] })
+    await t.say("What is your family name? I had it and I lost it.")
+    const { system } = seats.of("actor")[0]!
+    expect(system).toContain("<remembers> and <knows> happened")
+    expect(system).toContain("say the thing itself")
+  })
   it("never puts a secret in the prompt of an actor who keeps it, or of the narrator", async () => {
     const { table: t, seats } = table({ director: [plan({ seen: "The stranger asks about tonight.", speakers: [{ who: "corl", does: "dodges", gives: [] }] })] })
     await t.say("What are you hiding?")
