@@ -31,16 +31,19 @@ export const Plan = z.object({
   items: z.object({ gained: z.array(z.string()), lost: z.array(z.string()) }),
   hours: z.number(),
 })
-/** What a plan means by a field it leaves out. Most fields of most plans say "nothing", and each costs the player time. */
+/**
+ * What a plan means by a field it leaves out. Most fields of most plans say "nothing", and each costs the player time.
+ * `happens` stays required: a director that may leave it out stops writing what changes.
+ */
 const EMPTY = {
-  heard: "story", answer: null, seenBy: null, realises: [], happens: [], clues: [], dropsCheck: false, check: null, handoff: null,
+  heard: "story", answer: null, seenBy: null, realises: [], clues: [], dropsCheck: false, check: null, handoff: null,
   travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0,
-} satisfies Omit<z.infer<typeof Plan>, "seen" | "speakers">
+} satisfies Omit<z.infer<typeof Plan>, "seen" | "happens" | "speakers">
 const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend({ host: rules.host.fields }))
 /** `host`: the fields a game added, in its own shape. */
 export type Plan = z.infer<typeof Plan> & { host?: unknown }
 
-export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan. Leave out every empty field (null, [], 0, false), and "heard" when "story".
+export const directorSystem = (rules: Rules): string => `You direct a tabletop role-playing story for one player. You see all of it: what is true, what is still open, and who knows what. You never speak to the player. Other people at the table play the characters and tell the scene. You decide what happens, and hand them a plan. Leave out each empty field you may (null, [], 0, false), and "heard" when "story".
 
 THE PLAYER
 - The player decides what the hero says, thinks and does. Never add to it, spend their things, or make them leave. What they try happens, or fails for a reason in the world.

@@ -854,7 +854,7 @@ describe("a turn with nothing to show but the director's account of the act", ()
 })
 
 describe("a plan that leaves out what is empty", () => {
-  const short = { seen: "The stranger asks about tonight.", speakers: [{ who: "maud", does: "answers", gives: [] }] }
+  const short = { seen: "The stranger asks about tonight.", happens: [], speakers: [{ who: "maud", does: "answers", gives: [] }] }
   const play = async (director: unknown[], options = {}) => {
     const { table: t, seats } = table({ director }, options)
     await t.say("What about tonight?")
@@ -867,8 +867,8 @@ describe("a plan that leaves out what is empty", () => {
     expect(cut.seats.of("director")).toHaveLength(1)
     expect(cut.events).toEqual(full.events)
   })
-  it("still needs what was seen and who speaks", async () => {
-    for (const missing of ["seen", "speakers"] as const) {
+  it("still needs what was seen, what happens and who speaks", async () => {
+    for (const missing of ["seen", "happens", "speakers"] as const) {
       const { [missing]: _, ...rest } = short
       const { seats } = await play([rest, short])
       expect(seats.of("director")[1]!.user).toContain(missing)
@@ -878,7 +878,7 @@ describe("a plan that leaves out what is empty", () => {
     const host = { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.' }
     const { seats } = await play([{ ...short, host: { edges: 1 } }], { rules: { ...twoDice, host } })
     const schema = seats.of("director")[0]!.schema as { required: string[]; properties: Record<string, { required?: string[] }> }
-    expect(schema.required).toEqual(["seen", "speakers", "host"])
+    expect(schema.required).toEqual(["seen", "happens", "speakers", "host"])
     expect(schema.properties["host"]!.required).toEqual(["edges"])
     expect(schema.properties["items"]!.required).toEqual(["gained", "lost"])
   })
