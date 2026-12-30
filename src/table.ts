@@ -13,7 +13,7 @@ import { atRisk, confidences, keeperJob, letsOut, namesIt, saidAloud, theirOwn, 
 import { gapJob, narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { Ahead, partsOf } from "./ahead.js"
 import { apartFrom, askedFirst, atMost, broughtBack, planOf, soloJob, type Solo } from "./agents/solo.js"
-import { gives, hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
+import { gives, hiddenFacts, plainLeaks, wardenJob, watcherJob, type Aside } from "./agents/warden.js"
 import { hangs, sentencesOf } from "./sentences.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
@@ -103,6 +103,12 @@ function inSight(w: World): string[] {
 /** Told to those who are in on a private act, so that they know it as one. */
 const HUSHED = "The others present do not hear this."
 
+/** That something was only put on: no eyes tell that. */
+const PRETENCE = /(?<!\p{L})(?:pretend\p{L}*|semblant|fait mine|faisant mine)(?!\p{L})/iu
+
+// Words of any act done apart. That the answer has one too says nothing.
+const ACTING = "tout toute tous bas parle parler autre autres près main mains see look looking walk walks way hand hands close"
+
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {
   readonly events: Event[] = []
@@ -111,6 +117,8 @@ class Draft {
   readonly handed: Block[] = []
   /** Who could see this turn, when it was played unseen: a new fact of the record goes to nobody else. */
   seenBy: Id[] | null = null
+  /** What is still to be written down once the scene is shown. It never rejects. */
+  later: (() => Promise<Entry>) | null = null
   constructor(readonly world: World) {}
   put(...events: Event[]): void {
     for (const e of events) { applyTo(this.world, e); this.events.push(structuredClone(e)) }
@@ -280,11 +288,14 @@ export class Table {
       this.#commit(d)
       this.options.onBeat?.(structuredClone(beat))
       if (beat.answer !== null) return structuredClone(beat)
+      // Beside the chronicler: the player has the scene, and waits for neither.
+      const watching = d.later?.()
       if (beat.blocks.length > 0) {
         const tidied = await this.#after(after => this.#chronicle(after, beat, player, d.seenBy, d.unsure))
         // With nobody to say what the lines gave, what the speaker meant to tell counts as told.
         if (!tidied) await this.#after(async after => this.#tellUnsure(after, d.unsure))
       }
+      if (watching !== undefined) await this.#after(async after => after.put({ k: "entry", entry: await watching }))
       await this.#after(after => this.#factions(after))
       return structuredClone(beat)
     })
@@ -337,7 +348,7 @@ export class Table {
       return beat
     }
 
-    const { near, by, seenWith, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure } = this.#opening(d, plan, text, hostLines)
+    const { near, by, seenWith, then, safe, fallback, offered, told, tellsOf, shared, act, clues, echoes, free, aloof, sure } = this.#opening(d, plan, text, hostLines)
     // The warden reads the director's free lines while the characters already speak. If it finds something, they start over.
     const { check, handoff } = plan
     // What there is to notice here waits for the hero to come back when they are on their way out.
@@ -441,7 +452,16 @@ export class Table {
     // The line is kept when the answers are in: one of them may be what it says.
     if (aside !== null) {
       const answers = acted.lines.flatMap(l => (l.says === null || !near.includes(l.by) ? [] : [l.says]))
-      d.put({ k: "entry", entry: { turn: w.turn, time: w.time, place: w.here, kind: "seen", by: null, text: tellsOf(aside, answers) ? fallback! : aside, heard: [...by], apart: true } })
+      const entry: Entry = { turn: w.turn, time: w.time, place: w.here, kind: "seen", by: null, text: tellsOf(aside, answers) ? fallback! : aside, heard: [...by], apart: true }
+      if (entry.text !== fallback) d.put({ k: "entry", entry })
+      else {
+        // Only the plain line is left: another is asked for when the player has the scene.
+        const seenThen = structuredClone(w)
+        const names = near.map(id => (by.every(b => called(seenThen, b, id) === seenThen.people[id]!.name) ? seenThen.people[id]!.name : seenThen.people[id]!.called))
+        const done = [text, ...(told === null || told === text ? [] : [told])]
+        const job = (refused: string | null) => watcherJob(seenThen.language, seenThen.places[seenThen.here]!.name, names, done, refused, refused === null ? [] : shared(refused, answers))
+        d.later = () => this.#watched(seenThen, entry, job, offered, text, done, line => !QUOTED.test(line) && !PRETENCE.test(line) && !this.#quotes(seenThen, line, by) && !tellsOf(line, answers))
+      }
     }
     const left = settle(d, bad)
     let scripted = script !== null
@@ -513,7 +533,11 @@ export class Table {
     // The words themselves: what `seen` quotes, and what the player quoted. The rest is the act, which others may have watched.
     const whispered = [told ?? "", text].flatMap(s => [...s.matchAll(SPOKEN)].map(m => m[1] ?? m[2] ?? m[3]!))
     // A line that shares a word with the whisper or with the answer to it may carry it, in words the warden has no reason to stop.
-    const tellsOf = (s: string, answers: readonly string[]): boolean => sharedWords(s, [...whispered, ...answers], inSight(w)).length > 0
+    // What `seen` tells around its quotes is what was done, and so may be said again. Without quotes it may be all of it.
+    const done = told !== null && [...told.matchAll(SPOKEN)].length > 0 ? [told.replace(SPOKEN, " ")] : []
+    const sight = [...inSight(w), ACTING, ...done]
+    const shared = (s: string, answers: readonly string[]): string[] => sharedWords(s, [...whispered, ...answers], sight)
+    const tellsOf = (s: string, answers: readonly string[]): boolean => shared(s, answers).length > 0
     const safe = offered !== null && !QUOTED.test(offered) && !this.#quotes(w, offered, by) && !tellsOf(offered, []) ? offered : null
     const fallback = by.length === 0 ? null : wentApart(w, near, by)
     // What is there to see and hear of the act, and whose names it says.
@@ -541,7 +565,7 @@ export class Table {
     const aloof: Aside | null = safe === null ? null : { line: safe, act: [text, ...(told === null || told === text ? [] : [told])] }
     // What code can see by itself needs no wait: no prompt of this turn gets it.
     const sure = plainStops(hiddenFacts(w), free, text, echoes)
-    return { near, by, told, seenWith, then, safe, fallback, tellsOf, act, clues, echoes, free, aloof, sure }
+    return { near, by, told, seenWith, then, safe, fallback, offered, tellsOf, shared, act, clues, echoes, free, aloof, sure }
   }
 
   /** The turn from the one call that decides and writes. Null without its seat, or when it fails: then the director is asked. */
@@ -868,6 +892,24 @@ export class Table {
     // In a scene where somebody who may says it, the rest gives nothing away.
     const theirs = (l: Read["lines"][number] & { fact: string }): boolean => l.scene && leaks.some(x => (x.fact === l.fact || x.fact === factOf(l.fact)) && may(x.who, factOf(l.fact)))
     return [...plain, ...answers.flatMap(a => a!.watched), ...leaks.filter(l => !theirs(l)).map(l => l.text)]
+  }
+
+  /** The line for those who watched, asked for again, twice at most, and read as the first was. Failing that, the one there is. */
+  async #watched(w: World, entry: Entry, job: (refused: string | null) => ReturnType<typeof watcherJob>, refused: string | null, player: string, act: readonly string[], fits: (line: string) => boolean): Promise<Entry> {
+    try {
+      for (let tries = 0; tries < 2; tries++) {
+        const line = (await ask(job(refused), this.#ask)).line?.trim() ?? ""
+        if (line === "") break
+        if (fits(line)) {
+          const bad = await this.#leaks(w, [line], player, [], { line, act })
+          if (bad !== null && bad.length === 0) return { ...entry, text: line }
+        }
+        refused = line
+      }
+    } catch (e) {
+      this.#without(e)
+    }
+    return entry
   }
 
   /** Those whose scene the cast writes: with its seat, the speakers who hear. None: each gets a call of their own. */

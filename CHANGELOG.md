@@ -27,6 +27,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A stopped or blank `seen` or `then` no longer hands the player's own words to other people.
 - The warden also reads `seen`, `travel.then`, gained items and the host's lines (`HostFields.lines`). The `host` event lists the stopped ones in `leaks`.
 - A failed narrator or actor no longer loses the turn. `SeatError.as` says whose seat failed. `timeoutMs` can be set for each role.
+- When code or the warden stops the director's line for those who stood by, or the plan has none, the warden's model writes what eyes could tell, after the scene is shown. It is read by the same checks, and the plain line stays when it fails.
 - The plan has `items`: what changes hands by the act.
 - What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own, and never to deny it.
 - A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.

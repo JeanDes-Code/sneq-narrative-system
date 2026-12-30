@@ -18,6 +18,26 @@ export interface Aside { line: string; act: readonly string[] }
 
 const WATCHED = `"apartGivesAway": <watched-line> is all that somebody gets who watched <private-act> from too far to hear. true when it holds anything that eyes could not tell them: a word said or written, which sign or gesture was made or what it means, what a thing is when it could not be recognised, a thought, a reason, or a guess at the subject. Who, where and plain movements are fine. A whisper hides words only: what is done while whispering is in plain view. But when <private-act> keeps something out of their sight (behind a back, under a table, in a palm, behind a door, where only one can see, so that nobody else sees), true when the line holds any movement of that hidden part, a nod or a shake of the head too, even one told vaguely; that the stranger turned away, stood close or hid something is still fine. When in doubt whether they could see it, true.`
 
+/** What somebody saw who watched a private act, asked for once the scene is shown, when there is no line that may be kept. */
+export const Seen = z.object({ line: z.string().nullable().default(null) })
+
+const WATCHER = `You write down what somebody saw who watched <private-act> from too far to hear it. They will remember that and no more, so say what eyes could tell: who, where, and each movement and object made or passed in plain view, such as leaning to an ear, slipping a folded paper into a glove, or walking off together.
+- Never a word said or written, nor what it is about. Never which sign or gesture was made or what it means, what a thing is when it could not be recognised from there, a thought, a reason or a guess.
+- A whisper hides words only. Of what <private-act> keeps out of their sight (behind a back, under a table, in a palm, behind a door, where only one can see), write nothing but that the stranger turned away, stood close or hid something: what else is done in that hidden moment is hidden too, a nod or a look as well.
+- Never why or what for, and never that something is a pretence: somebody bends to a lace, they do not pretend to; two walk off to a window, and not to admire the view.
+- "line": one short sentence on "the stranger", in the language of the story, naming the others as <with> does. Do not use the words of <not-these-words>, nor words built on them.
+- ${DATA}`
+
+export const watcherJob = (language: string, place: string, names: readonly string[], act: readonly string[], refused: string | null, banned: readonly string[]): Job<z.infer<typeof Seen>> => ({
+  role: "warden", as: null, system: WATCHER, schema: Seen,
+  user: join([
+    `<language>${language}</language>`, `<place>${place}</place>`, ...block("with", names),
+    ...block("private-act", act),
+    ...(refused === null ? [] : [`<refused-line>\nThis one told too much, or used a word it may not:\n${refused}\n</refused-line>`]),
+    ...block("not-these-words", banned),
+  ]),
+})
+
 const GUARD = `You guard the secrets of a story. You get lines that a player is about to read, and facts the player has not learned.
 - Report a line when a player who reads it would learn one of the facts, or most of it: said in other words, given as a cause, or shown so plainly that no other reading is left.
 - Do not report a line that only makes the player curious, shows something odd without its reason, or says that somebody hides something.
