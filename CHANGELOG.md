@@ -2,7 +2,7 @@
 
 Notable changes per release. Entries up to 0.6.2 describe the earlier design, and the files they link to are in the git history.
 
-## 1.0.0-alpha.0 (not published)
+## 1.0.0-alpha.0 (2026-12-30)
 
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 

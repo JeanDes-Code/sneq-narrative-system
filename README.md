@@ -2,7 +2,7 @@
 
 SNEQ runs the turns of a role-playing story in your game. The player writes anything, and you get back a scene to show: prose, and lines that say who speaks. The library keeps the record of who heard and knows what, and checks what a model wrote for your secrets before the player reads it.
 
-> **1.0.0-alpha, not on npm yet.** `npm install sneq-engine` gives 0.6.x, an [older design](docs/design.md#what-went-wrong-before) with another API. See [Install](#install) and the [changelog](CHANGELOG.md).
+> **1.0.0 is an alpha, and a rewrite.** No code, API or save format of 0.6.x is kept ([why](docs/design.md#what-went-wrong-before)), and the API can still change. To stay on the old design, run `npm install sneq-engine@0.6.2`. See the [changelog](CHANGELOG.md).
 
 ## Recommended setup
 
@@ -104,20 +104,15 @@ Read this with care. The samples are small (30 turns for the times), we ran the 
 
 ## Install
 
-Node 20 or later, ESM only. Until the alpha is on npm, build a package from source with `pnpm`:
+Node 20 or later, ESM only.
 
 ```bash
-git clone https://github.com/JeanDes-Code/sneq-narrative-system.git
-cd sneq-narrative-system
-pnpm install && pnpm build && pnpm pack
-
-# then, in your game
-npm install ../sneq-narrative-system/sneq-engine-1.0.0-alpha.0.tgz @anthropic-ai/sdk
+npm install sneq-engine @anthropic-ai/sdk
 ```
 
 `@anthropic-ai/sdk` is needed only for `sneq-engine/anthropic`. For credentials, run `ant auth login` or set `ANTHROPIC_API_KEY` ([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
 
-To try a story in the terminal, run `pnpm play` in the clone. It uses the `claude` command and its sign-in, in the one-agent-per-character mode. `/roll` throws a check, `/undo` takes a turn back, `/journal` lists what you know. Two recorded sessions: [English](docs/sessions/lantern-quay-en.md), [French](docs/sessions/lantern-quay-fr.md).
+To try a story in the terminal, clone this repository, then run `pnpm install` and `pnpm play`. It uses the `claude` command and its sign-in, in the one-agent-per-character mode. `/roll` throws a check, `/undo` takes a turn back, `/journal` lists what you know. Two recorded sessions: [English](docs/sessions/lantern-quay-en.md), [French](docs/sessions/lantern-quay-fr.md).
 
 ## In your game
 
