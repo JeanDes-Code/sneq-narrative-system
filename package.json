@@ -2,7 +2,7 @@
   "name": "sneq-engine",
   "version": "1.0.0-alpha.0",
   "packageManager": "pnpm@10.30.3",
-  "description": "A harness that seats AI agents at a role-playing table: a director, a narrator, and one actor for each character, who only knows what that character knows.",
+  "description": "Runs the turns of an AI role-playing game: one writer whose scene is checked for secrets before it is shown, or one agent for each character, and a record of who heard what.",
   "type": "module",
   "license": "MIT",
   "repository": {
