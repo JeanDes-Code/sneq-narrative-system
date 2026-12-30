@@ -54,11 +54,18 @@ const BARE = { asks: 2, says: 1 }
 /** The hero speaks of themselves: then a question can be a confession, "did you know I robbed them?". */
 const MINE = /(?<![\p{L}'’])(?:I|my|mine|je|j['’]\p{L}+|mon|ma|mes)(?!\p{L})/iu
 
+/** A question that the player only told of, last in what they typed: "I pull him aside and ask him what's eating him". */
+const TOLD_OF = /(?<!\p{L})(?:asks?|demande)(?!\p{L})[^.!?:;"“«]*?(?<!\p{L})(?:what|who|whose|why|where|when|how|if|whether|which|ce qu|qui|quoi|pourquoi|où|quand|comment|combien|si|s['’]|quel)([^.!?:;"“«]*)[.\s]*$/iu
+/** What comes before it may be a thing told, given, shown or done in secret. */
+const GIVEN = /(?<!\p{L})(?:t[eo]ll|sa[yi]|whisper|murmur|confess|admit|promis|swear|show|g[ia]ve|hand(?:s|ed)?(?= )|slip|pass|hid|bur[ny]|steal|stole|tak|took|put|break|broke|kill|cut|writ|wrote|sign|di[st](?!\p{L})|chuchot|avou|jur|montr|donn|gliss|cach|brûl|vol[eé]|pren|pos[eé]|cass|tu[eé](?!\p{L})|écri)/iu
+
 /** Only a question that tells nothing by itself: "what did you do?". To have been asked it is no confidence. */
 function bare(w: World, words: string): boolean {
   const names = [w.hero.name, ...Object.values(w.people).map(p => p.name)]
   const parts = words.match(/[^.!?？…]+[.!?？…]*/gu) ?? []
   const matter = (question: boolean): number => { const s = parts.filter(p => /[?？]/u.test(p) === question).join(" "); return sharedWords(s, [s], names).length }
+  const asked = /["“«]/u.test(words) ? null : TOLD_OF.exec(words)
+  if (asked !== null && !GIVEN.test(words.slice(0, asked.index)) && !MINE.test(asked[1]!) && sharedWords(asked[1]!, [asked[1]!], names).length <= BARE.asks) return true
   return parts.some(p => /[?？]/u.test(p)) && !MINE.test(words) && matter(true) <= BARE.asks && matter(false) <= BARE.says
 }
 

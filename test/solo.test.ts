@@ -371,6 +371,25 @@ describe("a line of the scene that can not stand", () => {
     expect(await lines("Ask me later.")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
     expect(await lines("Boats go down, I said.")).toEqual(["Fog.", "Tide is late."])
     expect(await lines("Ask me later.", "Maud, sit down.")).toEqual(["Fog.", "Tide is late."])
+    expect(await lines("Ask me later.", "tell Corl what you know, Maud, he won't believe me")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
+    expect(await lines("Ask me later.", "Maud, raconte à Corl ce que tu sais")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
+    expect(await lines("Ask me later.", "I tell Maud to sit down.")).toEqual(["Fog.", "Tide is late."])
+  })
+
+  it("is not read against a question that the player only told of", async () => {
+    const alone2 = (said_: string) => ({ ...turn([prose("Low words."), said("maud", "Hm.")], { seenBy: ["maud"], seen: said_, apart: "The stranger leans close to Maud." }) })
+    const count = async (act: string) => {
+      const { table: t, seats } = alone({ solo: [alone2(act), turn([prose("Fog."), said("maud", "The tide turns at six.")])] })
+      await t.say(act)
+      const from = keepers(seats).length
+      await t.say("Maud, talk to me.")
+      return keepers(seats).length - from
+    }
+    expect(await count("I pull Maud behind the shed and ask her what she is always looking at out there")).toBe(0)
+    expect(await count("J'emmène Maud derrière la remise et je lui demande pourquoi elle regarde la mer")).toBe(0)
+    expect(await count("I show Maud the stolen ring and ask her what it is worth")).toBe(1)
+    expect(await count("I pull Maud behind the shed and ask her whether she knew I robbed the chapel")).toBe(1)
+    expect(await count("I pull Maud behind the shed and ask her what she wants. I burned the mill")).toBe(1)
   })
   it("is asked for once more as a dodge when the new one can not stand either", async () => {
     const { seats, beat } = await second("Maud, how was the night?", HINT, { actor: [line("Boats go down, I said."), line("Ask the gulls.")] })

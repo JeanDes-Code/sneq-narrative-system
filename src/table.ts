@@ -73,6 +73,9 @@ function plainStops(hidden: readonly Fact[], lines: readonly string[], player: s
   return lines.filter(l => plainLeaks([l], echoes.includes(l) ? unsaid : hidden).length > 0)
 }
 
+/** The player wants to be told something: a question, or "tell Hanna what you saw". */
+const ASKS = /[?？]|(?<!(?<!\p{L})(?:I|je|j['’]) ?)(?<!\p{L})(?:tell|remind|repeat|explain|describe|dis|dites|redis|redites|racontez?|rappelle[z]?|répète[z]?|répétez|expliquez?|décri[st]|décrivez)(?!\p{L})/iu
+
 /** The director's word for what presses no more. */
 const PRESSED = "over"
 /** Turns between two tellings of what presses, unless time has passed: told on every turn, it nags. */
@@ -634,8 +637,8 @@ export class Table {
     const speaks = (who: Id): boolean => rest.some(b => b.who && idOf(w, b.who) === who)
     // So has somebody when nobody is left.
     const owed = cues.filter(c => out.some(b => idOf(w, b.who!) === c.who) && !speaks(c.who) && asks(c.who))
-    // And whoever was asked a question, when their first line is gone: it was the answer, whatever they say after it.
-    const answer = /[?？]/u.test(player) ? blocks.find(b => b.who && idOf(w, b.who) === askedFirst(w, player)) : undefined
+    // And whoever was asked something, when their first line is gone: it was the answer, whatever they say after it.
+    const answer = ASKS.test(player) ? blocks.find(b => b.who && idOf(w, b.who) === askedFirst(w, player)) : undefined
     const unanswered = answer === undefined || !out.includes(answer) ? undefined : cues.find(c => c.who === idOf(w, answer.who!) && speaks(c.who))
     if (owed.length === 0 && unanswered !== undefined) owed.push(unanswered)
     const silent = rest.some(b => b.who) ? undefined : cues.find(c => c.who === idOf(w, out[0]!.who!))
