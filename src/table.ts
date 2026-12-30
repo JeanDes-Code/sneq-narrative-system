@@ -655,8 +655,8 @@ export class Table {
       const ways: Cue[] = cue.gives.length > 0 ? [cue] : [cue, { ...cue, does: "dodges" }]
       for (const [i, way] of ways.entries()) {
         const line = await this.#as(w, cue.who, actorJob(w, way, [...(hears ? now : now.slice(1)), ...heard], false), cue.gives).catch((e: unknown) => { if (!(e instanceof SeatError)) throw e; return null })
-        // Somebody who has more to say can do without it.
-        const spare = speaks(cue.who)
+        // Somebody who has more to say can do without it, and so can a scene where others speak and nothing was asked.
+        const spare = speaks(cue.who) || (cue.gives.length === 0 && !ASKS.test(player) && rest.some(b => b.who))
         if (!line?.says?.trim()) {
           if (spare) { fresh = []; written = rest; break }
           no(`"${textOf(blocks[at]!)}" was stopped, and nothing came for it`)
@@ -666,7 +666,8 @@ export class Table {
         written = blocks.flatMap((b, i) => (i === at ? fresh : out.includes(b) ? [] : [b]))
         const tried = await play(written)
         // What code stops needs no reader.
-        const bad = tried.acted.stopped.length > 0 ? tried.acted.stopped : (await stopped(written, tried, fresh)).bad
+        const bad = tried.acted.stopped.length > 0 ? tried.acted.stopped
+          : this.#nearer(w, blocks[at]!, fresh[0]!, near, player) ? [textOf(fresh[0]!)] : (await stopped(written, tried, fresh)).bad
         if (bad?.length === 0) break
         if (spare && (bad === null || i === ways.length - 1)) { fresh = []; written = rest; break }
         if (bad === null || i === ways.length - 1) { no(`"${textOf(fresh[0]!)}" was stopped too`); return { read } }
@@ -691,6 +692,13 @@ export class Table {
       const named = risk.length > 0 && namesIt(w, risk, line, ears, [aloud, ...before.map(b => b.text)])
       return { line, risk, named, job: named || risk.length === 0 ? null : keeperJob(w, risk, line, ears, aloud, before) }
     })
+  }
+
+  /** Whether the new line has more words of a confidence that it could let out than the line it stands for: then it is no better, whoever reads it. */
+  #nearer(w: World, old: Script["blocks"][number], fresh: Script["blocks"][number], near: readonly Id[], player: string): boolean {
+    const allowed = [...inSight(w), player]
+    return this.#toRead(w, [fresh], near, player, null).some(({ risk }) =>
+      risk.some(c => sharedWords(fresh.says ?? "", [c.text], allowed).length > sharedWords(old.says ?? "", [c.text], allowed).length))
   }
 
   /** The spoken lines among `only` that let a confidence out, in the scene `blocks`, and those that could not be read. Each is read by itself, all at once. */

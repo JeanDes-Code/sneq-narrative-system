@@ -52,6 +52,10 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - Those who watched a private act remember what they could see of it: the director's sentence is now compared with the quoted words only, and the warden refuses it when it holds more than eyes could tell. The plain line no longer says that anybody went anywhere, and is in French in a French story.
 - What presses no longer nags: a further step is told every third turn at most, or when time has passed; after three turns passed over the director settles it; nothing new is asked right after it ends; and the scene is told what the player has already heard.
 - The director runs at low effort by default. In the bench it answers about a second sooner, and gets as many probes right.
+- A spoken line holds only what is said: a gesture between asterisks, brackets or parentheses is taken out before the line is checked, kept or shown. An older save gives its lines to the prompts without them.
+- A place that the director names in its own words is entered when the world has it, so the architect no longer writes it and its people a second time.
+- A name that the hero has heard stays in the prose when somebody they have not met has the same name.
+- A line written again that says more of a confidence than the stopped one counts as stopped. When no new line can stand, the player asked nothing and somebody else speaks, the scene is shown without it.
 
 ## 0.6.2 (2026-09-08)
 

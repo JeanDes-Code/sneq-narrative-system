@@ -398,6 +398,26 @@ describe("a line of the scene that can not stand", () => {
     expect(seats.of("cast")).toHaveLength(0)
   })
 
+  it("is no better with more words of the confidence than the stopped one had", async () => {
+    // The keeper lets the second line through, though it says more of the ferry than the first did.
+    const closer = line("A ferry can keep you up.")
+    const asked = await second("Maud, how was the night?", HINT, { actor: [closer, line("Ask the gulls.")] })
+    expect(texts(asked.beat)).toEqual(["Fog.", "Ask the gulls.", "Tide is late."])
+    expect(asked.seats.of("actor")[1]!.user).toContain("Do not answer. Slip away from it")
+    const far = await second("Maud, how was the night?", HINT, { actor: [line("Long.")] })
+    expect(far.seats.of("actor")).toHaveLength(1)
+  })
+
+  it("is left out when no new one can stand, nothing was asked and somebody else speaks", async () => {
+    const boats = line("Boats go down, I said.")
+    const { seats, beat } = await second("Maud, sit down.", HINT, { actor: [boats, boats] })
+    expect(texts(beat)).toEqual(["Fog.", "Tide is late."])
+    expect(seats.of("cast")).toHaveLength(0)
+    // What was asked still gets its answer: the scene is written again.
+    const asked = await second("Maud, how was the night?", HINT, { actor: [boats, boats] })
+    expect(asked.seats.of("cast")).toHaveLength(1)
+  })
+
   it("sends the turn down the ordinary road when nobody could read it", async () => {
     const { seats } = await second("Evening.", [prose("Fog."), said("corl", "Tide is late.")], {}, c => (c.user.includes("<line>") ? "nothing" : { leaks: [], apartGivesAway: false }))
     expect(seats.of("cast")).toHaveLength(1)
