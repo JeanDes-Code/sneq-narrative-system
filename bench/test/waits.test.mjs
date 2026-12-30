@@ -121,6 +121,17 @@ describe("--lines-last", () => {
     writeJson(join(out, "meta.json"), { ...meta, solo: true })
     expect(otherRun(out, { ...meta, solo: true, soloModel: "claude-opus-5-6" })).toEqual(["another --solo-model"])
   })
+  it("nor is a run whose one call answers at once", () => {
+    writeJson(join(out, "meta.json"), { ...meta, solo: true })
+    expect(otherRun(out, { ...meta, solo: true, soloAtOnce: true })).toEqual(["--solo-at-once being given or not"])
+  })
+  it("has the one call answer at once, with --solo-at-once", async () => {
+    const seats = fake()
+    const asked = []
+    const engine = sneqEngine({ lib, provider: call => (asked.push(call), seats(call)), solo: true, soloAtOnce: true })
+    await engine.play(await engine.start(smoke), smoke.turns[0])
+    expect(asked.find(c => c.role === "solo").system).toContain("ANSWER AT ONCE")
+  })
   it("has the table put the lines last", async () => {
     const seats = fake()
     const asked = []

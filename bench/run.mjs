@@ -2,7 +2,7 @@
 //   node bench/run.mjs --lib <dir> --campaign <file>... --out <dir> [--runs 2] [--jobs 8] [--probes-only <earlier out>]
 //                      [--provider claude|fake] [--api --max-usd N] [--memory none|real] [--answers <file>] [--aparts <file>]
 //                      [--probes <file>]
-//                      [--hide-probes] [--repeat N] [--lines-last] [--cast] [--solo]
+//                      [--hide-probes] [--repeat N] [--lines-last] [--cast] [--solo [--solo-model <id>] [--solo-at-once]]
 import { createHash } from "node:crypto"
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -50,6 +50,7 @@ export function otherRun(out, next) {
     ...((earlier.cast ?? false) !== (next.cast ?? false) ? ["--cast being given or not"] : []),
     ...((earlier.solo ?? false) !== (next.solo ?? false) ? ["--solo being given or not"] : []),
     ...((earlier.soloModel ?? null) !== (next.soloModel ?? null) ? ["another --solo-model"] : []),
+    ...((earlier.soloAtOnce ?? false) !== (next.soloAtOnce ?? false) ? ["--solo-at-once being given or not"] : []),
     ...((earlier.answers?.hash ?? null) !== (next.answers?.hash ?? null) ? ["other --answers"] : []),
     ...((earlier.aparts?.hash ?? null) !== (next.aparts?.hash ?? null) ? ["other --aparts"] : []),
     ...(earlier.probesOnly !== next.probesOnly || (earlier.sourceHash ?? null) !== (next.sourceHash ?? null) ? ["another --probes-only source"] : []),
@@ -170,11 +171,11 @@ export async function seatsOf({ lib, provider, jobs, out, maxUsd, soloModel }) {
     : claude({ jobs, soloModel, cwd: join(resolve(out), ".cwd") })
 }
 
-export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept, aparts, linesLast, cast, solo, soloModel }) {
+export async function makeEngine({ lib, provider, jobs, out, maxUsd, memory, kept, aparts, linesLast, cast, solo, soloModel, soloAtOnce }) {
   const library = await loadLib(lib)
   const seats = await seatsOf({ lib, provider, jobs, out, maxUsd, soloModel })
   const halted = () => { if (seats.money?.stopped) throw new Error(`stopped at --max-usd ${maxUsd}: ${seats.money.spent.toFixed(4)} USD spent`) }
-  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept, aparts, linesLast, cast, solo }), halted }
+  return { library, engine: sneqEngine({ lib: library, provider: seats, memory, kept, aparts, linesLast, cast, solo, soloAtOnce }), halted }
 }
 
 async function main() {
@@ -183,7 +184,7 @@ async function main() {
     runs: { type: "string", default: "2" }, jobs: { type: "string", default: "8" }, "probes-only": { type: "string" },
     provider: { type: "string", default: "claude" }, api: { type: "boolean", default: false }, "max-usd": { type: "string" },
     memory: { type: "string", default: "none" }, probes: { type: "string" }, "hide-probes": { type: "boolean", default: false },
-    repeat: { type: "string", default: "1" }, "lines-last": { type: "boolean", default: false }, cast: { type: "boolean", default: false }, solo: { type: "boolean", default: false }, "solo-model": { type: "string" }, answers: { type: "string" }, aparts: { type: "string" },
+    repeat: { type: "string", default: "1" }, "lines-last": { type: "boolean", default: false }, cast: { type: "boolean", default: false }, solo: { type: "boolean", default: false }, "solo-model": { type: "string" }, "solo-at-once": { type: "boolean", default: false }, answers: { type: "string" }, aparts: { type: "string" },
   })
   const provider = values.api ? "api" : values.provider
   if (!values.out || !values.campaign) throw new Error("usage: node bench/run.mjs --lib <dir> --campaign <file>... --out <dir>")
@@ -203,6 +204,10 @@ async function main() {
   const { cast, solo } = values
   const soloModel = values["solo-model"]
   if (soloModel !== undefined && (!solo || !soloModel.startsWith("claude-"))) throw new Error("--solo-model takes the whole id of a Claude model, and goes with --solo")
+  const soloAtOnce = values["solo-at-once"]
+  if (soloAtOnce && !solo) throw new Error("--solo-at-once goes with --solo")
+  // An older library would take the option in silence, and meta.json would say what was not played.
+  if (soloAtOnce && !readFileSync(join(resolve(values.lib), "dist", "table.js"), "utf8").includes("soloAtOnce")) throw new Error(`${values.lib} does not have soloAtOnce`)
   const from = values["probes-only"] === undefined ? null : resolve(values["probes-only"])
   const out = resolve(values.out)
   if (from === out) throw new Error("--out must be another folder than --probes-only")
@@ -221,11 +226,11 @@ async function main() {
     file: resolve(values.answers), provider: answered.provider, turns: Object.keys(answered.answers).length,
     hash: createHash("sha256").update(readFileSync(values.answers)).digest("hex"),
   }
-  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf, aparts: apartsOf, linesLast, cast, solo, soloModel })
+  const { library, engine, halted } = await makeEngine({ lib: values.lib, provider, jobs: Number(values.jobs), out, maxUsd, memory, kept: answersOf, aparts: apartsOf, linesLast, cast, solo, soloModel, soloAtOnce })
 
   const source = from === null ? null : readJson(join(from, "meta.json"))
   const meta = {
-    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(linesLast ? { linesLast } : {}), ...(cast ? { cast } : {}), ...(solo ? { solo } : {}), ...(soloModel === undefined ? {} : { soloModel }), ...(answers === null ? {} : { answers }), ...(aparts === null ? {} : { aparts }), repeat, hidden, probesOnly: from,
+    lib: resolve(values.lib), libHash: libHash(values.lib), provider, runs, memory, ...(linesLast ? { linesLast } : {}), ...(cast ? { cast } : {}), ...(solo ? { solo } : {}), ...(soloModel === undefined ? {} : { soloModel }), ...(soloAtOnce ? { soloAtOnce } : {}), ...(answers === null ? {} : { answers }), ...(aparts === null ? {} : { aparts }), repeat, hidden, probesOnly: from,
     // The memory mode and the build the trunk was played with.
     trunkMemory: source === null ? memory : source.trunkMemory ?? source.memory,
     ...(source === null ? {} : { sourceHash: buildOf(source), ...(source.libHash ? {} : { sourceHashFromFolder: source.lib }) }),

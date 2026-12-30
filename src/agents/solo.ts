@@ -24,7 +24,11 @@ const soloFor = (rules: Rules) => {
   return rules.host === undefined ? whole : whole.extend({ host: rules.host.fields })
 }
 
-export const soloSystem = (rules: Rules): string => `You are the Game Master of a tabletop role-playing story with one player. You know all of it: what is true, what is open, who has what. In one answer you decide what comes of the player's words, write the scene they read ("blocks"), then note what changed (the other fields).
+/** How the rules end. A thought makes a small model play better, and only costs a large one time: the host knows which it seats. */
+const THINKS = "THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over."
+const AT_ONCE = "ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinking before it: not a plan, not a draft, not a check of these rules."
+
+export const soloSystem = (rules: Rules, atOnce = false): string => `You are the Game Master of a tabletop role-playing story with one player. You know all of it: what is true, what is open, who has what. In one answer you decide what comes of the player's words, write the scene they read ("blocks"), then note what changed (the other fields).
 
 THE PLAYER'S CHARACTER
 - Belongs to the player: never write what they say, think, feel or decide, or an act the player did not write. What they try happens, or fails for a reason in the world. What the player says of their own act, things and past stands, unless something known contradicts it.
@@ -68,7 +72,7 @@ ${rules.screens.length === 0 ? "" : `- "handoff": opens a screen, and the scene 
 ${rules.host === undefined ? "" : `\nTHIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n`}
 Write in the language of the story, ids as they are. ${DATA}
 
-THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over.`
+${atOnce ? AT_ONCE : THINKS}`
 
 /** The scene without the lines past the last that there is room for. */
 export const atMost = (blocks: Script["blocks"]): Script["blocks"] => {
@@ -210,8 +214,8 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   ])
 }
 
-export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[]): Job<Solo> =>
-  ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
+export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[], atOnce = false): Job<Solo> =>
+  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
 
 /** The share of the player's rarer words that the note of a private act has at least. */
 const KEPT = 0.4

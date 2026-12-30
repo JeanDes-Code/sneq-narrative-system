@@ -22,8 +22,9 @@ function busy(calls) {
  * chronicler answers from `kept`, a map from a turn of the script to what it answered before).
  * `linesLast`: the table is that of a host that shows the lines after the prose.
  * `cast`: it has a seat for those who speak together. `solo`: it has one that decides the turn and writes its scene.
+ * `soloAtOnce`: that one answers with no thought first.
  */
-export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), aparts = new Map(), linesLast = false, cast = false, solo = false }) {
+export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), aparts = new Map(), linesLast = false, cast = false, solo = false, soloAtOnce = false }) {
   const { Table, replay, heardBy } = lib
   // A state is never changed once made: its world is folded once.
   const worlds = new WeakMap()
@@ -75,6 +76,7 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
         random: seeded(`${state.seed.name}\n${text}`),
         timeoutMs: TIMEOUT,
         linesLast,
+        soloAtOnce,
         onBeat: b => { told.push(b); beats[beat].shownAt = now() },
         onBlock: () => { beats[beat].firstAt ??= now() },
         onTrouble: e => trouble.push(e instanceof Error ? e.message : String(e)),
