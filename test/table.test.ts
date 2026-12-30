@@ -1,0 +1,358 @@
+import { describe, expect, it, vi } from "vitest"
+import { z } from "zod"
+import type { Plan } from "../src/agents/director.js"
+import { vet } from "../src/plan.js"
+import type { Rules } from "../src/rules.js"
+import { twoDice } from "../src/rules.js"
+import { Table, replay } from "../src/table.js"
+import { apply, found, HERO, knows, truth, type Pending } from "../src/world.js"
+import { playerView } from "../src/view.js"
+import { check, line, plan, quay, script, table } from "./helpers.js"
+
+const bribe = quay().places[0]!.facts.find(f => f.id === "quay.bribe")!
+
+describe("a turn", () => {
+  it("shows the lines as they were spoken, and lets those who were there remember them", async () => {
+    const { table: t, seats } = table({
+      director: [plan({ seen: 'The stranger asks: "What is wrong?"', speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] })],
+      actor: [line({ says: "My nephew went to the green lamp. He never came back.", tells: ["quay.lamp"], stance: "warm" })],
+    })
+    const beat = await t.say("What is wrong?")
+    expect(beat.blocks).toContainEqual({ kind: "line", by: "maud", name: "the dockhand", text: "My nephew went to the green lamp. He never came back." })
+    expect(knows(t.world, HERO, "quay.lamp")).toBe(true)
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(true) // it was said out loud
+    expect(t.world.people["maud"]!.stance).toBe("warm")
+    expect(seats.of("actor")[0]!.user).toContain('The stranger asks: "What is wrong?"')
+  })
+
+  it("keeps a whisper from the man beside them", async () => {
+    const { table: t, seats } = table({
+      director: [
+        plan({ seen: "The stranger whispers to Maud: \"Tell me.\"", seenBy: ["maud"], speakers: [{ who: "maud", does: "gives", gives: ["quay.lamp"] }] }),
+        plan({ seen: "The stranger asks the watchman about a boy.", speakers: [{ who: "corl", does: "answers", gives: [] }] }),
+      ],
+      actor: [line({ says: "Arno went to the green lamp.", tells: ["quay.lamp"] })],
+    })
+    await t.say("I whisper to her: tell me.")
+    await t.say("I ask the watchman about a boy.")
+    expect(knows(t.world, "corl", "quay.lamp")).toBe(false)
+    const asked = seats.of("actor", "corl")[0]!
+    expect(asked.user).not.toMatch(/Arno|whispers|went to the/)
+  })
+
+  it("never puts a secret in the prompt of an actor who keeps it, or of the narrator", async () => {
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger asks about tonight.", speakers: [{ who: "corl", does: "dodges", gives: [] }] })] })
+    await t.say("What are you hiding?")
+    for (const c of [...seats.of("actor"), ...seats.of("narrator"), ...seats.of("chronicler")]) for (const tell of [bribe.text, ...bribe.tells, "drugged"]) expect(c.user).not.toContain(tell)
+    expect(seats.of("actor")[0]!.user).toContain("Yawns and looks at the water")
+    expect(seats.of("director")[0]!.user).toContain(bribe.text)
+  })
+
+  it("drops a line the warden stops, and has the actors start over without it", async () => {
+    const said = "The watchman pats the silver he got for looking away."
+    const { table: t, seats } = table({
+      director: [plan({ seen: "The stranger waits.", happens: [said, "A gull lands."], speakers: [{ who: "maud", does: "reacts", gives: [] }] })],
+      warden: [{ leaks: [{ line: 1, fact: "quay.bribe" }] }],
+    })
+    await t.say("I wait.")
+    expect(seats.of("actor", "maud")).toHaveLength(2)
+    expect(seats.of("actor", "maud")[1]!.user).not.toContain(said)
+    expect(seats.of("narrator")[0]!.user).not.toContain(said)
+    expect(seats.of("narrator")[0]!.user).toContain("A gull lands.")
+    expect(JSON.stringify(t.world.entries)).not.toContain(said)
+    expect(t.world.entries.filter(e => e.by === "maud")).toHaveLength(1)
+  })
+
+  it("answers a question to the Game Master and changes nothing else", async () => {
+    const { table: t, seats } = table({ director: [plan({ heard: "question-to-gm", answer: "It is night." })] })
+    const beat = await t.say("GM, what time is it?")
+    expect(beat).toMatchObject({ answer: "It is night.", blocks: [] })
+    expect(t.world.entries).toEqual([])
+    expect(seats.of("narrator")).toHaveLength(0)
+  })
+
+  it("finds a clue once, and closes what it speaks against", async () => {
+    const { table: t } = table({ director: [plan({ seen: "The stranger listens at the crates.", clues: ["quay.c-scrape"] }), plan({ clues: ["quay.c-list"] })] })
+    const beat = await t.say("I listen at the crates.")
+    expect(beat.clues).toEqual(["From somewhere behind the boards comes a small, regular scraping."])
+    expect((await t.say("I look under the seat.")).clues).toEqual([])
+    expect(truth(t.world, "quay.enlisted")).toBe("false")
+    expect(playerView(t.world).journal).toEqual(beat.clues)
+  })
+})
+
+describe("a check", () => {
+  it("wins what it was for, by the voice of the one who had it", async () => {
+    const { table: t, seats } = table({
+      director: [plan({ seen: "The stranger leans on him.", check: check() })],
+      actor: [line({ says: "Ten silver. For one crate. I never looked.", tells: ["quay.bribe"] })],
+    })
+    const asked = await t.say("Talk, or I throw you in.")
+    expect(asked.pending).toEqual({ kind: "check", tries: "Lean on the watchman", why: "He is bigger than you.", trait: null, skill: "Intimidate" })
+    expect(JSON.stringify(playerView(t.world))).not.toMatch(/medium|quay\.bribe|gives up/)
+    const beat = await t.roll()
+    expect(beat.roll).toBe("6 + 6 + 1 = 13")
+    expect(beat.pending).toBeNull()
+    expect(knows(t.world, HERO, "quay.bribe")).toBe(true)
+    expect(seats.of("actor")[0]!.user).toContain(bribe.text)
+    await expect(t.roll()).rejects.toThrow("no check is open")
+  })
+  it("gives nothing on a failure, and the actor is still not told the secret", async () => {
+    const { table: t, seats } = table({ director: [plan({ check: check() })] }, { random: () => 0 })
+    await t.say("Talk.")
+    await t.roll()
+    expect(knows(t.world, HERO, "quay.bribe")).toBe(false)
+    expect(seats.of("actor")[0]!.user).not.toContain(bribe.text)
+    expect(seats.of("narrator").at(-1)!.user).toContain("Someone on the ship lifts a lantern.")
+  })
+  it("lays bare what was open, on the thing itself", async () => {
+    const { table: t, seats } = table({ director: [plan({ check: check({ on: "quay.crates", wins: ["quay.c-slat", "quay.taken"] }) })] })
+    await t.say("I pry the crate open.")
+    await t.roll()
+    expect(truth(t.world, "quay.taken")).toBe("true")
+    expect(truth(t.world, "quay.hiding")).toBe("false")
+    expect(seats.of("narrator").at(-1)!.user).toContain("nailed into a crate")
+  })
+  it("shows those who are there what it lays bare, and brings out who was hidden", async () => {
+    const opens = plan({ check: check({ on: "quay.crates", wins: ["quay.taken"], onlooker: "maud" }) })
+    const { table: t, seats } = table({ director: [opens, plan({ speakers: [{ who: "arno", does: "reacts", gives: [] }] })] })
+    await t.say("I pry the crate open.")
+    expect(t.world.people["arno"]!.place).toBeNull()
+    await t.roll()
+    expect(seats.of("actor", "maud")[0]!.user).toContain("nailed into a crate")
+    expect(t.world.people["arno"]!.place).toBe("quay")
+    expect(t.world.knows["corl"]!["quay.taken"]).toBeDefined()
+    await t.say("Are you hurt?")
+    expect(seats.of("actor", "arno")[0]!.user).toContain("nailed into a crate")
+  })
+  it("ends unseen when it was tried unseen", async () => {
+    const { table: t } = table({ director: [plan({ seenBy: [], check: check({ on: "quay.crates", wins: ["quay.taken"], onlooker: "maud" }) })] })
+    await t.say("While nobody looks, I pry the crate open.")
+    await t.roll()
+    expect(t.world.knows["corl"]!["quay.taken"]).toBeUndefined()
+    expect(t.world.entries.filter(e => e.heard.includes("maud"))).toEqual([])
+  })
+  it("is not thrown again until the hero knows more", async () => {
+    const again = () => plan({ check: check() })
+    const { table: t } = table({ director: [again(), again(), again(), plan({ clues: ["quay.c-purse"] }), again()] }, { random: () => 0 })
+    await t.say("Talk.")
+    await t.roll()
+    expect((await t.say("Talk!")).pending).toBeNull()
+    await t.say("I look at his purse.")
+    expect((await t.say("Who paid you?")).pending?.kind).toBe("check")
+  })
+  it("stays open while the hero talks", async () => {
+    const { table: t } = table({ director: [plan({ check: check() }), plan({ seen: "The stranger asks his name." }), plan({ dropsCheck: true })] })
+    await t.say("Talk.")
+    expect((await t.say("What is your name?")).pending?.kind).toBe("check")
+    expect((await t.say("Forget it.")).pending).toBeNull()
+  })
+})
+
+describe("a screen of the host's own", () => {
+  const rules: Rules = { ...twoDice, screens: [{ id: "fight", when: "Somebody attacks." }] }
+  it("waits for its result and tells it", async () => {
+    const { table: t, seats } = table({ director: [plan({ handoff: { screen: "fight", against: "corl", why: "He swings.", goal: "Get to the door." } })] }, { rules })
+    expect((await t.say("I hit him.")).pending).toMatchObject({ kind: "handoff", screen: "fight" })
+    await expect(t.say("And now?")).rejects.toThrow(/fight screen is open/)
+    await t.resolve({ happened: ["The stranger knocked the watchman out."], harmed: [{ who: "corl", state: "hurt" }] })
+    expect(t.world.people["corl"]!.state).toBe("hurt")
+    expect(seats.of("narrator").at(-1)!.user).toContain("knocked the watchman out")
+    expect(t.world.entries.at(-1)!.heard).toContain("maud")
+  })
+})
+
+describe("time and powers", () => {
+  it("lets a faction act on the hours that passed, and shows its sign when the hero is there", async () => {
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger waits.", hours: 4 }), plan({ seen: "The stranger looks around." })] })
+    await t.say("I wait four hours.")
+    expect(seats.of("faction", "tidemen")).toHaveLength(2)
+    expect(t.world.factions["tidemen"]!.scheme.at).toBe(2)
+    expect(JSON.stringify(playerView(t.world))).not.toContain("muffled")
+    await t.say("What do I see?")
+    expect(seats.of("narrator").at(-1)!.user).toContain("Something bumps softly against the quay steps")
+    expect(t.world.due).toEqual([])
+  })
+  it("puts a rumour about, which people there can repeat", async () => {
+    const { table: t, seats } = table({
+      director: [plan({ hours: 2 }), plan({ hours: 1 }), plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })],
+      faction: [{ move: "spread", rumour: "They say the stranger drowned her own brother.", place: "quay" }],
+    })
+    await t.say("I wait."); await t.say("I wait."); await t.say("What do they say of me?")
+    expect(seats.of("actor", "maud").at(-1)!.user).toContain("drowned her own brother")
+    expect(seats.of("actor", "maud").at(-1)!.user).not.toContain("Tidemen")
+  })
+})
+
+describe("a journey", () => {
+  it("lets the people of the other end answer, and keeps a sign for the hero's return", async () => {
+    const to = (id: string, then: string | null, who?: string) =>
+      plan({ seen: "The stranger leaves.", hours: 3, travel: { to: id, somewhereNew: null, then }, speakers: who === undefined ? [] : [{ who, does: "answers", gives: [] }] })
+    const { table: t, seats } = table({ director: [to("inn", "The stranger asks for a bed.", "ysolde"), to("quay", null)], actor: [line({ says: "Two coppers." })] })
+    const beat = await t.say("I go to the inn and ask for a bed.")
+    expect(beat.blocks.at(-1)).toMatchObject({ kind: "line", by: "ysolde", text: "Two coppers." })
+    expect(seats.of("actor", "ysolde")[0]!.user).toContain("asks for a bed")
+    expect(t.world.entries.find(e => e.text.includes("asks for a bed"))!.heard).toEqual(["hero", "ysolde"])
+    expect(t.world.due).toHaveLength(1)
+    await t.say("I go back.")
+    expect(seats.of("narrator").at(-1)!.user).toContain("bumps softly against the quay steps")
+  })
+})
+
+describe("a place nobody wrote", () => {
+  const mill = {
+    place: { id: "mill", name: "The Slack Mill", look: "A mill with still sails.", landmarks: [{ id: "mill.stone", name: "the millstone", look: "Cold, and wet." }] },
+    facts: [{ id: "mill.f1", text: "The miller grinds bones for the tanner at night.", tells: ["grinds bones"], about: ["mill.bram"] }],
+    people: [{ id: "mill.bram", name: "Bram", called: "the miller", look: "A pale man in flour.", voice: "Slow.", wants: "Quiet.", fears: "Visitors.", stance: "wary", knows: ["mill.f1"], covers: [{ fact: "mill.f1", cover: "Stands in front of the stone." }] }],
+    questions: [], clues: [{ id: "mill.c1", at: "mill.stone", text: "The flour in the groove is grey.", fits: ["mill.f1"], free: true }],
+  }
+  const go = () => plan({ seen: "The stranger leaves for the mill.", travel: { to: null, somewhereNew: "the old mill", then: null }, hours: 1 })
+  it("is written, checked and then entered", async () => {
+    const { table: t, seats } = table({ director: [go()], architect: [{ ...mill, people: [{ ...mill.people[0], look: "A man who grinds bones." }] }, mill] })
+    await t.say("I go to the old mill.")
+    expect(seats.of("architect")).toHaveLength(2)
+    expect(seats.of("architect")[1]!.user).toContain('the tell "grinds bones"')
+    expect(t.world.here).toBe("mill")
+    expect(t.world.people["mill.bram"]).toMatchObject({ place: "mill", covers: { "mill.f1": "Stands in front of the stone." } })
+    expect(seats.of("narrator")[0]!.user).toContain("The Slack Mill")
+    expect(seats.of("narrator")[0]!.user).not.toContain("grinds bones")
+  })
+  it("is not entered when it does not hold together", async () => {
+    const bad = { ...mill, clues: [{ ...mill.clues[0], at: "nowhere" }] }
+    const { table: t } = table({ director: [go()], architect: [bad, bad] })
+    await expect(t.say("I go to the old mill.")).rejects.toThrow(/does not hold together/)
+    expect(t.world.here).toBe("quay")
+    expect(t.save.events).toEqual([])
+  })
+})
+
+describe("a save", () => {
+  it("is what the events make of the seed, and opens again", async () => {
+    const { table: t } = table({ director: [plan({ seen: "x", clues: ["quay.c-scrape"], hours: 5 })], chronicler: [{ facts: [{ text: "The lid of one crate is broken.", about: ["quay.crates"] }], claims: [], gained: ["a nail"], lost: [] }] })
+    await t.say("I break a crate.")
+    expect(replay(t.save.seed, t.save.events)).toEqual(t.world)
+    const again = Table.open(JSON.parse(JSON.stringify(t.save)), { seats: script().provider })
+    expect(again.world).toEqual(t.world)
+    expect(again.world.hero.items).toContain("a nail")
+    expect(knows(again.world, "maud", "turn1.1")).toBe(true)
+  })
+  it("does not move when a call fails", async () => {
+    const { table: t } = table({ director: [plan({ clues: ["quay.c-scrape"], hours: 5 })], narrator: [() => { throw new Error("offline") }] })
+    const before = t.world
+    await expect(t.say("I look.")).rejects.toThrow("narrator: offline")
+    expect(t.world).toEqual(before)
+    await t.say("I look.") // and the table is not stuck
+    expect(t.world.turn).toBe(1)
+  })
+  it("keeps the beat when only the record keeping fails", async () => {
+    const { table: t, troubles } = table({ chronicler: [() => { throw new Error("offline") }] })
+    await t.say("I look.")
+    expect(t.world.beats).toHaveLength(1)
+    expect(troubles).toHaveLength(1)
+  })
+  it("takes a turn back, with all it changed", async () => {
+    const { table: t } = table({ director: [plan({ hours: 1 }), plan({ clues: ["quay.c-scrape"], hours: 5 })] })
+    await t.say("One.")
+    const before = t.world
+    await t.say("Two.")
+    expect(await t.undo()).toBe(true)
+    expect(t.world).toEqual(before)
+    await t.undo()
+    expect(await t.undo()).toBe(false)
+  })
+  it("plays one request once", async () => {
+    const { table: t, seats } = table()
+    const [a, b] = await Promise.all([t.say("I look.", "r1"), t.say("I look.", "r1")])
+    expect(b).toEqual(a)
+    expect(seats.of("director")).toHaveLength(1)
+    await expect(t.say("Something else.", "r1")).rejects.toThrow(/other words/)
+  })
+  it("shows the beat before the record is tidied", async () => {
+    const order: string[] = []
+    const onBeat = vi.fn(() => order.push("beat"))
+    const { table: t } = table({ chronicler: [() => { order.push("chronicler"); return { facts: [], claims: [], gained: [], lost: [] } }] }, { onBeat })
+    await t.say("I look.")
+    expect(order).toEqual(["beat", "chronicler"])
+  })
+})
+
+describe("the record of a scene", () => {
+  it("keeps what somebody claimed apart from what is so", async () => {
+    const { table: t } = table({
+      director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], actor: [line({ says: "He never came home." })],
+      chronicler: [{ facts: [], claims: [{ by: "maud", text: "Her nephew never came home." }], gained: [], lost: [] }],
+    })
+    await t.say("What is wrong?")
+    const view = playerView(t.world)
+    expect(view.told).toEqual([{ by: "the dockhand", text: "Her nephew never came home." }])
+    expect(view.journal).toEqual([])
+  })
+  it("tells the narrator nobody's name before the hero has heard it", async () => {
+    const { table: t, seats } = table({ director: [plan({ happens: ["Corl drops his lamp. Corl swears."] })] })
+    await t.say("I wait.")
+    expect(seats.of("narrator")[0]!.user).toContain("The tall watchman drops his lamp. The tall watchman swears.")
+  })
+  it("names the hero only to those who heard the name", async () => {
+    const ask = plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })
+    const { table: t, seats } = table({ director: [plan(), ask], chronicler: [{ facts: [{ text: `${quay().hero.name} broke the lamp.`, about: [] }], claims: [], gained: [], lost: [] }] })
+    await t.say("I break the lamp.")
+    await t.say("Well?")
+    const { user } = seats.of("actor")[0]!
+    expect(user).toContain("The stranger broke the lamp")
+    expect(user).not.toContain(quay().hero.name)
+  })
+})
+
+describe("a world the host keeps", () => {
+  it("is played for one move, and says what changed", async () => {
+    const seats = script({
+      director: [plan({ check: check({ on: "Corl" }), host: { edges: 1 } } as Partial<Plan>)],
+    })
+    const world = found(quay())
+    world.due.push({ place: "quay", text: "A bell rings out on the water." }, { place: "quay", text: "His boots are new.", quiet: true })
+    const asked: string[] = []
+    const rules: Rules = {
+      ...twoDice, travels: false, trustOpens: false,
+      host: { fields: z.object({ edges: z.number() }), rules: '- "edges": how much helps.', shows: () => "<pace>slow</pace>", problems: p => { asked.push(p.check!.on); return [] } },
+    }
+    const t = Table.over(world, { seats: seats.provider, rules })
+    const beat = await t.say("I lean on him.")
+    expect(beat.pending?.kind).toBe("check")
+    expect(asked).toEqual(["corl"]) // names are ids by then
+    expect(t.changes).toContainEqual({ k: "host", value: { edges: 1 } })
+    expect(world.turn).toBe(0) // the one given is left as it was
+    const [director] = seats.of("director")
+    expect(director!.system).toContain("how much helps")
+    expect(director!.system).not.toContain("warm or loyal")
+    expect(director!.user).toContain("<pace>slow</pace>")
+    expect(JSON.stringify(director!.schema)).toContain("edges")
+    expect(seats.of("narrator")[0]!.user).toContain("His boots are new.")
+    expect(t.world.entries.some(e => e.text === "His boots are new.")).toBe(false)
+    expect(() => t.save).toThrow(/host keeps/)
+    await expect(t.undo()).rejects.toThrow(/host keeps/)
+  })
+  it("keeps a secret from a friend, when the game says so", () => {
+    const w = apply(found(quay()), [{ k: "stance", who: "corl", to: "loyal" }])
+    const gives = plan({ speakers: [{ who: "corl", does: "gives", gives: ["quay.bribe"] }] })
+    expect(vet(w, gives, twoDice).problems).toEqual([])
+    expect(vet(w, gives, { ...twoDice, trustOpens: false }).problems).toHaveLength(1)
+    expect(vet(w, plan({ travel: { to: "inn", somewhereNew: null, then: null } }), { ...twoDice, travels: false }).plan.travel).toBeNull()
+  })
+  it("asks for the lines last when the page shows them last", async () => {
+    const mixed = { blocks: [{ prose: null, line: 1 }, { prose: "Then fog.", line: null }] }
+    const { table: t, seats } = table({
+      director: [plan({ speakers: [{ who: "maud", does: "answers", gives: [] }] })], narrator: [mixed, { blocks: [{ prose: "Fog.", line: null }, { prose: null, line: 1 }] }],
+    }, { linesLast: true })
+    const beat = await t.say("Well?")
+    expect(seats.of("narrator")).toHaveLength(2)
+    expect(beat.blocks.map(b => b.kind)).toEqual(["prose", "line"])
+  })
+  it("shows on a roll what was due", async () => {
+    const world = found(quay())
+    world.pending = { kind: "check", ...check(), stakes: { won: "w", lost: "l", cost: "", boon: "" }, seenBy: null } as Pending
+    world.due.push({ place: "quay", text: "A bell rings out on the water." })
+    const seats = script()
+    await Table.over(world, { seats: seats.provider, random: () => 0.99 }).roll()
+    expect(seats.of("narrator")[0]!.user).toContain("A bell rings")
+  })
+})
