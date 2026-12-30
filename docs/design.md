@@ -48,7 +48,7 @@ A stopped line does not cost the scene. It is left out, with any later line that
 Stopped prose costs one sentence. The warden reads the prose by the sentence, each as a line of its own, and what it stops is left out. So is a sentence that a wall stops: code tries the sentences of a stopped block one by one, and drops the whole block when the words of the fact run over two of them. No model is asked when the rest reads on by itself. Code says that it does not in these cases (`#mended` in `src/table.ts`):
 
 - The sentence opened the scene, and nothing after it in that block takes up the player's words.
-- The next one starts with "it", "but", "elle" or a word like these, or with "he" or "she" when the lost one named that person.
+- The next one opens on "it", "but", "elle" or a word like these, or on "he" or "she" when the lost one named that person.
 - Something later has a rarer word of the lost sentence that the player has not read elsewhere: a spoken line, more prose, or what the turn changed.
 
 The narrator then writes one sentence for that gap. It gets the rest of the scene and has the hero's eyes, so only the walls read what it wrote. When two gaps are missed, or nothing usable comes, the whole scene is written again.

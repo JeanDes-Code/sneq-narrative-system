@@ -17,17 +17,22 @@ export function sentencesOf(text: string): string[] {
   return out
 }
 
-const PERSON = /^["“«‘(\s—–-]*(?:he|she|they|his|her|their|him|them)(?![\p{L}])/iu
 /** In French "il" and "elle" can be a thing, and these words take up what was just told, or turn against it. */
 const THING = /^["“«‘(\s—–-]*(?:it|its|this|that|these|those|but|yet|so|il|elle|ils|elles|son|sa|ses|leurs?|ce|cela|ça|c['’]|celui|celle|mais|pourtant|alors)(?![\p{L}])/iu
+/** The same a few words in: "Under it, paper crackles", "Halfway up, he stops". */
+const LATER = /(?<![\p{L}])(?:it|them|celui|celle)(?![\p{L}])/iu
+const PERSON = /(?<![\p{L}])(?:he|she|they|his|her|their|him|il|elle|ils|elles|lui)(?![\p{L}])/iu
+const OPENING = 5
 const first = (s: string): string => /[\p{L}]+/u.exec(s)?.[0].toLowerCase() ?? ""
 
 /** Whether `next` is lost without the sentence `gone` that stood before it. `before`: what now stands there. `names`: those whom a text names. */
 export function hangs(next: string, gone: string, before: string, names: (text: string) => readonly string[]): boolean {
   // They spoke of the same: "He frowns. He looks up."
   if (before !== "" && first(next) === first(gone)) return false
-  if (THING.test(next)) return true
-  if (!PERSON.test(next)) return false
+  const opening = next.trim().split(/\s+/).slice(0, OPENING).join(" ")
+  // "She sets it by" speaks of what she had before: whether she is known decides.
+  if (THING.test(next) || (LATER.test(opening) && !PERSON.test(first(next)))) return true
+  if (!PERSON.test(opening)) return false
   const had = names(before)
   return before === "" || names(gone).some(n => !had.includes(n))
 }

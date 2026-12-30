@@ -32,6 +32,13 @@ describe("a sentence after one that was left out", () => {
     expect(hangs("Elle s'éteint.", "La lampe oscille.", "Maud lève la tête.", names)).toBe(true)
     expect(hangs("But nobody looks.", "A coin drops.", "Maud coils a rope.", names)).toBe(true)
   })
+  it("hangs too when the word comes a little later in it", () => {
+    expect(hangs("Under it, paper crackles.", "Her hand goes flat on her pocket.", "Maud coils a rope.", names)).toBe(true)
+    expect(hangs("Halfway up with it, he changes hands.", "Corl lifts the lamp.", "Maud coils a rope.", names)).toBe(true)
+    expect(hangs("Du menton, elle montre la porte.", "Maud ne répond pas.", "", names)).toBe(true)
+    expect(hangs("Puis elle te répond.", "La lampe oscille.", "Maud lève la tête.", names)).toBe(false)
+    expect(hangs("The rope creaks when the wind takes it.", "A gull lands.", "", names)).toBe(false)
+  })
   it("stands when somebody before it is still meant, or when it names its own", () => {
     expect(hangs("She sets it by.", "The lid rattles.", "Maud lifts the pot.", names)).toBe(false)
     expect(hangs("He looks up.", "He frowns.", "Corl counts.", names)).toBe(false)
