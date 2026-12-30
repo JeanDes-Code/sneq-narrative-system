@@ -21,6 +21,8 @@ export function sentencesOf(text: string): string[] {
 const THING = /^["“«‘(\s—–-]*(?:it|its|this|that|these|those|but|yet|so|il|elle|ils|elles|son|sa|ses|leurs?|ce|cela|ça|c['’]|celui|celle|mais|pourtant|alors)(?![\p{L}])/iu
 /** The same a few words in: "Under it, paper crackles", "Halfway up, he stops". */
 const LATER = /(?<![\p{L}])(?:it|them|celui|celle)(?![\p{L}])/iu
+/** A place that the lost sentence told: "She leaves the hand there". Not "there is". */
+const PLACE = /(?<![\p{L}])(?:there(?!['’]|\s+(?:is|are|was|were)(?![\p{L}]))|là)(?![\p{L}-])/iu
 const PERSON = /(?<![\p{L}])(?:he|she|they|his|her|their|him|il|elle|ils|elles|lui)(?![\p{L}])/iu
 const OPENING = 5
 const first = (s: string): string => /[\p{L}]+/u.exec(s)?.[0].toLowerCase() ?? ""
@@ -31,7 +33,7 @@ export function hangs(next: string, gone: string, before: string, names: (text: 
   if (before !== "" && first(next) === first(gone)) return false
   const opening = next.trim().split(/\s+/).slice(0, OPENING).join(" ")
   // "She sets it by" speaks of what she had before: whether she is known decides.
-  if (THING.test(next) || (LATER.test(opening) && !PERSON.test(first(next)))) return true
+  if (THING.test(next) || PLACE.test(opening) || (LATER.test(opening) && !PERSON.test(first(next)))) return true
   if (!PERSON.test(opening)) return false
   const had = names(before)
   return before === "" || names(gone).some(n => !had.includes(n))
