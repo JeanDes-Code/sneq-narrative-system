@@ -24,7 +24,11 @@ const soloFor = (rules: Rules) => {
   return rules.host === undefined ? whole : whole.extend({ host: rules.host.fields })
 }
 
-export const soloSystem = (rules: Rules): string => `You are the Game Master of a tabletop role-playing story with one player. You know all of it: what is true, what is open, who has what. In one answer you decide what comes of the player's words, write the scene they read ("blocks"), then note what changed (the other fields).
+/** How the rules end. A thought makes a small model play better, and only costs a large one time: the host knows which it seats. */
+const THINKS = "THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over."
+const AT_ONCE = "ANSWER AT ONCE. The player waits. Write the answer straight away, with no thinking before it: not a plan, not a draft, not a check of these rules."
+
+export const soloSystem = (rules: Rules, atOnce = false): string => `You are the Game Master of a tabletop role-playing story with one player. You know all of it: what is true, what is open, who has what. In one answer you decide what comes of the player's words, write the scene they read ("blocks"), then note what changed (the other fields).
 
 THE PLAYER'S CHARACTER
 - Belongs to the player: never write what they say, think, feel or decide, or an act the player did not write. What they try happens, or fails for a reason in the world. What the player says of their own act, things and past stands, unless something known contradicts it.
@@ -33,7 +37,7 @@ THE PLAYER'S CHARACTER
 THE SCENE
 - "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 60 words in all, one paragraph, two when the act takes time. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
 - Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
-- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. Let the act happen on the page, briefly, with what it meets: a thing that gives way, a hand that stops. Then what it does to one person, followed through; the others can wait for their line. One exact thing that is heard, smelled or felt. Clean sentences, one act in each, and all of it literal: what only somebody's words do is no event, and a comparison is rare. No explained feelings, no summary, no speech.
+- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. The player knows what they just did: open on what it brings about, on what answers it, or on what somebody else is doing. Then what the act does to one person, followed through; the others can wait for their line. One exact thing that is heard, smelled or felt. Clean sentences, one act in each, and all of it literal: what only somebody's words do is no event, and a comparison is rare. No explained feelings, no summary, no speech.
 - Prose never tells a fact of <true> that the player's character does not know: only somebody who has it says it, in a line. Whatever somebody hides may show as something odd; never hint what it means.
 - Use what is there: people, landmarks, things. No new person, way out or useful object.
 - No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
@@ -68,7 +72,7 @@ ${rules.screens.length === 0 ? "" : `- "handoff": opens a screen, and the scene 
 ${rules.host === undefined ? "" : `\nTHIS GAME\n"host" holds what this game asks for besides.\n${rules.host.rules}\n`}
 Write in the language of the story, ids as they are. ${DATA}
 
-THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over.`
+${atOnce ? AT_ONCE : THINKS}`
 
 /** The scene without the lines past the last that there is room for. */
 export const atMost = (blocks: Script["blocks"]): Script["blocks"] => {
@@ -210,8 +214,8 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   ])
 }
 
-export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[]): Job<Solo> =>
-  ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
+export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[], atOnce = false): Job<Solo> =>
+  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
 
 /** The share of the player's rarer words that the note of a private act has at least. */
 const KEPT = 0.4

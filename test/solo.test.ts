@@ -24,6 +24,20 @@ describe("a turn that one call decides and writes", () => {
     expect(seats.of("director")).toHaveLength(1)
   })
 
+  it("ends its rules on the brief thought, or on none when the host asks for that", async () => {
+    const systemOf = async (options: Parameters<typeof table>[1]) => {
+      const { table: t, seats } = alone({ solo: [turn(TALK)] }, options)
+      await t.say("What news?")
+      return seats.of("solo")[0]!.system
+    }
+    const thinks = "\n\nTHINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over."
+    const atOnce = "\n\nANSWER AT ONCE. The player waits. Write the answer straight away, with no thinking before it: not a plan, not a draft, not a check of these rules."
+    const usual = await systemOf({})
+    expect(usual.endsWith(thinks)).toBe(true)
+    expect(await systemOf({ soloAtOnce: false })).toBe(usual)
+    expect(await systemOf({ soloAtOnce: true })).toBe(usual.slice(0, -thinks.length) + atOnce)
+  })
+
   it("shows its scene and keeps what it noted, with no director, cast or narrator", async () => {
     const { table: t, seats, troubles } = alone({ solo: [turn([...TALK.slice(0, 2), said("corl", "Leave it, Maud.", { stance: "warm" })], { happens: ["The rope lies loose."], hours: 1 })] })
     const beat = await t.say("What news?")

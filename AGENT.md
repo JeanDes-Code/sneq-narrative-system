@@ -34,6 +34,8 @@ With that setting, `.githooks/pre-commit` runs `pnpm typecheck` and `pnpm lint` 
 ## Rules
 
 - A prompt for an actor, a faction, the narrator or the chronicler is built from `src/view.ts` and goes through `#as` in `table.ts`, which seals it. Never put a secret in one with an instruction to keep it. `solo` is the exception: it sees all, as the director does, and its scene is shown only once code and the warden have read it.
+- The prompt of `solo` has two endings, a brief thought (the default) and `soloAtOnce`. The host picks, because only it knows the model.
+- After a change to that prompt, count or play it with both: Sonnet with the thought, Opus at once (`bench/run.mjs --solo --solo-model <id> --solo-at-once`).
 - No agent has to remember a step. If something must happen, code does it.
 - What goes wrong in a plan is taken out and named. It never fails the turn.
 - A new event needs a case in `applyTo`, and old saves must still replay.

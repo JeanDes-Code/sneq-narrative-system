@@ -58,6 +58,8 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A place that the director names in its own words is entered when the world has it, so the architect no longer writes it and its people a second time.
 - A name that the hero has heard stays in the prose when somebody they have not met has the same name.
 - A line written again that says more of a confidence than the stopped one counts as stopped. When no new line can stand, the player asked nothing and somebody else speaks, the scene is shown without it.
+- A scene written in one call opens on what the player's act brings about, not on the act told again.
+- `soloAtOnce` in the options of the table has the `solo` seat answer without its brief thought, for a model that plays well without one.
 
 ## 0.6.2 (2026-09-08)
 

@@ -96,6 +96,8 @@ const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbo
 
 **One call for the turn.** Name a `solo` seat and one call decides what happens and writes the scene: `{ default: anthropic(), cast: anthropic(), solo: anthropic() }`. There is one long call to wait for, not two, and a gesture can mean something because its writer knows what is going on. If the provider streams, the checks run while the answer is still being written. That writer reads every secret, so nothing stands between a secret and the page but the checks on what it wrote: the same check of words, and the warden's seat, which reads the whole scene, and each line that could give away what you told somebody else in confidence. A line that fails, or a sentence of the prose, is left out or written again alone. When the scene can not stand without it, the turn goes on from its plan with the cast, or the actors and the narrator. `onTrouble` gets the reason. Journeys always go that way. With `onBlock`, the scene is handed over when it has been read, not as it is written.
 
+That call thinks briefly first, which a model of the size of Sonnet needs to play well. With `soloAtOnce: true` in the options of the table it answers at once: sooner and cheaper, for a larger model such as Opus.
+
 `mailbox` writes each call to a file and waits for an answer file, so another agent, a script or a person can take a seat.
 
 ## Read next
