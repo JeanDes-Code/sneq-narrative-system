@@ -9,7 +9,7 @@ import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
 import { called, calls, confidedFact, factsOf, givenIn, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
-import { Script } from "./cast.js"
+import { onlySaid, Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
 import { block, DATA, hour, join, list } from "./shared.js"
 
@@ -211,7 +211,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
 }
 
 export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[]): Job<Solo> =>
-  ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, check })
+  ({ role: "solo", as: null, system: soloSystem(rules), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
 
 /** The share of the player's rarer words that the note of a private act has at least. */
 const KEPT = 0.4

@@ -6,6 +6,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
+import { wordsSaid } from "../spoken.js"
 import { called, confidedFact, inConfidence, inTheirWords, memoryLine, mindView, saysName, sharedLine, wholeOf } from "../view.js"
 import { HERO, present, STANCES, type Entry, type Fact, type Id, type World } from "../world.js"
 import { WAYS, type Cue } from "./actor.js"
@@ -24,6 +25,13 @@ export const Script = z.object({
   })),
 })
 export type Script = z.infer<typeof Script>
+
+/** A scene whose lines hold only what is said. A line that was a gesture and nothing else is gone. */
+export const onlySaid = (blocks: Script["blocks"]): Script["blocks"] => blocks.flatMap(b => {
+  if (!b.who || !b.says) return [b]
+  const says = wordsSaid(b.says)
+  return says === "" ? [] : says === b.says ? [b] : [{ ...b, says }]
+})
 
 /** How many lines and how many blocks of prose a scene holds at most. */
 export const MOST_LINES = 5
@@ -241,6 +249,7 @@ export function castJob(w: World, cues: readonly Cue[], now: readonly string[], 
     held: [...new Map([...cues.flatMap(c => [...view(c.who).facts, ...view(c.who).handed]), ...found].map(f => [f.id, f])).values()],
     job: {
       role: "cast", as: null, system: CAST_SYSTEM, user: join([...seen, ...moment, ...told, ...shared, ...some, ...parts, "Write the scene."]), schema: Script,
+      tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }),
       check: a => {
         const lines = a.blocks.filter(b => b.who)
         const prose = a.blocks.filter(b => !b.who && b.prose?.trim())

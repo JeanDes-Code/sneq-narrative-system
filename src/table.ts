@@ -18,7 +18,7 @@ import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
 import {
-  applyTo, found, HERO, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
+  applyTo, found, HERO, heardOnly, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
 } from "./world.js"
 import { called, carries, factsOf, heardBy, inTheirWords, keptBack, repeats, saysName, seal, sharedWords, speaksTo, speechOf, SPOKEN } from "./view.js"
@@ -132,6 +132,7 @@ export class Table {
     this.#events = events
     this.#seed = "facts" in from ? null : from
     this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
+    if ("facts" in from) this.#world.entries = heardOnly(this.#world.entries)
     this.#rules = options.rules ?? twoDice
     this.#random = options.random ?? Math.random
     this.#cast = typeof options.seats !== "function" && options.seats["cast"] !== undefined

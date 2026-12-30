@@ -38,6 +38,8 @@ export interface Job<T> {
   role: Role; as: string | null; system: string; user: string; schema: z.ZodType<T>
   /** What an answer means by a field it leaves out. These fields of an object are not required of the model. */
   empty?: Record<string, unknown>
+  /** Puts an answer in the form in which it is read, before anything else is done with it. */
+  tidy?: (value: T) => T
   /** Problems the answer has, in words its writer can act on. None: it is taken. */
   check?: (value: T) => string[]
   onText?: (soFar: string) => void
@@ -111,6 +113,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall, signal }: 
       if (quit !== undefined) signal?.removeEventListener("abort", quit)
     }
     const parsed = job.schema.safeParse(whole(answer.value))
+    if (parsed.success && job.tidy !== undefined) parsed.data = job.tidy(parsed.data)
     const problems = parsed.success ? (job.check?.(parsed.data) ?? []) : [`the answer does not follow the schema: ${z.prettifyError(parsed.error)}`]
     onCall?.({ role: job.role, as: job.as, ms: Date.now() - started, attempt, problems, usage: answer.usage ?? null })
     if (parsed.success) {

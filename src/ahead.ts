@@ -1,6 +1,6 @@
 /** What can be read of an answer that is still being written, and the calls that can start on it before it is whole. */
 
-import { Script } from "./agents/cast.js"
+import { onlySaid, Script } from "./agents/cast.js"
 import { ask, type AskOptions, type Job } from "./seat.js"
 
 /** The parts of an answer that are whole so far. */
@@ -51,7 +51,7 @@ export function partsOf(text: string): Parts {
       if (depth === 2 && key === "blocks" && !broken) {
         const read = parsed(text.slice(block, i + 1))
         if (read === null) broken = true
-        else out.blocks.push(read)
+        else out.blocks.push(...onlySaid([read]))
       } else if (depth === 1) end(i + 1)
       else if (depth === 0) end(i)
     } else if (c === "," && depth === 1) end(i)

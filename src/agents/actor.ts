@@ -2,6 +2,7 @@
 
 import { z } from "zod"
 import type { Job } from "../seat.js"
+import { wordsSaid } from "../spoken.js"
 import { called, confidedFact, factsOf, inTheirWords, mindView } from "../view.js"
 import { present, STANCES, type Id, type World } from "../world.js"
 import type { Intent } from "./director.js"
@@ -76,6 +77,7 @@ export function actorJob(w: World, cue: Cue, now: readonly string[], shown = fal
   const has = new Set([...factsOf(w, cue.who).map(f => f.id), ...cue.gives])
   return {
     role: "actor", as: cue.who, system: ACTOR_SYSTEM, user: actorPrompt(w, cue, now, shown), schema: Line,
+    tidy: l => (l.says === null ? l : { ...l, says: wordsSaid(l.says) || null }),
     check: l => [
       ...(l.says === null && l.does === null ? ["you neither say nor do anything"] : []),
       ...(l.says !== null && l.says.length > 500 ? ["you talk too long: one or two sentences"] : []),

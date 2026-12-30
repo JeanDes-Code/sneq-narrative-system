@@ -5,6 +5,8 @@
  * undone. `apply` is the only function that changes one.
  */
 
+import { wordsSaid } from "./spoken.js"
+
 export type Id = string
 export const HERO = "hero"
 
@@ -258,6 +260,13 @@ function addPlace(w: World, seed: PlaceSeed): void {
   for (const p of seed.people) for (const f of p.knows) learn(w, p.id, f, "always", null)
 }
 
+/** The record with nothing but words in what people said: a world from before that was so has gestures in its lines. */
+export const heardOnly = (entries: readonly Entry[]): Entry[] => entries.flatMap(e => {
+  if (e.kind !== "said" || e.by === HERO) return [e]
+  const text = wordsSaid(e.text)
+  return text === e.text ? [e] : text === "" ? [] : [{ ...e, text }]
+})
+
 /** The world after one event. The one given is left as it was. */
 export function apply(before: World, events: readonly Event[]): World {
   const w = structuredClone(before)
@@ -269,7 +278,7 @@ export function apply(before: World, events: readonly Event[]): World {
 export function applyTo(w: World, e: Event): void {
   switch (e.k) {
     case "turn": w.turn += 1; w.request = e.request; return
-    case "entry": w.entries.push(e.entry); return
+    case "entry": w.entries.push(...heardOnly([e.entry])); return
     case "learn": learn(w, e.mind, e.fact, e.how, e.from); return
     case "fact":
       w.facts[e.fact.id] = e.fact
