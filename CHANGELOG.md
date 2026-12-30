@@ -6,6 +6,7 @@ Notable changes per release. Entries up to 0.6.2 describe the earlier design, an
 
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
+- The shelf keeps each line once. One that an earlier build wrote is taken as empty, which costs one prompt at the full price.
 - What the player says of themselves (a trade, a past, family, a habit, what they never did) is copied out by the chronicler (`World.selves`) and, when the player speaks of themselves again, is in the prompt of each person who heard it, whatever words they use now.
 - A movement that the player kept out of the others' sight (behind the back, under a table, in the palm) is no longer in what those who stood by remember.
 - Somebody who walked out can come back. The director is told how long ago they left and on what, and a move brings them in: they speak and hear in that turn, and know nothing that was said while they were away.

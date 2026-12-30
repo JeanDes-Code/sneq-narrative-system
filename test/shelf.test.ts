@@ -61,6 +61,19 @@ describe("the shelf", () => {
     add(["b", "a", "c"], "b, told to all")
     expect(shelf.parts.map(p => p.text)).toEqual(["line a\nline c", "b, told to all"])
   })
+  it("holds each line once", () => {
+    const shelf = emptyShelf()
+    put(shelf, ["first", "second"])
+    put(shelf, ["first", "second", "third"], { foot: "1" })
+    for (const id of ["first", "second", "third"]) expect(JSON.stringify(shelf).split(`line ${id}`)).toHaveLength(2)
+  })
+  it("starts over from one that an older build wrote", () => {
+    const old = { ...emptyShelf(), head: "H", foot: FOOT, wanted: ["a"], parts: [{ text: "line a\nline z", lines: [{ id: "a", text: "line a" }, { id: "z", text: "line z" }] }] } as unknown as Shelf
+    expect(put(old, ["a", "b"])).toEqual(new Set(["a", "b"]))
+    const fresh = emptyShelf()
+    put(fresh, ["a", "b"])
+    expect(old).toEqual(fresh)
+  })
   it("starts over in another place", () => {
     const shelf = emptyShelf()
     put(shelf, ["a", "b"])
