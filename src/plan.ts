@@ -17,6 +17,19 @@ export function idOf(w: World, raw: string): Id {
   return hits.length === 1 ? hits[0]!.id : raw
 }
 
+/** Words on the way to a place, before its name. */
+const TOWARDS = /^(?:(?:go|back|on|up|down|over|out|along|to|towards?|into|at|by|the|a|an|vers|jusqu['’]?|à|au|aux|en|la|le|les)\s+|(?:l|jusqu)['’]\s*)+/iu
+
+/**
+ * The place that these words name, and nothing beside it. The writers are only told of the places that the hero has seen:
+ * for another one they ask for a new place, which would be a second one of the same name, with a second one of everybody.
+ */
+function placeNamed(w: World, words: string): Id | null {
+  const bare = (s: string): string => s.split(/[,;(]/)[0]!.trim().replace(TOWARDS, "").replace(/[\s.!]+$/, "")
+  const hits = Object.values(w.places).filter(p => bare(words) !== "" && same(bare(p.name), bare(words)))
+  return hits.length === 1 ? hits[0]!.id : null
+}
+
 export function withIds(w: World, plan: Plan): Plan {
   const id = (s: string) => idOf(w, s)
   return {
@@ -26,7 +39,7 @@ export function withIds(w: World, plan: Plan): Plan {
     shared: plan.shared.map(s => ({ ...s, who: id(s.who) })),
     check: plan.check && { ...plan.check, on: id(plan.check.on), wins: plan.check.wins.map(id), onlooker: plan.check.onlooker && id(plan.check.onlooker) },
     handoff: plan.handoff && { ...plan.handoff, against: plan.handoff.against && id(plan.handoff.against) },
-    travel: plan.travel && { ...plan.travel, to: plan.travel.to && id(plan.travel.to) },
+    travel: plan.travel && { ...plan.travel, to: plan.travel.to ? id(plan.travel.to) : placeNamed(w, plan.travel.somewhereNew ?? "") },
     moves: plan.moves.map(m => ({ ...m, who: id(m.who), to: m.to && id(m.to) })),
     harmed: plan.harmed.map(h => ({ ...h, who: id(h.who) })),
   }

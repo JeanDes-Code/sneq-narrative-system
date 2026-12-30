@@ -227,6 +227,17 @@ describe("a place nobody wrote", () => {
     expect(seats.of("narrator")[0]!.user).toContain("The Slack Mill")
     expect(seats.of("narrator")[0]!.user).not.toContain("grinds bones")
   })
+  it.each(["INN", "up to INN, by the low road", "INN."])("is not written a second time when the world has it unseen: %j", async words => {
+    const inn = quay().places.find(p => p.place.id === "inn")!.place.name
+    const { table: t, seats } = table({ director: [plan({ seen: "The stranger leaves.", travel: { to: null, somewhereNew: words.replace("INN", inn), then: null }, hours: 1 })] })
+    await t.say("I go to the inn.")
+    expect(seats.of("architect")).toHaveLength(0)
+    expect(t.world.here).toBe("inn")
+  })
+  it("is another one when its words only start from a place of the world", () => {
+    const inn = quay().places.find(p => p.place.id === "inn")!.place.name
+    for (const where of [`the cellar behind ${inn}`, `${inn} Hill`]) expect(vet(found(quay()), plan({ travel: { to: null, somewhereNew: where, then: null } }), twoDice).plan.travel?.to).toBeNull()
+  })
   it("is not entered when it does not hold together", async () => {
     const bad = { ...mill, clues: [{ ...mill.clues[0], at: "nowhere" }] }
     const { table: t } = table({ director: [go()], architect: [bad, bad] })

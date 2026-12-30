@@ -13,6 +13,18 @@ function named() {
   return seed
 }
 
+describe("two people of one name", () => {
+  it("leave the name to whoever has heard it of one of them", () => {
+    const seed = named()
+    seed.places[1]!.people[0]!.name = "Maud Vane"
+    const w = found(seed)
+    expect(inTheirWords(w, HERO, "Corl Vane's cuffs are clean.")).toBe("The tall watchman's cuffs are clean.")
+    expect(inTheirWords(w, HERO, "Maud Vane's cuffs are clean.")).not.toContain("Maud")
+    w.names[HERO] = ["maud"]
+    expect(inTheirWords(w, HERO, "Maud Vane's cuffs are clean.")).toBe("Maud Vane's cuffs are clean.")
+  })
+})
+
 describe("a first name", () => {
   it("is a name, for the hero who says it and for those who hear it", async () => {
     const { table: t } = table({

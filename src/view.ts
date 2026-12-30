@@ -391,14 +391,18 @@ export function speaksTo(w: World, text: string, who: Id): boolean {
   return lead !== undefined && new RegExp(`(?:(?<![\\p{L}])(?:to|à)\\s+(?:${naming(w, who)})(?![\\p{L}\\p{N}'’])|(?<![\\p{L}\\p{N}])(?:${naming(w, who)}),?$)`, "iu").test(lead)
 }
 
+const nameOf = (w: World, who: Id): string => (who === HERO ? w.hero.name : w.people[who]!.name)
+
 /** A line of the director or of the record, with the names that `mind` has not heard put as what they would call them. */
 export function inTheirWords(w: World, mind: Id, text: string): string {
   const instead = new Map<string, string>()
+  // Two can have one name. Who has heard it of the one can hear it.
+  const known = new Set([HERO, ...Object.keys(w.people)].filter(id => id === mind || called(w, mind, id) === nameOf(w, id)).map(id => nameOf(w, id)))
   for (const id of [HERO, ...Object.keys(w.people)]) {
     if (id === mind) continue
-    const real = id === HERO ? w.hero.name : w.people[id]!.name
+    const real = nameOf(w, id)
     const theirs = called(w, mind, id)
-    if (real !== "" && theirs !== real) for (const said of [real, ...ownWords(w, id)]) instead.set(said, theirs)
+    if (real !== "" && !known.has(real) && theirs !== real) for (const said of [real, ...ownWords(w, id)]) instead.set(said, theirs)
   }
   if (instead.size === 0) return text
   // One pass, the longer first: a full name goes as one, and what is put in is not read again.
