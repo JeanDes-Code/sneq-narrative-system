@@ -7,7 +7,7 @@ import * as lib from "../../src/index.ts"
 import { writeJson } from "../common.mjs"
 import { sneqEngine } from "../engine.mjs"
 import { waitChain, waits } from "../metrics.mjs"
-import { claudeRunner, fake, follower } from "../providers.mjs"
+import { claudeRunner, fake, follower, resultIn } from "../providers.mjs"
 import { otherRun } from "../run.mjs"
 import { smoke } from "./written.mjs"
 
@@ -87,6 +87,12 @@ describe("a turn that is read while it is written", () => {
     expect(played.calls.filter(c => c.dropped).map(c => c.role)).toEqual(["warden"])
     expect(played.calls.find(c => c.role === "solo").streamed).toBe(true)
   })
+  it("has its result in the last line of that type, whatever the order of its keys", () => {
+    const out = ['mise {', '{"type":"stream_event","event":{"type":"result"}}', '{"duration_api_ms":841,"type":"result","result":"{}"}', ""].join("\n")
+    expect(JSON.parse(resultIn(out)).duration_api_ms).toBe(841)
+    expect(resultIn("mise")).toBeUndefined()
+  })
+
   it("is followed by the text of its one tool", () => {
     const seen = []
     const line = follower(t => seen.push(t))

@@ -54,6 +54,9 @@ export function follower(onText) {
   }
 }
 
+/** The last word of a `stream-json` output, as text. Its keys come in any order. */
+export const resultIn = out => out.split("\n").findLast(l => { try { return JSON.parse(l).type === "result" } catch { return false } })
+
 async function once(job) {
   const argv = [
     "-p", "--safe-mode", "--no-chrome", "--permission-mode", "default", "--disable-slash-commands", "--setting-sources", "",
@@ -63,7 +66,7 @@ async function once(job) {
   const { out, err, code } = await run("claude", argv, { input: job.user, cwd: job.cwd, signal: job.signal, ...(job.onText ? { onLine: follower(job.onText) } : {}) })
   let r
   // The command can print other lines before its answer.
-  try { r = JSON.parse(job.onText ? out.split("\n").find(l => l.startsWith('{"type":"result"')) : out.slice(Math.max(0, out.search(/^\{"/m)))) }
+  try { r = JSON.parse(job.onText ? resultIn(out) : out.slice(Math.max(0, out.search(/^\{"/m)))) }
   catch { throw new Error(`the claude command gave no answer (exit ${code}): ${(err || out).slice(0, 300)}`) }
   const u = r.usage ?? {}
   const usage = {
