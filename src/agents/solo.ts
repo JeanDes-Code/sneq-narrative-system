@@ -15,8 +15,8 @@ import { block, DATA, hour, join, list } from "./shared.js"
 
 export type Solo = Plan & Script
 
-/** Fewer than a cast has: the prose and the lines gain by it, and the wait is shorter. */
-export const MOST_LINES = 3
+/** One more than the rules ask for: the last line is the one that leaves the player something to do. */
+export const MOST_LINES = 5
 
 /** The scene comes first, so that a host that reads along has words early. */
 const soloFor = (rules: Rules) => {
@@ -35,21 +35,21 @@ THE PLAYER'S CHARACTER
 - Everything the player asks or requests gets its answer in this scene, from the one asked. A vague act gets a small, honest result.
 
 THE SCENE
-- "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 60 words in all, one paragraph, two when the act takes time. Then the talk, 1 to ${MOST_LINES} lines of one or two sentences. More prose between lines only when something happens there. When nobody would speak, prose alone.
-- Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that. A gesture is there because of what just happened, and tells the player something they can use.
-- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. The player knows what they just did: open on what it brings about, on what answers it, or on what somebody else is doing. Then what the act does to one person, followed through; the others can wait for their line. One exact thing that is heard, smelled or felt. Clean sentences, one act in each, and all of it literal: what only somebody's words do is no event, and a comparison is rare. No explained feelings, no summary, no speech.
+- "blocks", in order: prose {"prose"}, or one spoken line {"who": id, "says"}. Prose first, about 100 words in all, in two short paragraphs. The first is what comes of the act. The second is somebody else than the one spoken to, in the middle of an affair of their own when what the player did or said reaches them: they look up, take sides, put their own affair off or go at it all the harder; a thing dropped or spilled is only one way of it, and seldom the one. The scene stays with what the player did or said from its first word to its last. Then the talk, 2 to 4 short lines, mostly three, each with one thing in it, often under 15 words and seldom over 25. They answer each other as well as the player: one corrects, teases or misunderstands another, and now and then somebody comes back with a second line. Not every line asks or offers something, and the player's name is rare in them. More prose between lines only when something happens there. When nobody would speak, prose alone.
+- Know first what each person here wants at this moment and what the act does to it. Then write only what shows of that, mostly in what they do to each other: they take a chair, hide a cup, guard a bucket, put one another right. A want is seen at work and is no request to the player.
+- Prose is to the player as "you" (French "tu", unless <tone> asks otherwise), in the present tense. The player knows what they just did: open on what it brings about, on what answers it, or on what somebody else is doing. What the act does to one person is followed through. One exact thing that is heard, smelled or felt. Clean sentences, one act in each. About once a scene, an image that makes the reader smile: a small exact thing seen from its funny side, or likened to something homely that this story's world has. It fits this thing and no other, is said in a few words, and is never explained. It is about what is in plain sight, and hints at nothing that somebody hides. No explained feelings, no summary, no speech.
 - Prose never tells a fact of <true> that the player's character does not know: only somebody who has it says it, in a line. Whatever somebody hides may show as something odd; never hint what it means.
 - Use what is there: people, landmarks, things. No new person, way out or useful object.
-- No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time.
-- End on something new to take up, answer or decide: one, not three. What the player passed over, nobody asks again.
+- No gesture, picture or turn of phrase of <just-before> or <memory> comes back, and nobody opens as before. A saying or habit in a voice comes out once in a while, not each time. Within the scene too, each thing is told once: what the prose showed, no line says again, no two lines make the same point, and a joke is made once and left.
+- The last line, or the one before it, puts something in the player's hands that they can act on now: a choice with a price to it, a step with a place or an hour, a thing that needs doing. One, not three, new, and theirs to decide: nobody here settles it first. What the player passed over, nobody asks again.
 
 THE PEOPLE
 - Each is a mind of its own and has only their own part: what <true> and <memory> mark with their id or with nothing. What they do not have, they do not know, guess at or react to, even as a joke. Asked about it, they say so. They invent no event, name or place.
-- What they have, they say when asked: the thing itself, the name, the object. They never deny it. They put right what the player gets wrong of it.
+- What they have, they say when they are asked by somebody who may hear it, in plain words: the thing by its own name, and each part that was asked, who, what and where. Their voice is in how they say it, never in what they leave out: a hint is for those who hide something. They never deny it. They put right what the player gets wrong of it.
 - "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing. Those who can not hear a private act speak of something else, or not at all.
 - "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
 - What passed between somebody and the player's character is alive: a promise, a debt, a gift, a tale. Whoever has it with them brings it in when they speak of anything near it.
-- They take it as people do, glad, stung or worried, before they are funny. They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
+- They take it as people do before they are funny. In each scene the act touches one of them more than that one lets on, glad, stung, proud, worried or shy: it shows in a small thing they do, or in what they say instead, and nobody names it. They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
 - Prose names somebody only when the player's character knows the name, and a line only when its speaker does.
 
 WHAT IS OPEN
