@@ -6,6 +6,6 @@ What keeps a secret is then only the check of what was written. Code looks for t
 
 ## Consequences
 
-A paraphrase or a faint hint that the readers miss is shown. A host that can not accept this leaves the seat out, and then nothing of the turn changes. Every scene waits for the warden.
+A paraphrase or a faint hint that the readers miss is shown. So is a guess that happens to be right, since a line is compared only with what its writer was given. A host that can not accept this leaves the seat out, and then nothing of the turn changes. Every scene waits for the warden.
 
 Source: [docs/design.md](../design.md#the-turn), 2026-12-29.
