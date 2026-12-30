@@ -155,7 +155,7 @@ describe("a scene that can not stand is written again from its plan", () => {
   it("when a line gives it and does not say so, and again when asked for that line alone", async () => {
     await fallsBack(turn([prose("Fog."), said("corl", bribe.text)]), { actor: [1, 2].map(() => ({ says: bribe.text, does: null, lying: false, tells: [], stance: null })) })
   })
-  it("when the prose gives it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")])) })
+  it("when the prose gives it, is all there is, and nothing comes for it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")]), { narrator: [() => { throw new Error("offline") }] }) })
   it("when somebody speaks who is not there", async () => { await fallsBack(turn([prose("Fog."), said("maud", "Hm."), said("nobody", "Boo.")])) })
   it("when its check is refused", async () => { await fallsBack(turn(TALK, { check: check({ on: "nowhere" }) })) })
   it("when a clue is refused", async () => { await fallsBack(turn(TALK, { clues: ["no.such"] })) })

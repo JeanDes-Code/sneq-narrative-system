@@ -57,7 +57,7 @@ The **Seat**, taken only when named, that returns the **Plan** and writes its sc
 The **Seat** that reads the free lines on their way to the player and names each **Leak**.
 
 **Narrator**:
-The **Seat** that writes what the player reads, around the spoken lines. With a **Cast**, only when nobody speaks.
+The **Seat** that writes what the player reads, around the spoken lines. With a **Cast**, only when nobody speaks. With a **Solo**, also one sentence that the scene lost and can not do without.
 
 **Chronicler**:
 The **Seat** that reads a **Beat** and keeps what must stay true, and what people claimed.

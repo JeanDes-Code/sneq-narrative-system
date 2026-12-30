@@ -10,10 +10,11 @@ import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob, MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
 import { atRisk, confidences, keeperJob, letsOut, namesIt, saidAloud, theirOwn, type Spoken } from "./agents/keeper.js"
-import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
+import { gapJob, narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { Ahead, partsOf } from "./ahead.js"
 import { apartFrom, askedFirst, atMost, broughtBack, planOf, soloJob, type Solo } from "./agents/solo.js"
 import { gives, hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
+import { hangs, sentencesOf } from "./sentences.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
@@ -587,12 +588,12 @@ export class Table {
    * among the free lines of the plan, when it was asked.
    */
   async #standing(
-    w: World, blocks: Script["blocks"], asked: Plan, plan: Plan, cues: readonly Cue[], now: readonly string[], near: readonly Id[], player: string, ahead: Ahead,
+    w: World, whole: Script["blocks"], asked: Plan, plan: Plan, cues: readonly Cue[], now: readonly string[], near: readonly Id[], player: string, ahead: Ahead,
     warden: (scene: { blocks: Script["blocks"]; mine: (who: Id) => Id[] }, first: boolean) => Promise<string[] | null>,
   ): Promise<{ kept?: { acted: Acted; events: Event[] }; read?: string[] | null }> {
     const tell = (what: string): void => { this.options.onTrouble?.(new SeatError("solo", what)) }
     const no = (why: string): void => tell(`the scene is written again: ${why}`)
-    const why = apartFrom(w, blocks, asked, plan)
+    const why = apartFrom(w, whole, asked, plan)
     if (why !== null) { no(why); return {} }
     const gives = new Map(cues.map(c => [c.who, c.gives]))
     const mine = (who: Id): Id[] => {
@@ -610,19 +611,29 @@ export class Table {
     const stopped = async (written: Script["blocks"], first: Awaited<ReturnType<typeof play>>, only: Script["blocks"] = written) => {
       const walls = first.acted.stopped.map(t => t.trim())
       const [read, slips] = await Promise.all([warden({ blocks: only, mine }, only === written), this.#slips(w, written, only.filter(b => !walls.includes(textOf(b))), near, player, only === written ? ahead.had : null, ahead)])
-      return { read, bad: read === null || slips.unread.length > 0 ? null : [...walls, ...read, ...slips.out].filter(l => written.some(b => textOf(b) === l)) }
+      return { read, bad: read === null || slips.unread.length > 0 ? null : [...walls, ...read, ...slips.out].filter(l => written.some(b => textOf(b) === l || (!b.who && sentencesOf(textOf(b)).some(s => s.trim() === l)))) }
     }
 
-    const first = await play(blocks)
+    const first = await play(whole)
     // A stopped line of the plan is only left out of what is kept: the scene was read for itself.
-    const { read, bad } = await stopped(blocks, first)
-    if (bad === null) { no("it was not read"); return { read } }
-    if (bad.length === 0) {
+    const { read, bad: found } = await stopped(whole, first)
+    if (found === null) { no("it was not read"); return { read } }
+    if (found.length === 0) {
       if (first.left === null) { no("a wall stopped it"); return { read } }
       return { kept: { acted: first.acted, events: first.trial.events }, read }
     }
-    const lost = blocks.find(b => bad.includes(textOf(b)) && (!b.who || !cues.some(c => c.who === idOf(w, b.who!))))
+    const lost = whole.find(b => b.who && found.includes(textOf(b)) && !cues.some(c => c.who === idOf(w, b.who!)))
     if (lost !== undefined) { no(`"${textOf(lost)}" was stopped`); return { read } }
+    const mended = await this.#mended(w, whole, found, now.filter(l => l !== HUSHED && !(read ?? []).includes(l)), player, async b => (await play(b)).acted.stopped.map(t => t.trim()))
+    if ("why" in mended) { no(mended.why); return { read } }
+    const { blocks } = mended
+    const bad = found.filter(l => blocks.some(b => b.who && textOf(b) === l))
+    if (bad.length === 0) {
+      const { trial, acted, left } = await play(blocks)
+      if (left === null || acted.stopped.length > 0) { no(`it does not stand without "${mended.gone}"`); return { read } }
+      tell(`a sentence was ${mended.filled ? "written again" : "left out"}: "${mended.gone}"`)
+      return { kept: { acted, events: trial.events }, read }
+    }
     /** Whoever was asked, or had something to give, still has to say something. */
     const asks = (who: Id): boolean => who === askedFirst(w, player) || cues.some(c => c.who === who && c.gives.length > 0)
     // What repeats the words of a stopped line goes with it.
@@ -675,8 +686,65 @@ export class Table {
     }
     const second = await play(written)
     if (second.left === null || second.acted.stopped.length > 0) { no(`it does not stand without "${textOf(out[0]!)}"`); return { read } }
+    if (mended.gone !== "") tell(`a sentence was ${mended.filled ? "written again" : "left out"}: "${mended.gone}"`)
     tell(`${fresh.length > 0 ? "a line was asked for again" : "a line was left out"}: "${textOf(out[0]!)}"`)
     return { kept: { acted: second.acted, events: second.trial.events }, read }
+  }
+
+  /**
+   * The scene without the sentences of its prose that can not stand. Code says when what is left reads as if nothing was
+   * cut. When it does not, that one gap is filled by the narrator, who has the hero's eyes, so its words need no reader but
+   * the walls. `now`: what the turn put before the hero. `walls`: what code stops of a scene. `why`: the scene has to be
+   * written again.
+   */
+  async #mended(
+    w: World, blocks: Script["blocks"], bad: readonly string[], now: readonly string[], player: string, walls: (blocks: Script["blocks"]) => Promise<string[]>,
+  ): Promise<{ blocks: Script["blocks"]; gone: string; filled: boolean } | { why: string }> {
+    const cut = blocks.map(b => (b.who ? [] : sentencesOf(b.prose?.trim() ?? "").map(text => ({ text, gone: bad.includes(text.trim()) }))))
+    const left = (sentences: (typeof cut)[number]): string => sentences.filter(s => !s.gone).map(s => s.text).join("").trim()
+    const over = (i: number): boolean => cut[i]!.length > 0 && bad.includes(blocks[i]!.prose!.trim())
+    if (blocks.some((_, i) => over(i))) {
+      // A wall read the whole block: which of its sentences does it stop alone? None, or not only that: then all of it goes.
+      const alone = await walls(blocks.flatMap((b, i) => (b.who ? [b] : cut[i]!.map(s => ({ prose: s.text })))))
+      cut.forEach((c, i) => { if (over(i)) for (const s of c) s.gone ||= alone.includes(s.text.trim()) })
+      const still = await walls(blocks.map((b, i) => (b.who ? b : { prose: left(cut[i]!) })))
+      cut.forEach((c, i) => { if (over(i) && still.includes(left(c))) for (const s of c) s.gone = true })
+    }
+    const gone = cut.flat().find(s => s.gone)?.text.trim() ?? ""
+    if (gone === "") return { blocks, gone, filled: false }
+
+    const opens = cut.findIndex(c => c.length > 0)
+    const spoken = (i: number): string => (blocks[i]!.who && !bad.includes(blocks[i]!.says?.trim() ?? "") ? blocks[i]!.says?.trim() ?? "" : "")
+    const textAt = (i: number): string => (blocks[i]!.who ? spoken(i) : left(cut[i]!))
+    const all = blocks.map((_, i) => textAt(i))
+    const names = (text: string): Id[] => present(w).filter(p => saysName(w, text, p.id) || (p.called !== "" && holds(text, p.called))).map(p => p.id)
+    const takesUp = (text: string, lost: string, told: readonly string[]): boolean => sharedWords(text, [lost], [...inSight(w), player, ...told]).some(t => t.length >= 5)
+    /** The runs of sentences that are gone and that the scene can not do without. */
+    const gaps = cut.flatMap((c, i) => c.flatMap((s, from) => {
+      if (!s.gone || c[from - 1]?.gone) return []
+      const to = c.findIndex((x, n) => n > from && !x.gone)
+      const lost = c.slice(from, to < 0 ? c.length : to).map(x => x.text).join("")
+      const [before, after] = [c.slice(0, from), to < 0 ? [] : c.slice(to)]
+      const told = [...all.slice(0, i), left(before)]
+      const needed = (i === opens && from === 0 && !sharedWords(left(after), [player], []).some(t => t.length >= 5))
+        || (after[0] !== undefined && hangs(after[0].text, lost, before.at(-1)?.text ?? "", names))
+        || [left(after), ...all.slice(i + 1)].some(t => takesUp(t, lost, told))
+        || now.slice(1).some(t => takesUp(t, lost, all))
+      return needed ? [{ i, from, to: to < 0 ? c.length : to }] : []
+    }))
+    const [gap, more] = gaps
+    if (more !== undefined) return { why: `more than one sentence is missed, as "${gone}"` }
+    let filled = ""
+    if (gap !== undefined) {
+      const { i, from, to } = gap
+      const scene = blocks.map((b, n) => (b.who ? (all[n] === "" ? "" : `${called(w, HERO, idOf(w, b.who))}: "${all[n]}"`)
+        : inTheirWords(w, HERO, n === i ? [left(cut[n]!.slice(0, from)), "[...]", left(cut[n]!.slice(to))].join(" ").trim() : all[n]!))).filter(t => t !== "")
+      const told = await this.#as(w, HERO, gapJob(w, { player, happened: now, scene })).catch((e: unknown) => { if (!(e instanceof SeatError)) throw e; return null })
+      filled = told?.blocks.map(b => b.prose?.trim() ?? "").filter(t => t !== "").join(" ") ?? ""
+      if (filled === "") return { why: `"${gone}" was stopped, and nothing came for it` }
+      cut[i]!.splice(from, to - from, { text: `${filled} `, gone: false })
+    }
+    return { blocks: blocks.flatMap((b, i) => (b.who || cut[i]!.length === 0 ? [b] : left(cut[i]!) === "" ? [] : [{ prose: left(cut[i]!) }])), gone, filled: filled !== "" }
   }
 
   /** What the keeper has to read of each spoken line of a scene. `named`: code found the fault. No job and no fault: it can let nothing out. `had`: the turns that its writer was given something of, or null when its speaker wrote it alone. */
@@ -737,11 +805,12 @@ export class Table {
     d.put({ k: "place", seed }, { k: "travel", to: seed.place.id })
   }
 
-  /** The scene that one call wrote, for the warden, with who speaks. */
+  /** The scene that one call wrote, for the warden, with who speaks. Its prose is read by the sentence, so that one can be left out. */
   #sceneRead(w: World, blocks: Script["blocks"], player: string | null): Read {
-    const told = blocks.flatMap(b => {
+    const told = blocks.flatMap((b): Read["lines"] => {
       const text = (b.who ? b.says : b.prose)?.trim()
-      return text ? [{ text, who: b.who ? idOf(w, b.who) : null, scene: true }] : []
+      if (!text) return []
+      return b.who ? [{ text, who: idOf(w, b.who), scene: true }] : sentencesOf(text).map(s => ({ text: s.trim(), who: null, scene: true }))
     })
     return { lines: told, aside: null, job: wardenJob(w, told.map(b => b.text), hiddenFacts(w), player, null, told.map(b => b.who && w.people[b.who]!.name)) }
   }
