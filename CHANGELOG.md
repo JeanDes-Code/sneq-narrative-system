@@ -6,6 +6,7 @@ Notable changes per release. Entries up to 0.6.2 describe the earlier design, an
 
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
+- One stopped sentence of prose never costs the whole scene while something clean is left of it. Prose may show what somebody who may tell it says in the same scene.
 - The shelf keeps each line once. One that an earlier build wrote is taken as empty, which costs one prompt at the full price.
 - What the player says of themselves (a trade, a past, family, a habit, what they never did) is copied out by the chronicler (`World.selves`) and, when the player speaks of themselves again, is in the prompt of each person who heard it, whatever words they use now.
 - A movement that the player kept out of the others' sight (behind the back, under a table, in the palm) is no longer in what those who stood by remember.

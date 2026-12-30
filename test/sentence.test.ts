@@ -131,13 +131,29 @@ describe("a sentence of the prose that can not stand", () => {
     }
   })
 
-  it("costs the scene when nothing comes for it, or what comes can not stand", async () => {
+  it("costs only itself when nothing comes for it, or what comes can not stand", async () => {
     for (const narrator of [[() => { throw new Error("offline") }], [fills(bribe.text)]]) {
-      const { beat, seats, troubles } = await play([prose(LEAK), said("maud", "Tide is late.")], { narrator })
-      expect(texts(beat)[0]).toBe("Told again.")
-      expect(seats.of("cast")).toHaveLength(1)
-      expect(troubles.map(String).join()).toContain("the scene is written again")
+      const { beat, seats, troubles } = await play([prose(`${LEAK} It swings. A gull lands.`), said("maud", "Tide is late.")], { narrator })
+      // What only that one made plain goes with it.
+      expect(texts(beat)).toEqual(["A gull lands.", "Tide is late."])
+      expect(seats.of("cast")).toHaveLength(0)
+      expect(troubles.map(String).join()).toContain("the scene stays short")
     }
+    const { beat, seats } = await play([prose(LEAK), said("maud", "Tide is late.")], { narrator: [fills(bribe.text)] })
+    expect(texts(beat)).toEqual(["Tide is late."])
+    expect(seats.of("cast")).toHaveLength(0)
+  })
+
+  it("costs no more when two are missed", async () => {
+    const { beat, seats } = await play([prose(`Fog on the steps. ${LEAK} It swings. A bell rings. A purse hangs there. It sways.`), said("maud", "Tide is late.")])
+    expect(texts(beat)).toEqual(["Fog on the steps. A bell rings.", "Tide is late."])
+    expect([seats.of("narrator").length, seats.of("cast").length]).toEqual([0, 0])
+  })
+
+  it("costs the scene when nothing clean is left", async () => {
+    const { beat, troubles } = await play([prose(LEAK)], { narrator: [fills(bribe.text)] })
+    expect(JSON.stringify(beat)).not.toContain("purse")
+    expect(troubles.map(String).join()).toContain("the scene is written again")
   })
 
   it("costs its whole block when a wall sees the fact only over two sentences", async () => {
@@ -152,6 +168,56 @@ describe("a sentence of the prose that can not stand", () => {
     const both = (c: Call) => ({ leaks: [...stops("A purse")(c).leaks, ...[...c.user.matchAll(/^(\d+)\. The tall[^\n]*says|^(\d+)\. Corl[^\n]*says/gm)].map(m => ({ line: Number(m[1] ?? m[2]), fact: "quay.lamp" }))], apartGivesAway: false })
     const { beat, seats } = await play([prose(`Fog on the steps. ${LEAK} A gull lands.`), said("corl", "To the green one."), said("maud", "Tide is late.")], { warden: [both] })
     expect(texts(beat)).toEqual(["Fog on the steps. A gull lands.", "Tide is late."])
+    expect(seats.of("cast")).toHaveLength(0)
+  })
+})
+
+describe("prose that shows what somebody tells in the same scene", () => {
+  const DOG = "A red dog without a collar has slept by the ladder for three nights."
+  const world = () => {
+    const seed = quay()
+    seed.places[0]!.facts.push({ id: "quay.dog", text: DOG, tells: ["red dog", "without a collar"], about: ["maud"] } as never)
+    ;seed.places[0]!.people.find(p => p.id === "maud")!.knows.push("quay.dog")
+    return seed
+  }
+  const SHOWN = "Behind you a red dog without a collar puts its nose in, thinks better of it and lies down again, wet."
+  const blocks = [prose(`Tar and warm rope. ${SHOWN} The lantern ticks.`), said("maud", "Him there, that is the news: three nights he has slept at the ladder. No collar, no name."), said("corl", "He keeps better hours than you.")]
+  const words = blocks.map(b => ("prose" in b ? b.prose : b.says))
+  /** The warden names the fact of the dog in each numbered line that has one of these. */
+  const finds = (...words: string[]) => (c: Call) => ({ leaks: [...c.user.slice(c.user.indexOf("<lines>")).matchAll(/^(\d+)\. (.*)$/gm)].filter(m => words.some(x => m[2]!.includes(x))).map(m => ({ line: Number(m[1]), fact: "quay.dog", learns: "most" })), apartGivesAway: false })
+  const play = async (warden: (c: Call) => unknown, more: Parameters<typeof table>[0] = {}) => {
+    const set = table({
+      solo: [{ blocks, seen: "The stranger asks for news.", happens: [] }], warden: [warden, warden, warden, warden],
+      narrator: [{ blocks: [{ prose: "A dog without a collar shakes itself at the ladder.", line: null }] }], ...more,
+    }, {}, world(), "solo")
+    return { ...set, beat: await set.table.say("So what is new on the quay?") }
+  }
+
+  it("stands when the warden finds the fact in the words of one who may tell it", async () => {
+    const { beat, seats, troubles } = await play(finds("red dog", "three nights"))
+    expect(texts(beat)).toEqual(words)
+    expect([seats.of("narrator").length, seats.of("cast").length]).toEqual([0, 0])
+    expect(troubles).toEqual([])
+  })
+
+  it("goes when nobody tells it, and takes no spoken line with it", async () => {
+    const { beat, seats } = await play(finds("red dog"))
+    expect(texts(beat)).toEqual(["Tar and warm rope. The lantern ticks.", words[1], words[2]])
+    expect(seats.of("cast")).toHaveLength(0)
+  })
+
+  it("goes with the line that told it, when that one can not stand", async () => {
+    const { beat } = await play(c => ({ ...finds("red dog", "three nights")(c), leaks: [...finds("red dog", "three nights")(c).leaks, ...finds("three nights")(c).leaks.map(l => ({ ...l, fact: "quay.bribe" }))] }), { actor: [{ says: "Hm. Nothing.", does: null, lying: false, tells: [], stance: null }] })
+    expect(JSON.stringify(beat.blocks)).not.toMatch(/red dog|three nights/)
+  })
+
+  it("goes with that line too when its words were all that let it pass, and the others stay", async () => {
+    const own = [prose("Tar and warm rope."), prose(SHOWN), said("maud", "A red dog without a collar, that is new."), said("corl", "He keeps better hours than you.")]
+    const { beat, seats } = await play(c => ({ apartGivesAway: false, leaks: finds("that is new")(c).leaks.map(l => ({ ...l, fact: "quay.bribe" })) }), {
+      solo: [{ blocks: own, seen: "The stranger looks around.", happens: [] }], actor: [{ says: "Tide is late.", does: null, lying: false, tells: [], stance: null }] })
+    expect(texts(beat)).toContain("He keeps better hours than you.")
+    expect(texts(beat)[0]).toBe("Tar and warm rope.")
+    expect(JSON.stringify(beat.blocks)).not.toContain("red dog")
     expect(seats.of("cast")).toHaveLength(0)
   })
 })

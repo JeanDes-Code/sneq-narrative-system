@@ -71,7 +71,9 @@ Stopped prose costs one sentence. The warden reads the prose by the sentence, ea
 - The next one opens on "it", "but", "elle" or a word like these, or on "he" or "she" when the lost one named that person.
 - Something later has a rarer word of the lost sentence that the player has not read elsewhere: a spoken line, more prose, or what the turn changed.
 
-The narrator then writes one sentence for that gap. It gets the rest of the scene and has the hero's eyes, so only the walls read what it wrote. When two gaps are missed, or nothing usable comes, the whole scene is written again.
+The narrator then writes one sentence for that gap. It gets the rest of the scene and has the hero's eyes, so only the walls read what it wrote. When two gaps are missed, or nothing usable comes, the sentence is only left out, and so is one right after it that says "it" of what is gone. The whole scene is written again only when nothing clean is left of it.
+
+Prose may show what somebody tells in the same scene: a red dog at the door, and then the line of the one who knows how long it has slept there. The warden says which facts it finds in which line. When it finds one in the words of somebody who may tell it, neither the warden nor a wall stops the prose that has it too. If that line has to go, the prose that leaned on it goes with it.
 
 The prompt is narrowed first, since a writer that has read a confidence lets others guess it. The words of a confidence are in it only when somebody who has it may be the one spoken to, or when the player speaks to nobody by name and touches it. Otherwise the writer gets a note that this person has something in confidence and that it does not come up here.
 

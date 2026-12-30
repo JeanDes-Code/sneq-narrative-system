@@ -201,10 +201,10 @@ describe("a scene that is shown already is never written again", () => {
     expect(troubles.join()).toContain("its check was refused")
   })
 
-  it("when two sentences are missed: both are only left out", async () => {
+  it("when two sentences are missed: both are only left out, with what hangs on them", async () => {
     const answer = { ...TALK, blocks: [prose("Fog on the steps."), prose(`${LEAK} It shines. A bell rings. A purse hangs there. It sways.`), said("maud", "Hm.")] }
     const { texts, seats } = await played(answer, { warden: stops("A purse") })
-    expect(texts).toEqual(["Fog on the steps.", "It shines. A bell rings. It sways.", "Hm."])
+    expect(texts).toEqual(["Fog on the steps.", "A bell rings.", "Hm."])
     expect(again(seats)).toBe(0)
   })
 
