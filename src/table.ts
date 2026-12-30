@@ -13,7 +13,7 @@ import { atRisk, confidences, keeperJob, letsOut, namesIt, saidAloud, theirOwn, 
 import { narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { Ahead, partsOf } from "./ahead.js"
 import { apartFrom, askedFirst, atMost, broughtBack, planOf, soloJob, type Solo } from "./agents/solo.js"
-import { hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
+import { gives, hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
@@ -786,7 +786,7 @@ export class Table {
       const answer = await (ahead?.ask(r.job) ?? ask(r.job, this.#ask)).catch((e: unknown) => { this.#without(e); return null })
       return answer === null ? null : {
         watched: r.aside === null || answer.apartGivesAway === false ? [] : [r.aside.line],
-        leaks: answer.leaks.flatMap(l => { const line = r.lines[l.line - 1]; return line === undefined ? [] : [{ ...line, fact: l.fact }] }),
+        leaks: answer.leaks.filter(gives).flatMap(l => { const line = r.lines[l.line - 1]; return line === undefined ? [] : [{ ...line, fact: l.fact }] }),
       }
     }))
     if (answers.includes(null)) return null

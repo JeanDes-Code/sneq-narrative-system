@@ -185,6 +185,14 @@ describe("a scene that can not stand is written again from its plan", () => {
     expect(seats.of("cast")).toHaveLength(0)
   })
 
+  it("but not when the warden says that a line only hints at a fact", async () => {
+    const hint = (c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. The rope/m.exec(c.user)![1]), fact: "quay.bribe", learns: "hint" }] })
+    const { table: t, seats, troubles } = alone({ solo: [turn(TALK)], warden: [hint] })
+    expect(texts(await t.say("What news?"))).toHaveLength(3)
+    expect(seats.of("cast")).toHaveLength(0)
+    expect(troubles).toEqual([])
+  })
+
   const whispered = "The stranger whispers to Corl that the red barge sails without her at midnight."
   const whisper = { seen: whispered, seenBy: ["corl"], apart: "The stranger leans close to Corl." }
 
