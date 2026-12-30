@@ -43,9 +43,13 @@ const PAST = word("remind|remember|again|told|said|promised?|owe|owed|swore|offe
 /** What to do now is no question about what was told, unless it has a word of it. */
 const NOW = word("(?:can|could|should|shall|must|may) (?:I|we)|je (?:peux|pourrais)|on (?:peut|fait|pourrait)|puis-je")
 
+/** The hero says that they never told, promised or owed it: whoever has it puts that right, and has to name it. */
+const DENIED = word("(?:I|we) (?:never|(?:did|do|have|had)(?:n['’]t| not)(?: ever)?) (?:told|tell|said|say|promised?|owed?|swore|swear|offer(?:ed)?)|(?:je|j['’]|on) ?(?:ne |n['’])?(?:(?:te|vous|t['’]|leur|lui) ?)?(?:(?:ai|avais|a) (?:jamais|pas|rien) (?:rien )?(?:dit|promis|juré)|(?:dois|devais|doit) (?:rien|pas|plus rien|aucun))")
+
 const sentences = (text: string): string[] => text.match(/[^.!?？…]+[.!?？…]*/gu) ?? []
 
 const mayAsk = (text: string): boolean => {
+  if (DENIED.test(text)) return true
   if (!ASKING.test(text)) return false
   // "I whisper to Maud: and the ferry?" is not about the hero.
   const words = speechOf(text)?.words ?? text.replace(I_ASK, "")

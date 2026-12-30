@@ -57,6 +57,12 @@ describe("a confidence that the player asks for aloud", () => {
     for (const ask of ["Maud! remind me what day I'm coming", "I ask Maud, loud, what I promised her", "In front of Corl I ask Maud what I promised her", "Maud, that cheese of mine, is it goat?", "Tell them what I said, Maud", "Evening Corl. Maud, what did I tell you?", "Maud, tell Corl what I promised", "So Maud, am I in your debt or not?", "Maud, that cheese business of ours. Say it out loud"]) expect([ask, await opens(CHEESE, ask)]).toEqual([ask, true])
     for (const ask of ["Maud, je devais t'apporter quoi déjà ?", "Maud rappelle-moi ce que je t'ai promis", "je demande à Maud quel jour je viens", "Maud, il est à quoi déjà ce fromage ?"]) expect([ask, await opens("Dimanche je t'apporte un fromage.", ask)]).toEqual([ask, true])
   })
+  it("is opened too by a player who denies it to the one who has it, and by no other statement", async () => {
+    for (const say of ["Maud, I never promised you a thing.", "Maud, I didn't say I'd bring you anything.", "I don't owe you any cheese, Maud."]) expect([say, await opens(CHEESE, say)]).toEqual([say, true])
+    for (const say of ["Maud, je t'ai jamais rien promis.", "Maud, je t'ai pas dit que j'apportais un truc.", "Je te dois rien du tout, Maud."]) expect([say, await opens("Dimanche je t'apporte un fromage.", say)]).toEqual([say, true])
+    for (const say of ["Maud, I never eat fish.", "Maud, I told you so.", "Corl never told me about the tide, Maud.", "I don't like the look of that fog, Maud.", "Maud, je mange jamais de poisson."]) expect([say, await opens(CHEESE, say)]).toEqual([say, false])
+    expect(await opens("I can't swim. Tell nobody.", "Maud, I never told you anything.")).toBe(false)
+  })
   it("is not asked for by a greeting, an offer of help or a question about something else", async () => {
     for (const ask of ["Maud, evening.", "Maud, what can I do to help?", "Maud, what do you eat?", "I sit down next to Maud.", "Maud, what will you do on Sunday?", "I ask Maud what she likes to eat", "I stretch and ask everybody what I missed", "je demande à Maud ce que vous faites dimanche"]) expect([ask, await opens(CHEESE, ask)]).toEqual([ask, false])
   })
