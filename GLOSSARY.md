@@ -53,6 +53,9 @@ The **Seat**, taken only when named, that writes the whole scene, prose and the 
 **Solo**:
 The **Seat**, taken only when named, that returns the **Plan** and writes its scene in one call. It sees everything, and its scene is checked before it is shown.
 
+**Shelf**:
+The facts and memories that stay in the prompt of the **Solo** from turn to turn, each where it was first put, so that a provider can read them from its cache.
+
 **Warden**:
 The **Seat** that reads the free lines on their way to the player and names each **Leak**.
 

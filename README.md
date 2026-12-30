@@ -98,6 +98,8 @@ const seats = { default: anthropic(), narrator: myOwnModel, "actor:corl": mailbo
 
 That call thinks briefly first, which a model of the size of Sonnet needs to play well. With `soloAtOnce: true` in the options of the table it answers at once: sooner and cheaper, for a larger model such as Opus.
 
+The prompt of that call starts with what the last one started with, so that it can be read from a cache. `anthropic()` does this by itself. A provider of your own gets `call.stable`, the places in `call.user` where a stable part ends: cut the text there, and mark the first and the last two parts as cacheable. If you make a new table for each turn, as with `Table.over`, make one `emptyShelf()` for each game and pass it as `shelf` every time. It is JSON. Losing it costs one full prompt and nothing else.
+
 `mailbox` writes each call to a file and waits for an answer file, so another agent, a script or a person can take a seat.
 
 ## Read next
