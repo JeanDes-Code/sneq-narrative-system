@@ -203,7 +203,8 @@ export function soloParts(w: World, text: string, more = "", shelf: Shelf = empt
   }
   const last = Math.max(0, ...w.entries.filter(e => e.turn < w.turn).map(e => e.turn))
   const wanted = [
-    ...[...facts.values()].map(f => ({ id: f.id, sure: false })),
+    // Who else here has a fact is in its line, and changes as they talk. Who heard a memory does not.
+    ...[...facts.values()].map(f => ({ id: f.id, sure: false, shifts: !here.every(p => factsOf(w, p.id).some(x => x.id === f.id)) })),
     ...memory.filter(e => back.has(e) && e.turn < last).map(e => ({ id: at.get(e)!, sure: e.turn >= last - 2 })),
   ].flatMap(l => { const text = now(l.id); return text === null ? [] : [{ ...l, text }] })
 

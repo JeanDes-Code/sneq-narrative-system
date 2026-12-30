@@ -53,6 +53,14 @@ describe("the shelf", () => {
     put(shelf, ["a"], { foot })
     expect(["b", "bc", "bcd", "bcde"].map(ids => put(shelf, ["a", ...ids], { foot }).size)).toEqual([1, 1, 1, 5])
   })
+  it("puts last what may soon read otherwise, so that the rest stays when it does", () => {
+    const shelf = emptyShelf()
+    const add = (ids: string[], b: string) => shelve(shelf, "H", FOOT, ids.map(id => ({ id, text: id === "b" ? b : `line ${id}`, sure: true, shifts: id === "b" })), id => (id === "b" ? b : `line ${id}`), lines => lines.map(l => l.text).join("\n"))
+    add(["b", "a", "c"], "b, told to one")
+    expect(shelf.parts.map(p => p.text)).toEqual(["line a\nline c", "b, told to one"])
+    add(["b", "a", "c"], "b, told to all")
+    expect(shelf.parts.map(p => p.text)).toEqual(["line a\nline c", "b, told to all"])
+  })
   it("starts over in another place", () => {
     const shelf = emptyShelf()
     put(shelf, ["a", "b"])
@@ -108,6 +116,26 @@ describe("the prompt of the one call", () => {
     expect(first.user).toContain("ruby")
     expect(first.user.slice(0, first.stable.at(-1))).not.toContain("ruby")
     expect(soloParts(w, "Corl, how is the fog?", "", shelf).user).not.toContain("ruby")
+  })
+  it("stays the same up to the facts that not everybody here knows, when one more of them hears of it", () => {
+    const { table: t } = table({}, {}, quay(), "solo")
+    const w: World = t.world
+    w.entries.push({ turn: 1, time: 0, place: w.here, kind: "did", by: HERO, text: "The stranger asks about the green lamp.", heard: [HERO, "maud", "corl"] }, { turn: 4, time: 0, place: w.here, kind: "did", by: HERO, text: "The stranger looks at the fog.", heard: [HERO, "maud", "corl"] })
+    w.turn = 5
+    const lamp = "quay.lamp"
+    const hears = (mind: string): void => { (w.knows[mind] ??= {})[lamp] ??= { how: "told", from: null, time: 0 } }
+    hears(HERO)
+    const shelf = emptyShelf()
+    const say = "Corl, the green lamp?"
+    const one = soloParts(w, say, "", shelf)
+    const first = shelf.parts[0]!.text
+    expect(first).not.toContain(lamp)
+    expect(shelf.parts[1]!.text).toContain(lamp)
+    hears("maud")
+    hears("corl")
+    const two = soloParts(w, say, "", shelf)
+    expect(two.user).not.toBe(one.user)
+    expect(shelf.parts[0]!.text).toBe(first)
   })
   it("goes on from a shelf that a host kept as JSON, at a new table", async () => {
     const shelf = emptyShelf()

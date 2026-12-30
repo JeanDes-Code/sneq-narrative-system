@@ -35,9 +35,10 @@ const chars = (lines: readonly Shelved[]): number => lines.reduce((sum, l) => su
  * null when it may not be given. `write`: a part from its lines.
  *
  * A line has a place once it is wanted for the second turn running, or is `sure`: one that comes up once would only be in
- * the way. Lines that wait are given beside the shelf, by the caller.
+ * the way. Lines that wait are given beside the shelf, by the caller. One that `shifts` may soon read otherwise: it goes
+ * in a part after the others, so that they stay where they are when it does.
  */
-export function shelve(shelf: Shelf, head: string, foot: string, wanted: readonly (Shelved & { sure: boolean })[], now: (id: string) => string | null, write: (lines: readonly Shelved[]) => string): Set<string> {
+export function shelve(shelf: Shelf, head: string, foot: string, wanted: readonly (Shelved & { sure: boolean; shifts?: boolean })[], now: (id: string) => string | null, write: (lines: readonly Shelved[]) => string): Set<string> {
   const ids = new Set(wanted.map(l => l.id))
   const before = new Set(shelf.wanted)
   const part = (lines: readonly Shelved[]) => ({ text: write(lines), lines: lines.map(({ id, text }) => ({ id, text })) })
@@ -56,7 +57,7 @@ export function shelve(shelf: Shelf, head: string, foot: string, wanted: readonl
   const waits = !fresh && loose.size === 0 && shelf.foot === foot && shelf.owed < foot.length * WAIT
   if (waits) added.length = 0
   else shelf.owed = 0
-  if (added.length > 0) shelf.parts.push(part(added))
+  for (const lines of [added.filter(l => !l.shifts), added.filter(l => l.shifts)]) if (lines.length > 0) shelf.parts.push(part(lines))
   shelf.foot = foot
   shelf.wanted = [...ids]
   return new Set([...kept, ...added.map(l => l.id)])
