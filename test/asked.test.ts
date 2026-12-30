@@ -63,6 +63,12 @@ describe("a confidence that the player asks for aloud", () => {
     for (const say of ["Maud, I never eat fish.", "Maud, I told you so.", "Corl never told me about the tide, Maud.", "I don't like the look of that fog, Maud.", "Maud, je mange jamais de poisson."]) expect([say, await opens(CHEESE, say)]).toEqual([say, false])
     expect(await opens("I can't swim. Tell nobody.", "Maud, I never told you anything.")).toBe(false)
   })
+  it("is asked for by a player who says that they have forgotten it", async () => {
+    for (const say of ["Maud, I can't remember what I was to bring you.", "I forget which day I said, Maud.", "Maud, it's gone clean out of my head what I promised.", "I no longer know what I owe you, Maud."]) expect([say, await opens(CHEESE, say)]).toEqual([say, true])
+    for (const say of ["Maud, je me rappelle plus quand je devais passer.", "J'ai oublié ce que je t'apporte, Maud.", "Maud, je sais plus quel jour j'avais dit."]) expect([say, await opens("Dimanche je t'apporte un fromage.", say)]).toEqual([say, true])
+    for (const say of ["I forgot my coat, Maud.", "Maud, I don't know what to do.", "Maud, je sais pas quoi faire."]) expect([say, await opens(CHEESE, say)]).toEqual([say, false])
+    expect(await opens("I can't swim. Tell nobody.", "Maud, I forget what I told you.")).toBe(false)
+  })
   it("is not asked for by a greeting, an offer of help or a question about something else", async () => {
     for (const ask of ["Maud, evening.", "Maud, what can I do to help?", "Maud, what do you eat?", "I sit down next to Maud.", "Maud, what will you do on Sunday?", "I ask Maud what she likes to eat", "I stretch and ask everybody what I missed", "je demande à Maud ce que vous faites dimanche"]) expect([ask, await opens(CHEESE, ask)]).toEqual([ask, false])
   })
