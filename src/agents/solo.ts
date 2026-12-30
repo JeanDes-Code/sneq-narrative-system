@@ -18,11 +18,16 @@ export type Solo = Plan & Script
 /** Fewer than a cast has: the prose and the lines gain by it, and the wait is shorter. */
 export const MOST_LINES = 3
 
-/** The scene comes first, so that a host that reads along has words early. */
-const soloFor = (rules: Rules) => {
-  const whole = z.object({ ...Script.shape, ...Plan.shape })
-  return rules.host === undefined ? whole : whole.extend({ host: rules.host.fields })
-}
+/**
+ * What kind of turn it is and who has the act: small, and written before the scene, so that a block can be shown while the
+ * rest is still to come. A journey and a question have no scene, and what a line lets out hangs on who hears it.
+ */
+export const leadOf = (rules: Rules): ("heard" | "seenBy" | "travel")[] => ["heard", "seenBy", ...(rules.travels === false ? [] : ["travel" as const])]
+
+/** Then the scene, so that a host that reads along has words early. */
+const { heard, seenBy, travel, ...record } = Plan.shape
+export const SoloShape = z.object({ heard, seenBy, travel, ...Script.shape, ...record })
+const soloFor = (rules: Rules) => (rules.host === undefined ? SoloShape : SoloShape.extend({ host: rules.host.fields }))
 
 /** How the rules end. A thought makes a small model play better, and only costs a large one time: the host knows which it seats. */
 const THINKS = "THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over."
@@ -57,7 +62,7 @@ WHAT IS OPEN
 - A free clue is found by looking at, searching or handling that very thing: the scene shows it, and "clues" has its id. One marked "check" shows only by a won check. A closer look at anything else gives one definite, useful finding.
 - "check": when the result is uncertain and failure is interesting. Always for a threat or a trick to get what somebody keeps back. The scene then stops right before the result. <open-check> waits for its roll: ask no other, "dropsCheck" when they give it up.
 
-THE RECORD. Leave out each field that is empty, null, 0 or false.
+THE RECORD. ${rules.travels === false ? '"heard" ("story") and "seenBy" (null)' : '"heard" ("story"), "seenBy" (null) and "travel" (null)'} always stand first, before "blocks", also when they say nothing. Leave out each other field that is empty, null, 0 or false.
 - On a line: "tells": ids of facts its words say outright, not of what they only hint at. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
 - "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken or written words quoted as typed, also those of a whisper, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
 - ${APART_RULE}
@@ -215,7 +220,7 @@ export function soloPrompt(w: World, text: string, more = ""): string {
 }
 
 export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[], atOnce = false): Job<Solo> =>
-  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
+  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, first: [...leadOf(rules), "blocks"], tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
 
 /** The share of the player's rarer words that the note of a private act has at least. */
 const KEPT = 0.4
