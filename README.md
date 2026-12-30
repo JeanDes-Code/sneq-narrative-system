@@ -87,13 +87,13 @@ With `anthropic()`, a `say` turn with `solo` is usually four calls: the writer, 
 
 ## Measured
 
-One test inside a game that uses the library, both sides on Claude Opus 5.6, on two campaigns nobody had seen, against that game's own single-prompt Game Master:
+One test inside a game that uses the library, both sides writing with Claude Opus 5.6 (the warden and the chronicler on Haiku), on two campaigns nobody had seen, against that game's own single-prompt Game Master:
 
 | | SNEQ with `solo` | That Game Master |
 | --- | --- | --- |
 | Memory questions answered right | 37 of 38 | 23 of 38 |
 
-SNEQ leaked no secret in that test. At the median, the first words came after 3.0 s and the whole turn after 8.1 s (14.6 s at the 90th percentile), for about USD 0.042 a turn. With Sonnet and the brief thought, the median wait was 12.7 s and a turn cost USD 0.028.
+SNEQ leaked no secret in that test. At the median, the first words came after 3.0 s and the whole turn after 8.1 s (14.6 s at the 90th percentile), for about USD 0.042 a turn. With Sonnet and the brief thought, the median was 10.9 s to the first words and 12.7 s for the whole turn, for USD 0.028.
 
 Read this with care. The samples are small (30 turns for the times), we ran the test ourselves, and no human player has judged it yet. Known weak points:
 

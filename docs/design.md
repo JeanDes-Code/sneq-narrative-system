@@ -149,7 +149,7 @@ Tests with scripted answers passed before the first session. Playing with real m
 
 ## What has not been shown
 
-- The sessions were played by Claude agents, one per seat, through the `mailbox` provider. The tests of the `anthropic` provider run against a stand-in. `claude-cli` has made one, to check that it runs without the settings of its user.
+- The sessions were played by Claude agents, one per seat, through the `mailbox` provider. The tests of the `anthropic` provider run against a stand-in. `claude-cli` has made one live call, to check that it runs without the settings of its user.
 - Three sessions of eight turns say nothing about a campaign of two hundred.
 - The warden stopped nothing in them. Either there was nothing to stop, or it missed it. No leak was found when reading the transcripts.
 - It has been measured against another Game Master in one test inside one game ([README](../README.md#measured)). No human player has judged it.
