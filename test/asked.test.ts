@@ -66,6 +66,17 @@ describe("a confidence that the player asks for aloud", () => {
     expect(await opens("I can't swim.", ask)).toBe(true)
     expect(await opens("I can't swim.", ask, [low("And not a word of it to anybody.")])).toBe(false)
   })
+  it("is not closed by how it was whispered: that nobody else hears is no request to keep it", async () => {
+    const whispered = async (say: string, ask: string): Promise<boolean> => {
+      const set = table({ solo: [low("I can't swim.").turn] }, {}, quay(), "solo")
+      await set.table.say(say)
+      return openedBy(next(set.table.world), ask)?.turns.has(1) ?? false
+    }
+    for (const say of ["I murmur in Maud's ear, too softly for anybody else. I can't swim.", "I cup my hand to Maud's ear so no one else can hear. I can't swim.", "I tell Maud quietly, without anyone noticing. I can't swim.", "Under my breath to Maud, nobody else hears it. I can't swim."]) expect([say, await whispered(say, "Maud, what did I tell you?")]).toEqual([say, true])
+    for (const say of ["Je chuchote à Maud, trop bas pour que quelqu'un d'autre entende. Je sais pas nager.", "Je glisse à Maud, sans que personne entende. Je sais pas nager.", "Tout bas à Maud, personne d'autre n'entend. Je sais pas nager."]) expect([say, await whispered(say, "Maud, je t'ai dit quoi ?")]).toEqual([say, true])
+    for (const say of ["I murmur in Maud's ear, too softly for anybody else. I can't swim, and nobody must hear of it.", "I whisper to Maud so nobody hears. I can't swim. Tell no one.", "I whisper to Maud. I don't want anybody to hear about this. I can't swim."]) expect([say, await whispered(say, "Maud, what did I tell you?")]).toEqual([say, false])
+    for (const say of ["Tout bas à Maud, personne d'autre n'entend. Je sais pas nager, personne doit le savoir.", "Je glisse à Maud, sans que personne entende. Je sais pas nager, tu le dis à personne."]) expect([say, await whispered(say, "Maud, je t'ai dit quoi ?")]).toEqual([say, false])
+  })
   it("is not closed by a secret about something else", async () => {
     expect(await opens("Dis-le pas à Ossian, mais je l'ai battu aux cartes.", "Maud, je t'ai dit quoi ?", [low("J'ai un cadeau pour Corl. Surtout tu lui dis rien.")])).toBe(false)
     expect(await opens("Je t'apporte un fromage.", "Maud, je t'ai promis quoi ?", [low("J'ai un cadeau pour Corl. Surtout tu lui dis rien.")])).toBe(true)

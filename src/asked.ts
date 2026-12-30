@@ -59,6 +59,8 @@ const ALL = word("everybody|everyone|all of you|you all|tout le monde|vous tous"
 
 /** To be kept from everybody. */
 const FROM_ALL = word("nobody|no[ -]one|anybody|anyone|a soul|secret|between (?:us|you and me|ourselves)|keep (?:it|this|that) (?:quiet|dark|to yourself)|burn (?:this|it)|personne|entre (?:nous|toi et moi)|garde (?:ça|le|la) pour toi|secrète?|brûle(?:-| )(?:ça|le|la)")
+/** How something was whispered: that nobody else hears it now does not say that nobody may know. */
+const UNHEARD = word("(?:too|so) (?:low|soft|quiet)(?:ly)? (?:for|that) (?:anybody|anyone|no[ -]one|nobody|a soul)(?: else)?(?: (?:to|can|could))?(?: hear)?(?! (?:of|about))|(?:no[ -]one|nobody|not a soul)(?: else)? (?:can |could |will )?(?:hears?|overhears?|sees?|notices?)(?! (?:of|about))|without (?:anybody|anyone)(?: else)? (?:hearing|seeing|noticing)|(?:sans que )?personne(?: d['’]autre)? (?:ne |n['’])?(?:peut |puisse )?(?:m['’]|nous )?(?:enten(?:de?|dre)|voi[te]|voir|remarque)")
 /** To be kept from somebody: from those named, or from all when nobody is. */
 const FROM_SOME = word("(?:don['’]?t|do not|never|not to) (?:you )?(?:ever )?(?:tell|say|mention|repeat|breathe|let|show)|not a (?:word|peep)|not in front of|(?:n['’]|ne )?(?:en )?(?:parle|parles|dis|dites|répète|montre)(?:-\\p{L}+)* (?:pas|rien|jamais)|pas un mot|pas devant|motus|chut")
 /** A deed that is held against whoever did it, and one that only its victim holds against them. */
@@ -70,7 +72,7 @@ const TELLING = "tell say word anybody anyone nobody secret keep dis dit dire pa
 
 /** Whether the hero, by these words, wanted it to stay with whoever they told: or it would turn somebody here against them. */
 function heldBack(w: World, words: string, holder: Id): boolean {
-  if (FROM_ALL.test(words) || CRIME.test(words)) return true
+  if (FROM_ALL.test(words.replace(UNHEARD, " ")) || CRIME.test(words)) return true
   const people = Object.values(w.people).filter(p => p.id !== holder && saysName(w, words, p.id))
   const near = people.some(p => present(w).includes(p))
   return (FROM_SOME.test(words) && (near || people.length === 0)) || (WRONG.test(words) && near)
