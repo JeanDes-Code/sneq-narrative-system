@@ -114,7 +114,7 @@ const HUSHED = "The others present do not hear this."
 const PRETENCE = /(?<!\p{L})(?:pretend\p{L}*|semblant|fait mine|faisant mine)(?!\p{L})/iu
 
 // Words of any act done apart. That the answer has one too says nothing.
-const ACTING = "tout toute tous bas parle parler autre autres près main mains see look looking walk walks way hand hands close"
+const ACTING = "tout toute tous bas parle parler autre autres près main mains see look looking walk walks way hand hands close sight"
 
 /** Work on a copy. Nothing is kept until `commit`. */
 class Draft {

@@ -72,3 +72,18 @@ describe("words of the act", () => {
     expect(apart(t)).toEqual([line])
   })
 })
+
+describe("false refusals", () => {
+  it("\"out of sight\" is how things are seen, also when the whisper has the word", async () => {
+    const line = "The stranger stands close to the dockhand, out of sight."
+    const seen = 'The stranger whispers to Maud: "I lost sight of the boat."'
+    const { table: t } = table({ director: [whisper({ seen, apart: line })] })
+    await t.say('I whisper to her: "I lost sight of the boat."')
+    expect(apart(t)).toEqual([line])
+  })
+  it("the warden is told that a thing passed openly is seen for what it is", async () => {
+    const { table: t, seats } = table({ director: [whisper({ apart: SEEN })] })
+    await t.say(SAY)
+    expect(seats.of("warden")[0]!.user).toContain("is seen for what it looks like")
+  })
+})
