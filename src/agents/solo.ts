@@ -7,8 +7,9 @@
 import { z } from "zod"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
+import { emptyShelf, shelve, type Shelf } from "../shelf.js"
 import { called, calls, confidedFact, factsOf, givenIn, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
-import { away, clueLives, HERO, knows, present, truth, type Entry, type Id, type World } from "../world.js"
+import { away, clueLives, HERO, knows, present, truth, type Entry, type Fact, type Id, type World } from "../world.js"
 import { onlySaid, Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
 import { block, DATA, hour, join, list } from "./shared.js"
@@ -18,11 +19,16 @@ export type Solo = Plan & Script
 /** One more than the rules ask for: the last line is the one that leaves the player something to do. */
 export const MOST_LINES = 5
 
-/** The scene comes first, so that a host that reads along has words early. */
-const soloFor = (rules: Rules) => {
-  const whole = z.object({ ...Script.shape, ...Plan.shape })
-  return rules.host === undefined ? whole : whole.extend({ host: rules.host.fields })
-}
+/**
+ * What kind of turn it is and who has the act: small, and written before the scene, so that a block can be shown while the
+ * rest is still to come. A journey and a question have no scene, and what a line lets out hangs on who hears it.
+ */
+export const leadOf = (rules: Rules): ("heard" | "seenBy" | "travel")[] => ["heard", "seenBy", ...(rules.travels === false ? [] : ["travel" as const])]
+
+/** Then the scene, so that a host that reads along has words early. */
+const { heard, seenBy, travel, ...record } = Plan.shape
+export const SoloShape = z.object({ heard, seenBy, travel, ...Script.shape, ...record })
+const soloFor = (rules: Rules) => (rules.host === undefined ? SoloShape : SoloShape.extend({ host: rules.host.fields }))
 
 /** How the rules end. A thought makes a small model play better, and only costs a large one time: the host knows which it seats. */
 const THINKS = "THINK BRIEFLY, and about the people only: for each one who speaks, what they want out of this moment, what they will not say, and how that one talks. Then write the answer once: do not draft it in your head or check it over."
@@ -57,7 +63,7 @@ WHAT IS OPEN
 - A free clue is found by looking at, searching or handling that very thing: the scene shows it, and "clues" has its id. One marked "check" shows only by a won check. A closer look at anything else gives one definite, useful finding.
 - "check": when the result is uncertain and failure is interesting. Always for a threat or a trick to get what somebody keeps back. The scene then stops right before the result. <open-check> waits for its roll: ask no other, "dropsCheck" when they give it up.
 
-THE RECORD. Leave out each field that is empty, null, 0 or false.
+THE RECORD. ${rules.travels === false ? '"heard" ("story") and "seenBy" (null)' : '"heard" ("story"), "seenBy" (null) and "travel" (null)'} always stand first, before "blocks", also when they say nothing. Leave out each other field that is empty, null, 0 or false.
 - On a line: "tells": ids of facts its words say outright, not of what they only hint at. "lying": true when they know it is false. "stance": how they now feel about the player's character, when it changed, one step.
 - "seen": the act as people there see and hear it, about "the stranger", one or two sentences, spoken or written words quoted as typed, also those of a whisper, no thought, no unseen act. "seenBy": ids of those who can, only when somebody present can not (a whisper, a hidden note). Aloud is for everyone, also right after a whisper.
 - ${APART_RULE}
@@ -165,7 +171,11 @@ export function broughtBack(w: World, text: string): ReadonlySet<number> {
   return givenIn(w, memory, [...facts.values()])
 }
 
-export function soloPrompt(w: World, text: string, more = ""): string {
+/**
+ * The prompt of the one call, and where its stable parts end. First what stays while the hero is in one place, then the
+ * facts and memories on the shelf, then the people, then this turn: what was just said comes right before the player's words.
+ */
+export function soloParts(w: World, text: string, more = "", shelf: Shelf = emptyShelf()): { user: string; stable: number[] } {
   const place = w.places[w.here]!
   const here = present(w)
   const spots = [place.id, ...place.landmarks.map(l => l.id), ...here.map(p => p.id)]
@@ -173,15 +183,38 @@ export function soloPrompt(w: World, text: string, more = ""): string {
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
   const line = (e: Entry, said: Entry = e): string => {
-    const ago = w.time - e.time
-    const when = ago < 1 ? "" : ago < 24 ? `${Math.round(ago)} h ago` : `${Math.round(ago / 24)} days ago`
-    const mark = marks(when, whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
+    const mark = marks(whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
     return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, said).replace(/^\[in confidence[^\]]*\] /, "")}`
   }
-  return join([
+  /** Lines with the turn and the time they are from over them: they do not always stand in the order it happened. */
+  const dated = (lines: readonly { e: Entry; text: string }[]): string[] =>
+    lines.flatMap(({ e, text }, i) => [...(lines[i - 1]?.e.turn === e.turn ? [] : [`[turn ${e.turn}, day ${Math.floor(e.time / 24) + 1}, ${Math.floor(e.time) % 24} h]`]), text])
+  const confided = (f: Fact): boolean => here.some(p => confidedFact(w, p.id, f) !== "")
+  const factLine = (f: Fact): string => `- ${f.id}${marks(knows(w, HERO, f.id) ? "" : "the player's character does not know", whose(w, id => factsOf(w, id).some(x => x.id === f.id)), confided(f) ? "in confidence" : "")}: ${f.text}`
+  // A line that depends on who is spoken to is given for this turn only, and never left lying.
+  const passing = (e: Entry): boolean => inConfidence(w, e) || (e.by === HERO && !here.some(p => e.heard.includes(p.id)))
+  const entry = (id: string): Entry | undefined => (id.startsWith("#") ? w.entries[Number(id.slice(1))] : undefined)
+  const at = new Map(w.entries.map((e, i) => [e, `#${i}`]))
+  const now = (id: string): string | null => {
+    const e = entry(id)
+    if (e !== undefined) return passing(e) ? null : line(e)
+    const f = w.facts[id]
+    return f === undefined || truth(w, id) !== "true" || !knows(w, HERO, id) || confided(f) ? null : factLine(f)
+  }
+  const last = Math.max(0, ...w.entries.filter(e => e.turn < w.turn).map(e => e.turn))
+  const wanted = [
+    // Who else here has a fact is in its line, and changes as they talk. Who heard a memory does not.
+    ...[...facts.values()].map(f => ({ id: f.id, sure: false, shifts: !here.every(p => factsOf(w, p.id).some(x => x.id === f.id)) })),
+    ...memory.filter(e => back.has(e) && e.turn < last).map(e => ({ id: at.get(e)!, sure: e.turn >= last - 2 })),
+  ].flatMap(l => { const text = now(l.id); return text === null ? [] : [{ ...l, text }] })
+
+  const head = join([
     `<language>${w.language}</language>`, `<tone>${w.tone}</tone>`,
+    ...block("place", [`${place.id}: ${place.name}. ${place.look}`, ...place.landmarks.map(l => `- ${l.id}: ${l.name}. ${l.look}`)]),
+    ...block("open", open.map(q => `${q.asks}\n${q.options.filter(o => truth(w, o.fact) === "open").map(o => `  - ${o.fact}: ${w.facts[o.fact]!.text}${o.insiders.length === 0 ? "" : ` (known then to ${o.insiders.join(", ")})`}`).join("\n")}`)),
+  ])
+  const people = join([
     ...block("player-character", [`${w.hero.name}. ${w.hero.look}`, `Past: ${w.hero.past}`, `Skills: ${w.hero.skills.join(", ") || "none"}. Carries: ${w.hero.items.join(", ") || "nothing"}.`]),
-    ...block("place", [`${place.id}: ${place.name}. ${place.look}`, ...place.landmarks.map(l => `- ${l.id}: ${l.name}. ${l.look}`), hour(w)]),
     ...here.map(p => {
       const strangers = here.filter(x => x.id !== p.id && called(w, x.id, p.id) !== p.name).map(x => x.id)
       return `<person id="${p.id}">\n${[
@@ -195,27 +228,40 @@ export function soloPrompt(w: World, text: string, more = ""): string {
       ].join("\n")}\n</person>`
     }),
     ...Object.values(w.people).filter(p => p.place === w.here && p.state === "dead").map(p => `${called(w, HERO, p.id)} lies here dead.`),
-    ...list("true", [...facts.values()].map(f => `${f.id}${marks(knows(w, HERO, f.id) ? "" : "the player's character does not know", whose(w, id => factsOf(w, id).some(x => x.id === f.id)), here.some(p => confidedFact(w, p.id, f) !== "") ? "in confidence" : "")}: ${f.text}`)),
-    ...block("open", open.map(q => `${q.asks}\n${q.options.filter(o => truth(w, o.fact) === "open").map(o => `  - ${o.fact}: ${w.facts[o.fact]!.text}${o.insiders.length === 0 ? "" : ` (known then to ${o.insiders.join(", ")})`}`).join("\n")}`)),
     ...list("clues", Object.values(w.clues).filter(c => spots.includes(c.at) && clueLives(w, c)).map(c => `${c.id}, on ${c.at}, ${c.free ? "free" : "check"}: ${c.text} Fits: ${c.fits.join(", ")}.`)),
     ...list("known-places", Object.values(w.places).filter(p => p.id !== w.here && p.visited).map(p => `${p.id}: ${p.name}`)),
     ...list("elsewhere", Object.values(w.people).filter(p => p.place !== w.here && p.state !== "gone").slice(-20).map(p => `${p.id}: ${p.name}, ${p.state}, at ${p.place ?? "nowhere known"}`)),
-    ...(away(w).length === 0 ? [] : gone(w)),
     ...list("powers", Object.values(w.factions).map(f => `${f.name}: ${f.wants} ${f.scheme.at} of ${f.scheme.steps.length} steps taken.`)),
+  ])
+  const there = shelve(shelf, head, people, wanted, now, lines => join([
+    ...block("true", lines.filter(l => entry(l.id) === undefined).map(l => l.text)),
+    ...block("memory", dated(lines.flatMap(l => { const e = entry(l.id); return e === undefined ? [] : [{ e, text: l.text }] }))),
+  ]))
+  const said = memory.flatMap(e => (back.has(e) ? (there.has(at.get(e)!) ? [] : [{ e, text: line(e) }]) : there.has(at.get(e)!) ? [] : cut.get(e)!.map(c => ({ e, text: line(e, c) }))))
+  const thisTurn = join([
+    ...block("now", [`Turn ${w.turn}. ${hour(w)}`]),
+    ...(away(w).length === 0 ? [] : gone(w)),
+    ...block("true", [...facts.values()].filter(f => !there.has(f.id)).map(factLine)),
     ...block("pressing", pressed(w, goneOn(w))),
     // Nobody has been told of these yet: the scene is where they show.
     ...list("shows-now", w.due.filter(d => d.place === w.here && d.quiet !== true).map(d => d.text)),
-    ...block("memory", [...memory.flatMap(e => (back.has(e) ? [line(e)] : cut.get(e)!.map(c => line(e, c)))), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${named.length === 0 ? "" : `, and ${named.join(", ")} ${named.length === 1 ? "knows" : "know"} nothing of it`}.`])]),
+    ...block("memory", [...dated(said), ...(quiet.length === 0 ? [] : [`${quiet.join(", ")}: has something from the player's character in confidence. It does not come up here${named.length === 0 ? "" : `, and ${named.join(", ")} ${named.length === 1 ? "knows" : "know"} nothing of it`}.`])]),
     ...block("just-before", (w.beats.at(-1)?.blocks ?? []).filter(b => b.kind === "prose").map(b => b.text)),
     ...(w.pending?.kind === "check" ? block("open-check", [`${w.pending.tries}. ${w.pending.why}`]) : []),
     ...(more === "" ? [] : [more]),
     `<player>\n${text}\n</player>`,
     "Play the turn.",
   ])
+  let user = head
+  const stable: number[] = []
+  for (const part of [...shelf.parts.map(p => p.text), people]) stable.push((user += `\n\n${part}`).length)
+  return { user: `${user}\n\n${thisTurn}`, stable }
 }
 
-export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[], atOnce = false): Job<Solo> =>
-  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), user: soloPrompt(w, text, rules.host?.shows?.(w)), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
+export const soloPrompt = (w: World, text: string, more = ""): string => soloParts(w, text, more).user
+
+export const soloJob = (w: World, text: string, rules: Rules, check: (p: Solo) => string[], atOnce = false, shelf?: Shelf): Job<Solo> =>
+  ({ role: "solo", as: null, system: soloSystem(rules, atOnce), ...soloParts(w, text, rules.host?.shows?.(w), shelf), schema: soloFor(rules) as unknown as z.ZodType<Solo>, empty: { ...EMPTY, speakers: [], happens: [], blocks: [] }, first: [...leadOf(rules), "blocks"], tidy: a => ({ ...a, blocks: onlySaid(a.blocks) }), check })
 
 /** The share of the player's rarer words that the note of a private act has at least. */
 const KEPT = 0.4

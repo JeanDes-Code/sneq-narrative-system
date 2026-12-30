@@ -4,3 +4,4 @@ export { called, factsOf, heardBy, mindView, playerView, seal, SealError, type M
 export { ROLES, SeatError, type Answer, type Call, type CallRecord, type Provider, type Role, type Seats, type Timeouts, type Usage } from "./seat.js"
 export { twoDice, type HostFields, type Rolled, type Rules } from "./rules.js"
 export type { Plan } from "./agents/director.js"
+export { emptyShelf, type Shelf } from "./shelf.js"

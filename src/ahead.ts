@@ -2,6 +2,8 @@
 
 import { onlySaid, Script } from "./agents/cast.js"
 import { ask, type AskOptions, type Job } from "./seat.js"
+import type { Shelf } from "./shelf.js"
+import type { Beat } from "./world.js"
 
 /** The parts of an answer that are whole so far. */
 export interface Parts {
@@ -63,6 +65,10 @@ function parsed(text: string): Script["blocks"][number] | null {
   try { return Script.shape.blocks.element.safeParse(JSON.parse(text)).data ?? null } catch { return null }
 }
 
+/** Whether these blocks begin with those. */
+export const startsWith = (blocks: Script["blocks"], those: Script["blocks"]): boolean =>
+  those.every((b, i) => JSON.stringify(b) === JSON.stringify(blocks[i]))
+
 /**
  * Calls that were made on a guess at what an answer will be. What one of them says counts only for a job that is word
  * for word the one it was asked, so a wrong guess costs a call and nothing else.
@@ -74,6 +80,13 @@ export class Ahead {
   readonly lines: string[][] = []
   /** The turns that the writer of the answer has something of in its prompt. */
   had: ReadonlySet<number> = new Set()
+  /** The blocks of the answer that the host has, as they were written, and as they were given. */
+  readonly given: Script["blocks"] = []
+  readonly handed: Beat["blocks"] = []
+  /** True once the end of the turn decides what is shown: no early reading gives a block any more. */
+  shut = false
+  /** What the prompt of the one call left on the shelf. It counts once the turn is kept. */
+  shelf: Shelf | undefined
   constructor(readonly options: AskOptions) {}
 
   has(job: Asked): boolean { return this.#asked.has(keyOf(job)) }
@@ -88,6 +101,9 @@ export class Ahead {
     const early = await this.#asked.get(keyOf(job))
     return early ? (early.v as T) : ask(job, this.options)
   }
+
+  /** The early answer to this job. Null when there is none or it failed: nothing is asked for it. */
+  async early<T>(job: Job<T>): Promise<T | null> { return ((await this.#asked.get(keyOf(job)))?.v as T | undefined) ?? null }
 
   /** Gives up the calls that are still running. */
   end(): void { this.#over.abort() }

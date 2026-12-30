@@ -169,7 +169,7 @@ describe("a scene that can not stand is written again from its plan", () => {
   it("when a line gives it and does not say so, and again when asked for that line alone", async () => {
     await fallsBack(turn([prose("Fog."), said("corl", bribe.text)]), { actor: [1, 2].map(() => ({ says: bribe.text, does: null, lying: false, tells: [], stance: null })) })
   })
-  it("when the prose gives it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")])) })
+  it("when the prose gives it, is all there is, and nothing comes for it", async () => { await fallsBack(turn([prose(bribe.text), said("corl", "Hm.")]), { narrator: [() => { throw new Error("offline") }] }) })
   it("when somebody speaks who is not there", async () => { await fallsBack(turn([prose("Fog."), said("maud", "Hm."), said("nobody", "Boo.")])) })
   it("when its check is refused", async () => { await fallsBack(turn(TALK, { check: check({ on: "nowhere" }) })) })
   it("when a clue is refused", async () => { await fallsBack(turn(TALK, { clues: ["no.such"] })) })
@@ -197,6 +197,14 @@ describe("a scene that can not stand is written again from its plan", () => {
     const { table: t, seats } = alone({ solo: [turn([prose(lamp.text), said("maud", lamp.text, { tells: ["quay.lamp"] })])] })
     expect(texts(await t.say("Where is Arno?"))).toHaveLength(2)
     expect(seats.of("cast")).toHaveLength(0)
+  })
+
+  it("but not when the warden says that a line only hints at a fact", async () => {
+    const hint = (c: { user: string }) => ({ leaks: [{ line: Number(/^(\d+)\. The rope/m.exec(c.user)![1]), fact: "quay.bribe", learns: "hint" }] })
+    const { table: t, seats, troubles } = alone({ solo: [turn(TALK)], warden: [hint] })
+    expect(texts(await t.say("What news?"))).toHaveLength(3)
+    expect(seats.of("cast")).toHaveLength(0)
+    expect(troubles).toEqual([])
   })
 
   const whispered = "The stranger whispers to Corl that the red barge sails without her at midnight."
