@@ -57,6 +57,21 @@ describe("who can sit there", () => {
     expect(sent["output_config"].format.schema.additionalProperties).toBe(false)
     await expect(anthropic({ client: reply("refusal") })(call())).rejects.toThrow(/refusal/)
   })
+  it("Claude through the API, with what the cache read and wrote at its own price", async () => {
+    const client = new Anthropic({
+      apiKey: "test", maxRetries: 0,
+      fetch: async (_url, init) => new Response(JSON.stringify({
+        id: "m", type: "message", role: "assistant", model: JSON.parse(String(init?.body)).model, stop_reason: "end_turn", content: [{ type: "text", text: "{}" }],
+        usage: { input_tokens: 1000, cache_creation_input_tokens: 1000, cache_read_input_tokens: 1000, output_tokens: 100 },
+      }), { headers: { "content-type": "application/json" } }),
+    })
+    const small = (await anthropic({ client })(call())).usage!
+    expect(small.inputTokens).toBe(3000)
+    expect(small.usd).toBeCloseTo((1000 * 0.1 + 1000 * 0.125 + 1000 * 0.01 + 100 * 0.5) / 1e6, 10)
+    // Sonnet reads its cache at half the usual rate.
+    const strong = (await anthropic({ client })({ ...call(), role: "director" })).usage!
+    expect(strong.usd).toBeCloseTo((1000 * 2 + 1000 * 2.5 + 1000 * 0.1 + 100 * 10) / 1e6, 10)
+  })
   it("Claude through the claude command", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sneq-"))
     const fake = join(dir, "claude")
@@ -66,6 +81,38 @@ let s = ""; process.stdin.on("data", d => s += d).on("end", () => console.log(JS
     chmodSync(fake, 0o755)
     expect(await claudeCli({ command: fake })(call())).toEqual({ value: { leaks: [] }, usage: { model: "haiku", usd: 0.1, inputTokens: 3, outputTokens: 4 } })
     await expect(claudeCli({ command: fake })({ ...call(), user: "x" })).rejects.toThrow("not signed in")
+  })
+  it("Claude through the claude command, with nothing of whoever runs it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sneq-"))
+    const fake = join(dir, "claude")
+    writeFileSync(fake, `#!/usr/bin/env node
+process.stdin.resume().on("end", () => console.log("a notice\\n{not json either\\n" + JSON.stringify({ structured_output: process.argv.slice(2), duration_api_ms: 1234 })))`)
+    chmodSync(fake, 0o755)
+    const got = await claudeCli({ command: fake })(call())
+    const args = got.value as string[]
+    const after = (flag: string) => args[args.indexOf(flag) + 1]
+    for (const flag of ["--safe-mode", "--no-chrome", "--disable-slash-commands"]) expect(args).toContain(flag)
+    expect(after("--permission-mode")).toBe("default")
+    expect(JSON.parse(after("--settings")!)).toEqual({ outputStyle: "default" })
+    expect(after("--effort")).toBe("low")
+    expect(got.usage!.apiMs).toBe(1234)
+    expect((await claudeCli({ command: fake })({ ...call(), role: "architect" })).value).toContain("medium")
+    const high = (await claudeCli({ command: fake, efforts: { warden: "high" } })(call())).value as string[]
+    expect(high[high.indexOf("--effort") + 1]).toBe("high")
+  })
+  it("Claude through the claude command, with the answer as it is written", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sneq-"))
+    const fake = join(dir, "claude")
+    writeFileSync(fake, `#!/usr/bin/env node
+const say = o => console.log(JSON.stringify(o)), start = { type: "stream_event", event: { type: "content_block_start", content_block: { type: "tool_use" } } }
+const add = partial_json => say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json } } })
+process.stdin.resume().on("end", () => { console.log("a notice"); say(start); add('{"no'); say(start); add('{"a"'); add(":1}"); say({ type: "result", structured_output: { a: 1, args: process.argv.slice(2) }, duration_api_ms: 12 }) })`)
+    chmodSync(fake, 0o755)
+    const seen: string[] = []
+    const got = await claudeCli({ command: fake })({ ...call(), onText: t => seen.push(t) })
+    expect(seen).toEqual(["", '{"no', "", '{"a"', '{"a":1}'])
+    expect(got.value).toMatchObject({ a: 1, args: expect.arrayContaining(["stream-json", "--include-partial-messages", "--verbose"]) })
+    expect(got.usage!.apiMs).toBe(12)
   })
   it("anybody who can write a file", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sneq-"))

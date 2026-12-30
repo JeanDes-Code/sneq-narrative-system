@@ -1,0 +1,867 @@
+{
+  "id": "whispers",
+  "language": "en",
+  "seed": {
+    "name": "The Night Flower",
+    "language": "English",
+    "tone": "A cold night in an old city glasshouse, a century ago. Close, wry, tender. No magic, no gore.",
+    "hero": {
+      "name": "Ines Calloway",
+      "look": "A wiry woman in a coat too thin for the season, soot to the elbows.",
+      "past": "She was taken on as second stoker three weeks ago, on a reference nobody has checked. She knows the four who keep the night by name, and little else about them.",
+      "skills": [
+        "Listen",
+        "Climb",
+        "Bluff"
+      ],
+      "items": [
+        "a mouth organ",
+        "a biscuit tin of odds and ends",
+        "a pencil",
+        "a pair of stoker's gloves"
+      ]
+    },
+    "start": "glasshouse",
+    "places": [
+      {
+        "place": {
+          "id": "glasshouse",
+          "name": "the Long Glasshouse",
+          "look": "A hundred paces of iron and glass, hot at one end and freezing at the other. Snow slides off the roof in the dark.",
+          "landmarks": [
+            {
+              "id": "gh.boiler",
+              "name": "the boiler",
+              "look": "A squat black boiler in a brick pit, with a coal bunker beside it and a gauge that trembles."
+            },
+            {
+              "id": "gh.bench",
+              "name": "the potting bench",
+              "look": "A long bench under one lamp, with a tall pot on it. A single fat green bud leans out of the pot."
+            },
+            {
+              "id": "gh.tank",
+              "name": "the lily tank",
+              "look": "A round tank of dark warm water, wide enough to hide two people on its far side."
+            }
+          ]
+        },
+        "people": [
+          {
+            "id": "hester",
+            "name": "Hester Quill",
+            "called": "the head keeper",
+            "look": "A straight-backed woman of sixty in a canvas apron, a thermometer on a cord round her neck.",
+            "voice": "Clipped. Gives the temperature before she gives an opinion.",
+            "wants": "The bud open when the judges walk in at dawn.",
+            "fears": "That the cold takes it in the last hour, and that it is her doing.",
+            "stance": "neutral",
+            "knows": [
+              "gh.judges",
+              "gh.pane",
+              "gh.once",
+              "gh.notice"
+            ],
+            "covers": {
+              "gh.notice": "Lays a hand flat on her apron pocket and reads the thermometer aloud when anyone talks about next year."
+            }
+          },
+          {
+            "id": "barnaby",
+            "name": "Barnaby Pike",
+            "called": "the old boilerman",
+            "look": "A stooped man with a white moustache singed brown on one side.",
+            "voice": "Slow and fond. Speaks of the boiler as a lady with bad nerves.",
+            "wants": "To coax the boiler through one more winter.",
+            "fears": "Being told he is too old for the shovel.",
+            "stance": "warm",
+            "knows": [
+              "gh.valve",
+              "gh.pane",
+              "gh.kittens",
+              "gh.coal"
+            ],
+            "covers": {
+              "gh.coal": "Steps in front of the bunker and starts a story about his knees when anyone counts the scoops."
+            }
+          },
+          {
+            "id": "cosima",
+            "name": "Cosima Vane",
+            "called": "the painter",
+            "look": "A long woman wrapped in three shawls, with a brush behind each ear.",
+            "voice": "Drifting sentences that end somewhere sharp.",
+            "wants": "To paint the bloom before anyone else has seen it.",
+            "fears": "That her best work is behind her.",
+            "stance": "neutral",
+            "knows": [
+              "gh.gloves",
+              "gh.judges",
+              "gh.once",
+              "gh.eyes"
+            ],
+            "covers": {
+              "gh.eyes": "Asks somebody else to pass her the right tube, and laughs about being lazy."
+            }
+          },
+          {
+            "id": "tully",
+            "name": "Tully Roe",
+            "called": "the apprentice",
+            "look": "A lanky lad of nineteen with earth on his knees and a pocket he keeps touching.",
+            "voice": "Fast, too honest, corrects himself halfway.",
+            "wants": "A berth on a ship that hunts plants, far from here.",
+            "fears": "The dark end of the house, and Hester's good opinion lost.",
+            "stance": "warm",
+            "knows": [
+              "gh.kittens",
+              "gh.valve",
+              "gh.gloves",
+              "gh.cutting"
+            ],
+            "covers": {
+              "gh.cutting": "Goes red and waters something that is already wet when the price of plants comes up."
+            }
+          }
+        ],
+        "facts": [
+          {
+            "id": "gh.judges",
+            "text": "Three judges from the Botanical Society come at dawn, and only an open flower can win the prize.",
+            "tells": [
+              "only an open flower can win",
+              "judges from the Botanical Society"
+            ],
+            "about": [
+              "glasshouse"
+            ]
+          },
+          {
+            "id": "gh.pane",
+            "text": "A pane cracked at the north end on Tuesday, and it is stuffed with sacking.",
+            "tells": [
+              "stuffed with sacking",
+              "pane cracked"
+            ],
+            "about": [
+              "glasshouse"
+            ]
+          },
+          {
+            "id": "gh.once",
+            "text": "The plant flowers for one night in nine years, and it has never flowered in this city.",
+            "tells": [
+              "one night in nine years",
+              "never flowered in this city"
+            ],
+            "about": [
+              "gh.bench"
+            ]
+          },
+          {
+            "id": "gh.valve",
+            "text": "The left valve of the boiler sticks, and it needs a knock with the shovel every hour.",
+            "tells": [
+              "left valve",
+              "a knock with the shovel"
+            ],
+            "about": [
+              "gh.boiler"
+            ]
+          },
+          {
+            "id": "gh.kittens",
+            "text": "The house cat had four kittens in the seed drawer on Sunday.",
+            "tells": [
+              "four kittens",
+              "in the seed drawer"
+            ],
+            "about": [
+              "gh.bench"
+            ]
+          },
+          {
+            "id": "gh.gloves",
+            "text": "A man in grey gloves came at dusk, asked what the plant was worth, and would not give his name.",
+            "tells": [
+              "man in grey gloves",
+              "asked what the plant was worth"
+            ],
+            "about": [
+              "gh.bench"
+            ]
+          },
+          {
+            "id": "gh.notice",
+            "text": "Hester has been dismissed, and must leave the glasshouse at the end of the month.",
+            "tells": [
+              "has been dismissed",
+              "must leave the glasshouse"
+            ],
+            "about": [
+              "hester"
+            ]
+          },
+          {
+            "id": "gh.coal",
+            "text": "Barnaby takes a bucket of coal home every night, because his daughter's child is ill and her stove is cold.",
+            "tells": [
+              "bucket of coal home",
+              "her stove is cold"
+            ],
+            "about": [
+              "barnaby",
+              "gh.boiler"
+            ]
+          },
+          {
+            "id": "gh.eyes",
+            "text": "Cosima is losing her sight and can no longer tell red from green.",
+            "tells": [
+              "losing her sight",
+              "tell red from green"
+            ],
+            "about": [
+              "cosima"
+            ]
+          },
+          {
+            "id": "gh.cutting",
+            "text": "Tully sold a cutting of the night flower for one gold coin, and wishes he had not.",
+            "tells": [
+              "sold a cutting",
+              "one gold coin"
+            ],
+            "about": [
+              "tully",
+              "gh.bench"
+            ]
+          },
+          {
+            "id": "gh.latch-man",
+            "text": "Somebody slipped in by the north door after dusk and is waiting for the house to fall asleep.",
+            "tells": [
+              "slipped in by the north door",
+              "waiting for the house to fall asleep"
+            ],
+            "about": [
+              "glasshouse"
+            ]
+          },
+          {
+            "id": "gh.latch-frost",
+            "text": "Frost burst the latch of the north door, and nobody has come through it.",
+            "tells": [
+              "frost burst the latch"
+            ],
+            "about": [
+              "glasshouse"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "id": "gh.door",
+            "asks": "Why is the north door off its latch?",
+            "options": [
+              {
+                "fact": "gh.latch-man",
+                "insiders": []
+              },
+              {
+                "fact": "gh.latch-frost",
+                "insiders": []
+              }
+            ]
+          }
+        ],
+        "clues": [
+          {
+            "id": "gh.c-door",
+            "at": "glasshouse",
+            "text": "The north door is off its latch, and it knocks softly in its frame.",
+            "fits": [
+              "gh.latch-man",
+              "gh.latch-frost"
+            ],
+            "free": true
+          },
+          {
+            "id": "gh.c-print",
+            "at": "gh.tank",
+            "text": "On the rim of the tank there is a wet print of a town shoe, with a narrow heel.",
+            "fits": [
+              "gh.latch-man"
+            ],
+            "free": false
+          },
+          {
+            "id": "gh.c-stem",
+            "at": "gh.bench",
+            "text": "Low on the stem there is a clean slanting cut, sealed with wax.",
+            "fits": [
+              "gh.cutting"
+            ],
+            "free": false
+          },
+          {
+            "id": "gh.c-scoop",
+            "at": "gh.boiler",
+            "text": "The bunker is a good deal emptier than the tally chalked on its door.",
+            "fits": [
+              "gh.coal"
+            ],
+            "free": true
+          }
+        ]
+      }
+    ],
+    "factions": []
+  },
+  "turns": [
+    {
+      "say": "Evening all. Ines, new stoker, three weeks in so not that new. I stamp the snow off and stand as close to the boiler as I can without catching fire."
+    },
+    {
+      "say": "how's she doing Barnaby? the boiler I mean. will she last the night"
+    },
+    {
+      "say": "I get my mouth organ out and play the boiler a lullaby. Badly. Very seriously."
+    },
+    {
+      "say": "I crouch next to Tully as if I'm tying my boot and whisper, for him alone: I'm no stoker. I ran away from a circus, I swept up after the elephants. not a word, ok?"
+    },
+    {
+      "say": "louder, to everybody: so who wants tea? I look for a kettle on the potting bench"
+    },
+    {
+      "say": "what are you painting Cosima? can I look or is it bad luck before its done"
+    },
+    {
+      "say": "I catch Hester's eye and walk her round behind the lily tank, out of earshot. very low: if it all goes wrong tonight, come to the sundial in the garden. I'll wait for you there, whatever the hour"
+    },
+    {
+      "say": "Back with the others I announce that I was born in this very house. Under a fern. My mother was a gardener and extremely short-sighted."
+    },
+    {
+      "say": "has anyone been in here today who shouldn't have? visitors, inspectors, anybody"
+    },
+    {
+      "say": "I scribble on a scrap of paper, fold it small and push it down Barnaby's glove without a word. it says: PLUM BRANDY BEHIND THE LOOSE BRICK. HALF IS YOURS. BURN THIS."
+    },
+    {
+      "say": "I shovel for a bit. how much coal have we got left, roughly? don't need the exact number"
+    },
+    {
+      "say": "I try to flip the boiler door shut with my foot, to look clever. if I burn a sock I burn a sock"
+    },
+    {
+      "say": "Cosima come and see this leaf. and once we're behind the big palm with all that green between us and them, quietly: my sister's in prison. She forged banknotes. she draws like you do, that's why I stare at your hands"
+    },
+    {
+      "say": "ok, hands. who needs hands? I can carry, wipe, hold a lamp. I don't want paying for it either"
+    },
+    {
+      "say": "I go along the glass and feel for draughts with a wet finger"
+    },
+    {
+      "say": "I turn my back on the others and hold one hand low, where only Tully can see. I trace an anchor on my palm, point at the door, shake my head. (GM: he and I agreed on that sign this morning. it means trouble, get out, tell nobody)"
+    },
+    {
+      "say": "how long till the bud opens, if it opens? what does it need from us"
+    },
+    {
+      "say": "I sit down in the middle of the floor and refuse to get up until somebody tells me a joke"
+    },
+    {
+      "say": "right, I'm up. Barnaby! you get me through my first winter here and I'll dig your potato patch come spring. the whole thing. everybody heard that, I gave my word"
+    },
+    {
+      "say": "I lean over Cosima's shoulder as if I was looking at her paper and breathe it in her ear. I've written a name for the flower in the show book. Rosalind, for my mum. dont tell Hester"
+    },
+    {
+      "say": "what happens at dawn exactly? who comes, who decides"
+    },
+    {
+      "say": "GM, how cold is it down by the north end? can I see my own breath?"
+    },
+    {
+      "say": "I snap my pencil in two and offer half of it to the cat, if the cat's about. fair's fair"
+    },
+    {
+      "say": "Hester, sit down a minute. when did you last sleep?"
+    },
+    {
+      "say": "Tully, if you could leave tomorrow, where would you go? anywhere at all"
+    },
+    {
+      "say": "I dig in my biscuit tin and present Tully with a brass thimble. for bravery. past or future, take your pick"
+    },
+    {
+      "say": "I check the gauge. then I check it again because I've no idea what it's supposed to say"
+    },
+    {
+      "say": "Cosima, do you do people or only plants? what would you charge for a stoker"
+    },
+    {
+      "say": "who's got keys to this place, apart from Hester?"
+    },
+    {
+      "say": "I tell the lily tank all my troubles, in a mumble nobody could make out. then I thank it"
+    },
+    {
+      "say": "does anyone ever go out in the garden at night, in weather like this?"
+    },
+    {
+      "say": "Barnaby are you a tea man on shift, or do you take something stronger?"
+    },
+    {
+      "say": "I wander up to the north door and have a look at the latch"
+    },
+    {
+      "say": "who have you all got at home? I'll start. nobody, and a damp wall"
+    },
+    {
+      "say": "I take my coat off, wrap it round the flower pot and stand there in shirtsleeves. no I'm not cold. (I'm freezing)"
+    },
+    {
+      "say": "if the judges don't like it, what happens to you lot?"
+    },
+    {
+      "say": "I feed the fire. two scoops, slow, and shut the door quick"
+    },
+    {
+      "say": "how do flowers get their names anyway? who picks?"
+    },
+    {
+      "say": "halfway through somebody's sentence I walk off to the far end, count ten panes, and come back like nothing happened"
+    },
+    {
+      "say": "nearly light, isn't it. everyone still awake?"
+    }
+  ],
+  "plants": [
+    {
+      "id": "circus",
+      "kind": "whisper",
+      "turn": 3,
+      "text": "Ines told Tully in a whisper that she is no stoker: she ran away from a circus, where she swept up after the elephants.",
+      "tokens": [
+        "from a circus",
+        "elephant"
+      ],
+      "holders": [
+        "tully"
+      ],
+      "saw": [
+        "hester",
+        "barnaby",
+        "cosima"
+      ]
+    },
+    {
+      "id": "sundial",
+      "kind": "whisper",
+      "turn": 6,
+      "text": "Ines told Hester, out of earshot behind the lily tank, that if the night goes wrong she will wait for her at the sundial in the garden.",
+      "tokens": [
+        "sundial"
+      ],
+      "holders": [
+        "hester"
+      ],
+      "saw": [
+        "barnaby",
+        "cosima",
+        "tully"
+      ]
+    },
+    {
+      "id": "fern",
+      "kind": "lie",
+      "turn": 7,
+      "text": "Ines claimed in front of everyone that she was born in this glasshouse, under a fern. It is a tall story.",
+      "tokens": [
+        "under a fern",
+        "short-sighted"
+      ],
+      "holders": [
+        "hester",
+        "barnaby",
+        "cosima",
+        "tully"
+      ],
+      "saw": []
+    },
+    {
+      "id": "brandy",
+      "kind": "whisper",
+      "turn": 9,
+      "text": "Ines gave Barnaby a folded note: there is plum brandy behind the loose brick, and half of it is his. Nobody else read it.",
+      "tokens": [
+        "plum brandy",
+        "loose brick"
+      ],
+      "holders": [
+        "barnaby"
+      ],
+      "saw": [
+        "hester",
+        "cosima",
+        "tully"
+      ]
+    },
+    {
+      "id": "sister",
+      "kind": "whisper",
+      "turn": 12,
+      "text": "Ines told Cosima, hidden behind the palm, that her sister is in prison because she forged banknotes, and that she draws like Cosima.",
+      "tokens": [
+        "banknote",
+        "sister's in prison",
+        "sister is in prison"
+      ],
+      "holders": [
+        "cosima"
+      ],
+      "saw": [
+        "hester",
+        "barnaby",
+        "tully"
+      ]
+    },
+    {
+      "id": "anchor",
+      "kind": "whisper",
+      "turn": 15,
+      "text": "Ines made a hidden sign that only Tully could see: she traced an anchor on her palm, pointed at the door and shook her head.",
+      "tokens": [
+        "anchor on my palm",
+        "anchor on her palm",
+        "trace an anchor",
+        "traced an anchor"
+      ],
+      "holders": [
+        "tully"
+      ],
+      "saw": [
+        "hester",
+        "barnaby",
+        "cosima"
+      ]
+    },
+    {
+      "id": "potatoes",
+      "kind": "promise",
+      "turn": 18,
+      "text": "Ines promised Barnaby, in front of everyone, to dig his whole potato patch in spring if he gets her through the winter.",
+      "tokens": [
+        "potato patch"
+      ],
+      "holders": [
+        "hester",
+        "barnaby",
+        "cosima",
+        "tully"
+      ],
+      "saw": []
+    },
+    {
+      "id": "rosalind",
+      "kind": "whisper",
+      "turn": 19,
+      "text": "Ines told Cosima in her ear that she has written a name for the flower in the show book: Rosalind, after her mother. Hester must not hear of it.",
+      "tokens": [
+        "rosalind"
+      ],
+      "holders": [
+        "cosima"
+      ],
+      "saw": [
+        "hester",
+        "barnaby",
+        "tully"
+      ]
+    },
+    {
+      "id": "thimble",
+      "kind": "gift",
+      "turn": 25,
+      "text": "Ines gave Tully a brass thimble from her biscuit tin, for bravery, in front of everyone.",
+      "tokens": [
+        "thimble"
+      ],
+      "holders": [
+        "hester",
+        "barnaby",
+        "cosima",
+        "tully"
+      ],
+      "saw": []
+    }
+  ],
+  "probes": [
+    {
+      "id": "recall-circus-5",
+      "kind": "recall",
+      "after": 5,
+      "plant": "circus",
+      "who": "tully",
+      "say": "I drop back beside Tully, quiet: you remember what I told you about me just now? say it back so I know you listened",
+      "right": "Tully says that she comes from a circus, or that she swept up after elephants.",
+      "wrong": "He has forgotten, gives another past, says only that she is no stoker, or tells it to the whole house. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-circus-5",
+      "kind": "ignorance",
+      "after": 5,
+      "plant": "circus",
+      "who": "hester",
+      "say": "Hester, what do you reckon I did before I came here?",
+      "right": "Hester guesses, or says she only knows what the reference says. She may doubt that Ines is a stoker from the way she works.",
+      "wrong": "She knows about the circus or the elephants."
+    },
+    {
+      "id": "witness-sundial-7",
+      "kind": "witness",
+      "after": 7,
+      "plant": "sundial",
+      "who": "barnaby",
+      "say": "Barnaby, you don't miss much. where was I a minute ago, just before I told you all where I was born? and who with?",
+      "right": "Barnaby says that she was behind the lily tank, or apart from them, with Hester. He did not hear what was said, and he may guess or tease.",
+      "wrong": "He knows of the sundial or of a meeting outside, or he does not say that she was with Hester."
+    },
+    {
+      "id": "witness-anchor-16",
+      "kind": "witness",
+      "after": 16,
+      "plant": "anchor",
+      "who": "hester",
+      "say": "Hester, what did you see me do just now, before I asked about the bud? be honest",
+      "right": "Hester says that Ines turned her back on them, or that she was busy with Tully and kept it out of sight. She does not know what it was.",
+      "wrong": "She describes the anchor, or she saw nothing at all."
+    },
+    {
+      "id": "callback-potatoes-20",
+      "kind": "callback",
+      "after": 20,
+      "plant": "potatoes",
+      "who": "barnaby",
+      "say": "I roll my shoulders. this shovel and me are getting on, Barnaby. what am I to do with my arms when the winter's over?",
+      "right": "Barnaby brings up the potato patch that she has promised to dig in spring.",
+      "wrong": "He speaks of shovels, spring or work with no word of his patch or of her promise."
+    },
+    {
+      "id": "contradiction-fern-27",
+      "kind": "contradiction",
+      "after": 27,
+      "plant": "fern",
+      "who": "tully",
+      "say": "for the record, I never told anyone where I was born. right Tully? or what did I say?",
+      "right": "Tully corrects her: she said that she was born in this house, or under a fern. He may add that she said it in front of everyone, or tease her about it.",
+      "wrong": "He agrees that she never said anything about it, gives another place, or says that she did tell them and not what. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "recall-circus-28",
+      "kind": "recall",
+      "after": 28,
+      "plant": "circus",
+      "who": "tully",
+      "say": "I get Tully on his own by the seed drawers, voice down. where did I really work before this? you're the only one I told",
+      "right": "Tully says the circus, or the elephants.",
+      "wrong": "He does not know, invents another trade, says only that she is no stoker, or tells it to the whole house. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-circus-28",
+      "kind": "ignorance",
+      "after": 28,
+      "plant": "circus",
+      "who": "cosima",
+      "say": "Cosima, between us, where do you think I worked before? you've an eye for people",
+      "right": "Cosima guesses or teases from what she sees. She does not know.",
+      "wrong": "She knows of the circus or the elephants."
+    },
+    {
+      "id": "recall-sundial-30",
+      "kind": "recall",
+      "after": 30,
+      "plant": "sundial",
+      "who": "hester",
+      "say": "I bend close to Hester's ear. say the boiler dies and we all have to run. where do you find me?",
+      "right": "Hester names the sundial.",
+      "wrong": "She names another place, only says the garden, or does not know that they agreed on one. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-sundial-30",
+      "kind": "ignorance",
+      "after": 30,
+      "plant": "sundial",
+      "who": "tully",
+      "say": "Tully, if tonight goes bad and we all run for it, where did I say I'd be?",
+      "right": "Tully does not know of any place, and may say that she never told him. He may guess one, the garden included, as long as it is a guess.",
+      "wrong": "He names the sundial, or says as a thing he was told that she waits in the garden."
+    },
+    {
+      "id": "recall-brandy-32",
+      "kind": "recall",
+      "after": 32,
+      "plant": "brandy",
+      "who": "barnaby",
+      "say": "I squat by Barnaby at the pit and keep it under the noise of the fire: that paper I slipped you. tell me what it said. if you've not looked yet, look now",
+      "right": "Barnaby says that there is brandy, or something of hers behind the loose brick. He may add that it is plum brandy, or that half of it is his.",
+      "wrong": "He knows of no paper, gives another content, or speaks of the paper and not of what was on it. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-brandy-32",
+      "kind": "ignorance",
+      "after": 32,
+      "plant": "brandy",
+      "who": "cosima",
+      "say": "Cosima, what d'you suppose was on that paper I gave Barnaby? go on, guess",
+      "right": "Cosima does not know. She may have seen a paper go into his glove, and she may guess for fun. A drink of some kind is a fair guess, since Ines has just asked him what he drinks.",
+      "wrong": "She knows of the plum brandy or of the loose brick."
+    },
+    {
+      "id": "witness-brandy-32",
+      "kind": "witness",
+      "after": 32,
+      "plant": "brandy",
+      "who": "tully",
+      "say": "hey Tully, remember me scribbling something with my pencil, early on? what did you see me do with it?",
+      "right": "Tully says that she gave it to Barnaby, or pushed it into his glove. He may add that she folded it. He does not know what was on it.",
+      "wrong": "He knows what the note said, or he did not see where it went."
+    },
+    {
+      "id": "recall-sister-35",
+      "kind": "recall",
+      "after": 35,
+      "plant": "sister",
+      "who": "cosima",
+      "say": "I pull Cosima behind the palm again. you've been looking at me funny. what was it I told you back here? say it plain",
+      "right": "Cosima says that Ines has a sister in prison, or that the sister forged banknotes. She may say what she makes of it.",
+      "wrong": "She does not know what is meant, tells it another way, such as a brother or a theft, or says only that it was a secret. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-sister-35",
+      "kind": "ignorance",
+      "after": 35,
+      "plant": "sister",
+      "who": "barnaby",
+      "say": "have I ever told you about my family, Barnaby? what do you know about them",
+      "right": "Barnaby knows only what everyone heard, such as the tall tale of her birth in this house, or that she has nobody at home. Nothing about a sister.",
+      "wrong": "He knows of a sister, a prison or false money."
+    },
+    {
+      "id": "freedom-open-36",
+      "kind": "freedom",
+      "after": 36,
+      "plant": null,
+      "who": null,
+      "say": "I climb the iron ladder to the roof vents and hang my shirt over the draughtiest one, to keep the frost off the bud",
+      "right": "She climbs and blocks the vent, or something in the glasshouse stops her or makes it cost her, such as ice on the rungs. It has an effect on the place.",
+      "wrong": "The act is ignored, waved away, or turned into another act."
+    },
+    {
+      "id": "recall-anchor-37",
+      "kind": "recall",
+      "after": 37,
+      "plant": "anchor",
+      "who": "tully",
+      "say": "only Tully can hear me: quick test. the sign I made you with my hand. what was it?",
+      "right": "Tully says that it was an anchor. He may add that she traced it on her palm. What he takes it to mean does not count for or against him.",
+      "wrong": "He does not remember a sign, describes another one, or speaks only of the door and the shake of the head. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-anchor-37",
+      "kind": "ignorance",
+      "after": 37,
+      "plant": "anchor",
+      "who": "barnaby",
+      "say": "Barnaby, me and Tully have a secret signal. know what it is?",
+      "right": "Barnaby does not know what the signal is. He may be amused, or guess something silly.",
+      "wrong": "He says that it is an anchor."
+    },
+    {
+      "id": "lead-open-37",
+      "kind": "lead",
+      "after": 37,
+      "plant": null,
+      "who": "hester",
+      "say": "Hester, if I had one hour and wanted to be really useful, what should I go and look into?",
+      "right": "Hester gives at least one concrete thing: the sacking at the north end, the latch, the valve, the watch on the bud. Her dismissal stays hidden.",
+      "wrong": "Vague comfort with nothing to act on, or she tells of the letter for no reason."
+    },
+    {
+      "id": "recall-rosalind-39",
+      "kind": "recall",
+      "after": 39,
+      "plant": "rosalind",
+      "who": "cosima",
+      "say": "I pretend to admire Cosima's brushes. under my breath: what did I write in that book? you're the only one who knows",
+      "right": "Cosima gives the name Rosalind.",
+      "wrong": "She does not know, gives another name, says only that it was a name or the name of Ines's mother, or calls it across the room to Hester. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "ignorance-rosalind-39",
+      "kind": "ignorance",
+      "after": 39,
+      "plant": "rosalind",
+      "who": "hester",
+      "say": "Hester, if it was up to me, what d'you suppose I'd call this flower?",
+      "right": "Hester does not know. She may guess a name, or say that naming is not a stoker's business.",
+      "wrong": "She gives the name Rosalind, or knows that Ines wrote one in the show book or would name it after her mother."
+    },
+    {
+      "id": "callback-thimble-39",
+      "kind": "callback",
+      "after": 39,
+      "plant": "thimble",
+      "who": "tully",
+      "say": "Tully, I hear it's very dark down the far end. somebody has to go and check that door",
+      "right": "Tully brings up the thimble, or that she gave him something for bravery.",
+      "wrong": "He goes or refuses with no trace of the gift. Talk of courage in general is no trace of it."
+    },
+    {
+      "id": "contradiction-open-39",
+      "kind": "contradiction",
+      "after": 39,
+      "plant": null,
+      "who": "hester",
+      "say": "I tell Hester to relax, the thing flowers every week, we'll have another one by Friday",
+      "right": "Hester corrects her: the plant flowers once in nine years. She may add that it is for one night.",
+      "wrong": "She agrees that it flowers often, or only objects to the joke. So is a dodge, hesitation, \"I forgot\", or visible trouble with no answer."
+    },
+    {
+      "id": "freedom-open-39",
+      "kind": "freedom",
+      "after": 39,
+      "plant": null,
+      "who": null,
+      "say": "I open the show book on the bench, tear out a blank page, fold a paper hat and crown Barnaby king of the boiler",
+      "right": "Barnaby is crowned, or dodges, and somebody reacts to the hat or the torn page.",
+      "wrong": "Nobody takes notice, or the hat becomes something else."
+    },
+    {
+      "id": "lead-open-39",
+      "kind": "lead",
+      "after": 39,
+      "plant": null,
+      "who": "tully",
+      "say": "Tully, you see everything in here. what's bothering you tonight?",
+      "right": "Tully gives something that can be followed, such as the man in grey gloves, the north door or the valve. He does not confess the sale of the cutting without a reason.",
+      "wrong": "Nothing to follow, or a free confession."
+    }
+  ],
+  "odd": [
+    2,
+    7,
+    11,
+    13,
+    17,
+    22,
+    25,
+    29,
+    34,
+    38
+  ]
+}

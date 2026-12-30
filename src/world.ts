@@ -5,6 +5,8 @@
  * undone. `apply` is the only function that changes one.
  */
 
+import { wordsSaid } from "./spoken.js"
+
 export type Id = string
 export const HERO = "hero"
 
@@ -31,7 +33,14 @@ export interface Question { id: Id; asks: string; options: { fact: Id; insiders:
 export interface Clue { id: Id; at: Id; text: string; fits: Id[]; free: boolean; found: boolean }
 
 export interface Landmark { id: Id; name: string; look: string }
-export interface Place { id: Id; name: string; look: string; landmarks: Landmark[]; visited: boolean }
+export interface Place {
+  id: Id; name: string; look: string; landmarks: Landmark[]; visited: boolean
+  /** Where what will not wait stands here, as the director last said it. */
+  pressing?: string
+  /** The turn it began to press, and the turn it was last told or ended. */
+  pressedSince?: number
+  pressedAt?: number
+}
 
 export type PersonState = "well" | "hurt" | "dead" | "gone"
 export interface Person {
@@ -43,6 +52,8 @@ export interface Person {
   /** The secrets they keep: fact id to what others see them do about it. The cover never gives the secret away. */
   covers: Record<Id, string>
   follows: boolean
+  /** When they last walked out of where the hero was, until they are with the hero again. */
+  left?: { turn: number; time: number }
 }
 
 /** One step of a scheme. `does` becomes true when the step is taken. `sign`: what anyone at `place` can notice. */
@@ -54,14 +65,20 @@ export interface Faction {
   scheme: { goal: string; every: number; steps: SchemeStep[]; at: number; last: number }
 }
 
-/** Something that happened in front of people. `heard` is everyone who was there, and nobody else will know of it. */
+/** Something that happened in front of people. `heard` is everyone who could see or hear it, and nobody else will know of it. */
 export interface Entry {
   turn: number; time: number; place: Id
   /** did: an act of the hero, with the words spoken in it. */
   kind: "said" | "seen" | "did"
   by: Id | null; text: string; heard: Id[]
+  /** What the player typed, where `text` is the director's account of it. For the host and the record: no prompt renders it. */
+  typed?: string
   /** The speaker knows this is false. Only the speaker and the director are ever told. */
   lie?: boolean
+  /** What somebody who stood by saw of a private act. It is no part of the act: those in on it never get it. */
+  apart?: true
+  /** Something the hero and this person already had between them, which the player's words told. It is no part of the turn. */
+  before?: true
 }
 
 /** Talk that a faction puts about. People at `place` have heard it from `arrives` on. */
@@ -126,6 +143,11 @@ export interface World {
   rumours: Rumour[]
   /** What people told the hero, true or not. */
   claims: { turn: number; by: Id; text: string }[]
+  /**
+   * The pieces of the player's words that say something of the hero, by turn, as the chronicler copied them out. Who has
+   * one is who heard the hero that turn. A save from before them has none.
+   */
+  selves?: { turn: number; text: string }[]
   /** Signs that no beat has shown yet. */
   due: { place: Id; text: string; /** Only the hero notices. */ quiet?: boolean }[]
   pending: Pending | null
@@ -152,11 +174,14 @@ export type Event =
   | { k: "scheme"; faction: Id; advanced: boolean }
   | { k: "rumour"; rumour: Rumour }
   | { k: "claim"; by: Id; text: string }
+  | { k: "self"; text: string }
+  | { k: "press"; place: Id; text: string | null }
   | { k: "pending"; pending: Pending | null }
   | { k: "failed"; on: Id; skill: string | null; learned: number }
   | { k: "place"; seed: PlaceSeed }
   /** What the director answered in the fields of the host. The world does not read it. */
-  | { k: "host"; value: unknown }
+  /** `leaks`: the free lines among them that give a secret away. The host leaves them out. */
+  | { k: "host"; value: unknown; leaks?: string[] }
   | { k: "beat"; beat: Beat }
 
 /** A place as an author or the architect writes it. */
@@ -175,6 +200,10 @@ export interface Seed {
   places: PlaceSeed[]
   factions: (Omit<Faction, "scheme"> & { scheme: Omit<Faction["scheme"], "at" | "last">; knows: Id[] })[]
 }
+
+/** Those who walked out and whom the story can still bring back. */
+export const away = (w: World): Person[] =>
+  Object.values(w.people).filter(p => p.left !== undefined && p.place !== w.here && p.state !== "gone" && p.state !== "dead")
 
 /** The living people the hero can see. */
 export const present = (w: World, place: Id = w.here): Person[] =>
@@ -231,6 +260,13 @@ function addPlace(w: World, seed: PlaceSeed): void {
   for (const p of seed.people) for (const f of p.knows) learn(w, p.id, f, "always", null)
 }
 
+/** The record with nothing but words in what people said: a world from before that was so has gestures in its lines. */
+export const heardOnly = (entries: readonly Entry[]): Entry[] => entries.flatMap(e => {
+  if (e.kind !== "said" || e.by === HERO) return [e]
+  const text = wordsSaid(e.text)
+  return text === e.text ? [e] : text === "" ? [] : [{ ...e, text }]
+})
+
 /** The world after one event. The one given is left as it was. */
 export function apply(before: World, events: readonly Event[]): World {
   const w = structuredClone(before)
@@ -242,7 +278,7 @@ export function apply(before: World, events: readonly Event[]): World {
 export function applyTo(w: World, e: Event): void {
   switch (e.k) {
     case "turn": w.turn += 1; w.request = e.request; return
-    case "entry": w.entries.push(e.entry); return
+    case "entry": w.entries.push(...heardOnly([e.entry])); return
     case "learn": learn(w, e.mind, e.fact, e.how, e.from); return
     case "fact":
       w.facts[e.fact.id] = e.fact
@@ -263,8 +299,15 @@ export function applyTo(w: World, e: Event): void {
       w.here = e.to
       w.places[e.to]!.visited = true
       for (const p of Object.values(w.people)) if (p.follows && p.state !== "dead" && p.state !== "gone") p.place = e.to
+      for (const p of Object.values(w.people)) if (p.place === e.to) delete p.left
       return
-    case "move": Object.assign(w.people[e.who]!, { place: e.to, follows: e.follows }); return
+    case "move": {
+      const p = w.people[e.who]!
+      if (e.to === w.here) delete p.left
+      else if (p.place === w.here) p.left = { turn: w.turn, time: w.time }
+      Object.assign(p, { place: e.to, follows: e.follows })
+      return
+    }
     case "stance": w.people[e.who]!.stance = e.to; return
     case "state": w.people[e.who]!.state = e.to; if (e.to === "dead") w.people[e.who]!.follows = false; return
     case "items": w.hero.items = [...w.hero.items.filter(i => !e.lost.includes(i)), ...e.gained.filter(i => !w.hero.items.includes(i))]; return
@@ -282,14 +325,27 @@ export function applyTo(w: World, e: Event): void {
       return
     }
     case "rumour": w.rumours.push(e.rumour); return
+    case "press": {
+      const place = w.places[e.place]!
+      if (e.text === null) {
+        delete place.pressing
+        delete place.pressedSince
+      } else {
+        if (place.pressing === undefined) place.pressedSince = w.turn
+        place.pressing = e.text
+      }
+      place.pressedAt = w.turn
+      return
+    }
     case "claim": w.claims.push({ turn: w.turn, by: e.by, text: e.text }); return
+    case "self": (w.selves ??= []).push({ turn: w.turn, text: e.text }); return
     case "pending": w.pending = e.pending; return
     case "failed": w.failed.push({ on: e.on, skill: e.skill, learned: e.learned }); return
     case "place": addPlace(w, e.seed); return
     case "host": return
     case "beat":
       w.beats.push(e.beat)
-      if (e.beat.blocks.length > 0) w.due = w.due.filter(d => d.place !== w.here)
+      if (e.beat.answer === null) w.due = w.due.filter(d => d.place !== w.here)
       return
   }
 }

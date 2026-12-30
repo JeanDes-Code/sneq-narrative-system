@@ -2,17 +2,73 @@
 
 Notable changes per release. Entries up to 0.6.2 describe the earlier design, and the files they link to are in the git history.
 
-## 1.0.0-alpha.0 (not published)
+## 1.0.0-alpha.0 (2026-12-30)
 
 A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there is no migration.
 
+- What the player told somebody in private and asks that person for aloud is said aloud, unless they had asked for secrecy or it would plainly harm them with somebody here. Before, nearly every such question got a "not here". A secret they had asked to be kept stays kept, also when they order it told. Those who hear it may then speak of it. A player who denies it to that person's face ("I never told you I owed you anything") is put right in the same way, and one who says that they have forgotten it is told. That something was whispered too low for the others is no request to keep it.
+- One stopped sentence of prose never costs the whole scene while something clean is left of it. Prose may show what somebody who may tell it says in the same scene.
+- The shelf keeps each line once. One that an earlier build wrote is taken as empty, which costs one prompt at the full price.
+- What the player says of themselves (a trade, a past, family, a habit, what they never did) is copied out by the chronicler (`World.selves`) and, when the player speaks of themselves again, is in the prompt of each person who heard it, whatever words they use now.
+- A movement that the player kept out of the others' sight (behind the back, under a table, in the palm) is no longer in what those who stood by remember.
+- Somebody who walked out can come back. The director is told how long ago they left and on what, and a move brings them in: they speak and hear in that turn, and know nothing that was said while they were away.
 - The library runs the turn. Before, it was a set of tools for one narrator model to call.
-- Seven seats: director, actor, warden, narrator, chronicler, faction, architect. Each character and each faction is an agent with its own knowledge.
+- Seven seats: director, actor, warden, narrator, chronicler, faction, architect, and two more, `cast` and `solo`, that are taken only when named. Each character and each faction is an agent with its own knowledge.
 - Kept from the concept: open questions that settle when the hero learns the answer, clues that rule answers out, knowledge by character, an append-only record.
-- Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider, the MCP server and the skills are gone.
+- Seats can be filled by the Claude API, the `claude` command, or files. `zod` stays the only hard dependency. SQLite, embeddings, the Google provider and the skills are gone.
 - `Table.over` plays one move on a world the host keeps in its own save.
 - `World.claims`: what people told the hero, kept apart from the facts.
 - `sneq play`, `sneq check`, `sneq look`.
+- Old memories are found by a ranked search of what the mind heard: whole turns, rare words first, no model call. Actors get up to about 1500 tokens of them and the director 2500.
+- A warden that fails or comes too late no longer loses the turn: every line it had to read is treated as stopped, and `onTrouble` gets the error.
+- A failed narrator no longer loses a turn whose only thing to show is the director's `seen`: it is shown, when the warden passed it.
+- Who stood by when somebody was taken aside remembers that, who and where, and none of the words. The plan has `apart`, an entry of this kind is marked `apart`, and what a private act changes is seen only by those who could see the act. The line is refused when it shares a rarer word with the whisper or its answer. In a prompt it is what the onlooker saw, with room of its own.
+- A leak that code can see by itself (a secret or a tell word for word) reaches no prompt, also before the warden answers. What somebody does is left out when it holds a fact the hero is not getting.
+- A journey ends a check left behind. The signs of a private roll are for everybody present. A faction's reports are ordered by when they reached it.
+- A new fact from the record goes only to those who were there for all of the turn, so a whisper stays private. On a journey it also depends on what the fact is about (somebody met on arrival gets nothing that names what was left behind or a companion who came along), a private leaving keeps it from the other end, and it stays with the hero when the beat has clues, when a fact of the turn was not told, or the fact quotes something a witness, or a faction they report to, lacks.
+- A fact counts as told when the line holds it word for word, or when the chronicler finds it in the line (`told`). What the director had somebody give is shown as a clue when they did not list it, lied or said nothing.
+- A stopped or blank `seen` or `then` no longer hands the player's own words to other people.
+- The warden also reads `seen`, `travel.then`, gained items and the host's lines (`HostFields.lines`). The `host` event lists the stopped ones in `leaks`.
+- A failed narrator or actor no longer loses the turn. `SeatError.as` says whose seat failed. `timeoutMs` can be set for each role.
+- When code or the warden stops the director's line for those who stood by, or the plan has none, the warden's model writes what eyes could tell, after the scene is shown. It is read by the same checks, and the plain line stays when it fails.
+- The plan has `items`: what changes hands by the act.
+- What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own, and never to deny it.
+- A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.
+- Somebody with nothing to hide answers, puts right what the player got wrong, and stays with a lie told before. What the player says of their own stands, and the narrator does not say their act back.
+- A `cast` seat writes the whole scene in one call, the prose and the lines of all who speak and hear the same, so that they answer one another in the place they stand in. The narrator then runs only when nobody speaks. With it up to four speak, not two. A line that gives what only another speaker has is dropped, and so is prose that holds what the hero does not have.
+- A `solo` seat decides the turn and writes its scene in one call. That call reads every secret, so what it wrote is checked by code and read whole by the warden before it is shown. A scene that fails goes to the cast or the actors with the plan already made (1 and 3 of 80 turns in the last two measures).
+- With a `solo` seat, each spoken line is also read against what the hero told, wrote or showed to only some of those here. A line that lets it out is left out, or asked for again alone, and the rest of the scene stands. Hints still get past it: 2 in the last test run of 80 turns and 57 questions, and a guess that happens to be right is not stopped. The writer gets the words of a confidence only when its holder may be the one spoken to, or when the player names nobody and touches it.
+- A `solo` scene is asked for about 90 words of prose in two short paragraphs and two to four short lines. The second paragraph is somebody else whom the act reaches, people do things to each other, about one image a scene is allowed, and the end leaves the player something to act on. On 60 recorded turns with Opus, two blind judges preferred it to the shorter, plainer scene. It costs about 80 output tokens more a turn, and it repeats itself more within a scene.
+- Somebody who is asked by a person who may hear it names the thing plainly and answers each part of the question, also when the player told it to them.
+- The writer of a `solo` scene thinks briefly before it. Blind judges preferred it, and it costs time: the median wait was 12.7 s on two test campaigns, against 8.6 s without the thought. With a provider that streams, the scene is checked while the rest of the answer is still being written.
+- The prompt of the `solo` seat keeps what stays the same at its start, in the same order from turn to turn, and `Call.stable` says where those parts end. The API provider reads them from the cache. A host that makes a new table for each turn passes `shelf` (`emptyShelf()`), or little of it is read from the cache. In that prompt a memory now has the number and the time of its turn, not how long ago it was.
+- Prose of a `solo` scene that gives something away costs that sentence, not the whole scene. When the rest does not read on without it, the narrator writes that one sentence again.
+- The warden says how much of a fact a line tells, and a line that only hints at one is no longer stopped.
+- The words of a note are not learnt from the record by those who only saw it go by.
+- Those who watch a private act from out of earshot remember what changed hands when eyes could tell it (a folded paper), and still none of the words.
+- Looking at or trying a thing gives a finding, an act in steps is seen being done, several requests each get an answer, and a scene ends on something to do.
+- What the player's words say they already share with somebody (a sign, a promise) reaches that person, as something that was there before.
+- What presses (a tide, a date, a thing wearing out) is kept for its place and given back to the director, so that it moves on and ends.
+- A question near what somebody keeps back gets a true answer that stops short of it, and a question gets its answer in the same turn. A lone actor does not repeat its own openings and gestures.
+- The director judges who hears each act by the act itself: what is said aloud is for everyone present, also right after a whisper.
+- With `linesLast`, the narrator works beside the actors, not after them: it is told who is about to speak, and code writes what they do before their line.
+- The director leaves the empty fields of its plan out, and code fills them in. A plan is shorter, so the player waits less.
+- `claudeCli` no longer loads the instructions, skills or output style of whoever runs it. It sets an effort for each role (`efforts`) and reports `apiMs`.
+- `TableOptions.onBlock` hands over each block of the scene as soon as it has passed the warden and the walls. The API seat streams for it (`Call.onText`), and the bench reports the wait until the first words.
+- The bench counts the wait until the first words from the request, not from the time the call waits for a free place in the bench.
+- A scene written in one call keeps more walls: a line does not repeat what only others remember, prose does not run ahead of the line that gives, somebody made dead says nothing, and a scene with no usable line is told the other way. A fact said by words counts as told, listed or not. The player's words are kept in the save as typed (`Entry.typed`).
+- A scene written in one call that leaves out somebody who was to speak is asked for again, and then that one is asked alone.
+- A scene that one call writes holds a confidence that one of its speakers lacks only when it is that of the one the player speaks to, named or else first, so nobody guesses at what only another was told. A question put to everybody leaves it out unless the player looks back at it.
+- Those who watched a private act remember what they could see of it: the director's sentence is now compared with the quoted words only, and the warden refuses it when it holds more than eyes could tell. The plain line no longer says that anybody went anywhere, and is in French in a French story.
+- What presses no longer nags: a further step is told every third turn at most, or when time has passed; after three turns passed over the director settles it; nothing new is asked right after it ends; and the scene is told what the player has already heard.
+- The director runs at low effort by default. In the bench it answers about a second sooner, and gets as many probes right.
+- A spoken line holds only what is said: a gesture between asterisks, brackets or parentheses is taken out before the line is checked, kept or shown. An older save gives its lines to the prompts without them.
+- A place that the director names in its own words is entered when the world has it, so the architect no longer writes it and its people a second time.
+- A name that the hero has heard stays in the prose when somebody they have not met has the same name.
+- A line written again that says more of a confidence than the stopped one counts as stopped. When no new line can stand, the player asked nothing and somebody else speaks, the scene is shown without it.
+- A scene written in one call opens on what the player's act brings about, not on the act told again.
+- With `onBlock`, a `solo` turn hands over each block as soon as the walls, the warden and the keeper have passed it, while the call still writes. What was handed over is never written again. The seat now writes `heard`, `seenBy` and `travel` before the scene, and the fields that a game adds no longer keep the scene from being read early.
+- `soloAtOnce` in the options of the table has the `solo` seat answer without its brief thought, for a model that plays well without one.
 
 ## 0.6.2 (2026-09-08)
 

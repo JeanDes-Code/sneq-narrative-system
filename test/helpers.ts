@@ -8,8 +8,8 @@ import type { Seed } from "../src/world.js"
 export const quay = (): Seed => JSON.parse(readFileSync(new URL("../worlds/lantern-quay.json", import.meta.url), "utf8")) as Seed
 
 export const plan = (p: Partial<Plan> = {}): Plan => ({
-  heard: "story", answer: null, seen: "", seenBy: null, realises: [], happens: [], clues: [], speakers: [], dropsCheck: false,
-  check: null, handoff: null, travel: null, moves: [], harmed: [], hours: 0, ...p,
+  heard: "story", answer: null, seen: "", seenBy: null, apart: null, realises: [], happens: [], shared: [], pressing: null, clues: [], speakers: [], dropsCheck: false,
+  check: null, handoff: null, travel: null, moves: [], harmed: [], items: { gained: [], lost: [] }, hours: 0, ...p,
 })
 export const line = (l: Partial<Line> = {}): Line => ({ says: "Hm.", does: null, lying: false, tells: [], stance: null, ...l })
 export const check = (c: Partial<NonNullable<Plan["check"]>> = {}): NonNullable<Plan["check"]> => ({
@@ -23,13 +23,15 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
   const calls: Call[] = []
   const idle: Record<Role, (call: Call) => unknown> = {
     director: () => plan(),
+    solo: () => ({ blocks: [{ prose: "The fog moves." }], seen: "The stranger waits.", happens: [] }),
     actor: () => line(),
-    warden: () => ({ leaks: [] }),
+    cast: call => ({ blocks: [{ prose: "The fog moves." }, ...[...call.user.matchAll(/^<speaker id="([^"]+)">$/gm)].map(m => ({ who: m[1], says: "Hm." }))] }),
+    warden: () => ({ leaks: [], apartGivesAway: false }),
     narrator: call => {
       const spoken = [...(/<lines>\n([\s\S]*?)\n<\/lines>/.exec(call.user)?.[1] ?? "").matchAll(/^(\d+)\. (.*)$/gm)].filter(m => !m[2]!.includes("(says nothing"))
       return { blocks: [{ prose: "The fog moves.", line: null }, ...spoken.map(m => ({ prose: null, line: Number(m[1]) }))] }
     },
-    chronicler: () => ({ facts: [], claims: [], gained: [], lost: [] }),
+    chronicler: () => ({ facts: [], claims: [], told: [], gained: [], lost: [] }),
     faction: () => ({ move: "advance", rumour: null, place: null }),
     architect: () => { throw new Error("no place was scripted") },
   }
@@ -38,11 +40,15 @@ export function script(replies: Partial<Record<Role, Reply[]>> = {}) {
     const next = replies[call.role]?.shift() ?? idle[call.role]
     return { value: typeof next === "function" ? (next as (c: Call) => unknown)(call) : next }
   }
-  return { provider, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
+  /** The same seats with one named for those who speak together. */
+  const together = { default: provider, cast: provider }
+  /** With one that decides the turn and writes its scene. */
+  const alone = { ...together, solo: provider }
+  return { provider, together, alone, calls, of: (role: Role, as?: string) => calls.filter(c => c.role === role && (as === undefined || c.as === as)) }
 }
 
-export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay()) {
+export function table(replies: Parameters<typeof script>[0] = {}, options: Partial<TableOptions> = {}, seed = quay(), cast: boolean | "solo" = false) {
   const seats = script(replies)
   const troubles: unknown[] = []
-  return { seats, troubles, table: Table.create(seed, { seats: seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
+  return { seats, troubles, table: Table.create(seed, { seats: cast === "solo" ? seats.alone : cast ? seats.together : seats.provider, random: () => 0.99, onTrouble: e => troubles.push(e), ...options }) }
 }

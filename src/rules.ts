@@ -11,6 +11,8 @@ export interface HostFields {
   fields: z.ZodObject
   /** When to use each field, for the director's instructions. The same on every turn. */
   rules: string
+  /** The free text among the fields, so that the warden reads it. */
+  lines?(value: unknown): string[]
   /** What the director should see this turn beyond the world. It is never shown to another seat. */
   shows?(world: World): string
   /** What is wrong with a plan by the rules of the game. The director is asked once more with it. */
