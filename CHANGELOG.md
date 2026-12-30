@@ -59,6 +59,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A name that the hero has heard stays in the prose when somebody they have not met has the same name.
 - A line written again that says more of a confidence than the stopped one counts as stopped. When no new line can stand, the player asked nothing and somebody else speaks, the scene is shown without it.
 - A scene written in one call opens on what the player's act brings about, not on the act told again.
+- With `onBlock`, a `solo` turn hands over each block as soon as the walls, the warden and the keeper have passed it, while the call still writes. What was handed over is never written again. The seat now writes `heard`, `seenBy` and `travel` before the scene, and the fields that a game adds no longer keep the scene from being read early.
 - `soloAtOnce` in the options of the table has the `solo` seat answer without its brief thought, for a model that plays well without one.
 
 ## 0.6.2 (2026-09-08)
