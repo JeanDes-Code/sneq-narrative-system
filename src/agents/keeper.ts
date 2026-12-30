@@ -1,6 +1,7 @@
 /** The keeper reads one spoken line of a scene that one call wrote with every confidence in sight, and says which of them it lets out. */
 
 import { z } from "zod"
+import { heardSince, type Opened } from "../asked.js"
 import type { Job } from "../seat.js"
 import { called, factsOf, givenIn, inConfidence, mindView, plainWords, sharedWords } from "../view.js"
 import { HERO, present, type Entry, type Id, type World } from "../world.js"
@@ -78,10 +79,13 @@ export function confidences(w: World): Confidence[] {
     const words = [...act.text.matchAll(QUOTES)].map(m => m[1]!)
     // A note that all saw go by: its words are only with those it was for.
     const note = !hidden(act) && words.length === 0 && before.some(b => act.heard.some(id => id !== HERO && !b.heard.includes(id)))
-    const by = [...new Set([...(note ? [] : [act]), ...before].flatMap(e => e.heard))].filter(id => id !== HERO)
-    if (here.every(id => by.includes(id))) return []
+    const told = [...new Set([...(note ? [] : [act]), ...before].flatMap(e => e.heard))].filter(id => id !== HERO)
+    if (here.every(id => told.includes(id))) return []
     const aloud = !note && !hidden(act)
-    return [{ text: words.length > 0 ? `"${words.join(" ")}"` : (aloud ? undefined : before[0]?.text) ?? act.text, by, aloud, turn: act.turn }]
+    const text = words.length > 0 ? `"${words.join(" ")}"` : (aloud ? undefined : before[0]?.text) ?? act.text
+    // Asked for aloud and said, it is with everybody who heard that too.
+    const by = aloud ? told : [...new Set([...told, ...heardSince(w, { text, turn: act.turn }, told)])].filter(id => id !== HERO)
+    return here.every(id => by.includes(id)) ? [] : [{ text, by, aloud, turn: act.turn }]
   })
   const newest = own.filter(c => c.aloud).slice(-MOST_ALOUD)
   return own.filter(c => (c.aloud ? newest.includes(c) : c.turn === w.turn || !bare(w, c.text))).map((c, i) => ({ ...c, id: `c${i + 1}` }))
@@ -99,11 +103,13 @@ export const theirOwn = (w: World, minds: readonly Id[], player: string): Readon
  * Which of them this line could let out: what its speaker lacks, or keeps from somebody who hears it. `had`: the turns
  * that whoever wrote the line was given something of. What they were not given can only be met by chance, and then in
  * its own words: a long story has dozens of confidences, and a small model with all of them in hand finds one in any line.
+ * `opened`: what the player asks this speaker for aloud is theirs to say, and so is what this turn's record says of it.
  */
-export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string, had: ReadonlySet<number>): Confidence[] {
+export function atRisk(w: World, all: readonly Confidence[], line: Spoken, ears: readonly Id[], player: string, had: ReadonlySet<number>, opened: Opened | null = null): Confidence[] {
   const names = [w.hero.name, ...Object.values(w.people).map(p => p.name)]
   return all.filter(c => {
     const lacks = !c.by.includes(line.who)
+    if (!lacks && !c.aloud && opened?.by === line.who && (c.turn === w.turn || opened.turns.has(c.turn))) return false
     if (!c.aloud && c.turn !== w.turn) {
       const strange = lacks && sharedWords(line.text, [c.text], [...faces(w), ...known(w, line.who), player]).length > 0
       if (!had.has(c.turn) && !strange) return false

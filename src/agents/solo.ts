@@ -5,10 +5,11 @@
  */
 
 import { z } from "zod"
+import { goesOnWith, named as namedIn, openedBy } from "../asked.js"
 import type { Rules } from "../rules.js"
 import type { Job } from "../seat.js"
 import { emptyShelf, shelve, type Shelf } from "../shelf.js"
-import { called, calls, confidedFact, factsOf, givenIn, heardBy, inConfidence, keptBack, memoryLineFor, mindView, recall, saysName, sharedWords, speaksTo, wholeOf } from "../view.js"
+import { called, confidedFact, factsOf, givenIn, heardBy, inConfidence, keptBack, memoryLineFor, mindView, notedIn, recall, sharedWords, speaksTo, wholeOf } from "../view.js"
 import { away, clueLives, HERO, knows, present, truth, type Entry, type Fact, type Id, type World } from "../world.js"
 import { onlySaid, Script } from "./cast.js"
 import { APART_RULE, EMPTY, goneOn, gone, Plan, pressed, relevantFacts } from "./director.js"
@@ -52,7 +53,8 @@ THE SCENE
 THE PEOPLE
 - Each is a mind of its own and has only their own part: what <true> and <memory> mark with their id or with nothing. What they do not have, they do not know, guess at or react to, even as a joke. Asked about it, they say so. They invent no event, name or place.
 - What they have, they say when they are asked by somebody who may hear it, in plain words: the thing by its own name, and each part that was asked, who, what and where. What the player's character once told them they say back whole too, as to somebody who has forgotten it. Their voice is in how they say it, never in what they leave out: a hint is for those who hide something. They never deny it. They put right what the player gets wrong of it.
-- "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), and the others notice nothing. Those who can not hear a private act speak of something else, or not at all.
+- "in confidence": free talk between those two alone. In front of others, the one who has it only shows that they remember ("not here"), also when the player asks for it or orders them to tell it, and the others notice nothing of what it is. Those who can not hear a private act speak of something else, or not at all.
+- "in confidence, open to" somebody: the player's character is asking that one, aloud. If this is what they ask for, it is said now, before everybody, plainly and whole, as it would be alone, at most with a small tease that it was between them: never "not here", never "come closer". Only two things still hold it back: when they told it they wanted it kept from all or from somebody who is here, or somebody here would turn on them for it. Then one short line says so, with a way to hear it apart. What they do not ask for stays in confidence.
 - "keeps back": that one thing they dodge, refuse or lie about, ${rules.trustOpens === false ? "until a check is won against them" : "until a check is won against them or, warm or loyal to the player's character, they have a reason to say it now"}. A question near it gets something true that stops short. A lie stays.
 - What passed between somebody and the player's character is alive: a promise, a debt, a gift, a tale. Whoever has it with them brings it in when they speak of anything near it.
 - They take it as people do before they are funny. In each scene the act touches one of them more than that one lets on, glad, stung, proud, worried or shy: it shows in a small thing they do, or in what they say instead, and nobody names it. They sound like nobody else, want things, cut in, tease and take sides, each with a reason to speak. In company mostly two or three talk; a whisper has one answer. What the player gives of themselves changes somebody a little.
@@ -89,18 +91,6 @@ export const atMost = (blocks: Script["blocks"]): Script["blocks"] => {
 /** Characters of older lines that the scene as a whole gets, beside what each person brings of their own. */
 const SO_FAR = 5000
 
-/** Those here whom the player's words name, in that order. */
-const named = (w: World, text: string): Id[] => {
-  const at = (name: string): number => Math.min(...name.toLowerCase().split(/\s+/).map(n => text.toLowerCase().indexOf(n)).filter(i => i >= 0), text.length)
-  return present(w).filter(p => saysName(w, text, p.id)).sort((a, b) => at(a.name) - at(b.name)).map(p => p.id)
-}
-
-/** The one the player's words turn to: who is called by name, or else who is named first of those here. */
-export const askedFirst = (w: World, text: string): Id | null => {
-  const all = named(w, text)
-  return all.find(id => calls(w, text, id)) ?? all[0] ?? null
-}
-
 /** Who of those here has it. Nothing when all have. */
 const whose = (w: World, has: (mind: Id) => boolean): string => {
   const here = present(w).map(p => p.id)
@@ -121,22 +111,16 @@ export function closedTo(w: World, text: string): (e: Entry) => boolean {
   }
 }
 
-/** Words for somebody spoken to. In another language only the names count. */
-const YOU = /(?<![\p{L}'’])(?:you|your|yours|yourself|tu|te|toi|ton|ta|tes|t['’]\p{L}+|vous|votre|vos)(?!\p{L})/iu
-
 /**
  * Who the words name, who of those here they may be for, and whether they touch something that is not in plain sight.
  * One left out by mistake has forgotten what they were told. One too many is for the keeper to watch.
  */
 function turnedTo(w: World, text: string): { named: Id[]; spokenTo: Id[]; touches: (what: string) => boolean } {
   const place = w.places[w.here]!
-  const here = named(w, text)
-  const last = w.entries.findLast(e => e.by === HERO && e.turn < w.turn)
-  const before = last === undefined || last.place !== w.here ? null : inConfidence(w, last) ? last.heard.find(id => id !== HERO) ?? null : askedFirst(w, last.typed ?? last.text)
-  // The talk goes on when nobody is named, or when somebody is only spoken of.
-  const goesOn = before !== null && (here.length === 0 || (YOU.test(text) && !here.some(id => calls(w, text, id))))
+  const here = namedIn(w, text)
+  const before = goesOnWith(w, text)
   const sight = [w.hero.name, ...present(w).flatMap(p => [p.name, p.called]), place.name, place.look, ...place.landmarks.flatMap(l => [l.name, l.look])]
-  return { named: here, spokenTo: [...new Set([...here, ...(goesOn ? [before] : [])])], touches: what => sharedWords(text, [what], sight).length > 0 }
+  return { named: here, spokenTo: [...new Set([...here, ...(before === null ? [] : [before])])], touches: what => sharedWords(text, [what], sight).length > 0 }
 }
 
 /** What the one call gets of the record: the memories, whole or cut to a piece, the facts, and who has something that is left out. */
@@ -182,15 +166,17 @@ export function soloParts(w: World, text: string, more = "", shelf: Shelf = empt
   const { named, views, back, cut, memory, quiet, facts } = gathered(w, text)
   const open = Object.values(w.questions).filter(q => q.settled === null)
   const marks = (...parts: string[]): string => { const all = parts.filter(p => p !== ""); return all.length === 0 ? "" : ` (${all.join("; ")})` }
+  const asked = openedBy(w, text)
+  const secret = (turn: number | null): string => (turn !== null && asked?.turns.has(turn) ? `in confidence, open to ${asked.by}` : "in confidence")
   const line = (e: Entry, said: Entry = e): string => {
-    const mark = marks(whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? "in confidence" : "", e.apart ? "seen from out of earshot" : "").trim()
+    const mark = marks(whose(w, id => e.heard.includes(id)), inConfidence(w, e) ? secret(e.turn) : "", e.apart ? "seen from out of earshot" : "").trim()
     return `${mark === "" ? "" : `${mark} `}${memoryLineFor(w, said).replace(/^\[in confidence[^\]]*\] /, "")}`
   }
   /** Lines with the turn and the time they are from over them: they do not always stand in the order it happened. */
   const dated = (lines: readonly { e: Entry; text: string }[]): string[] =>
     lines.flatMap(({ e, text }, i) => [...(lines[i - 1]?.e.turn === e.turn ? [] : [`[turn ${e.turn}, day ${Math.floor(e.time / 24) + 1}, ${Math.floor(e.time) % 24} h]`]), text])
   const confided = (f: Fact): boolean => here.some(p => confidedFact(w, p.id, f) !== "")
-  const factLine = (f: Fact): string => `- ${f.id}${marks(knows(w, HERO, f.id) ? "" : "the player's character does not know", whose(w, id => factsOf(w, id).some(x => x.id === f.id)), confided(f) ? "in confidence" : "")}: ${f.text}`
+  const factLine = (f: Fact): string => `- ${f.id}${marks(knows(w, HERO, f.id) ? "" : "the player's character does not know", whose(w, id => factsOf(w, id).some(x => x.id === f.id)), confided(f) ? secret(notedIn(f)) : "")}: ${f.text}`
   // A line that depends on who is spoken to is given for this turn only, and never left lying.
   const passing = (e: Entry): boolean => inConfidence(w, e) || (e.by === HERO && !here.some(p => e.heard.includes(p.id)))
   const entry = (id: string): Entry | undefined => (id.startsWith("#") ? w.entries[Number(id.slice(1))] : undefined)

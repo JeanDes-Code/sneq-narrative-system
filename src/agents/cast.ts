@@ -57,7 +57,7 @@ LINES
 - Asked what they do not have, they say so, guess or shrug. They never make up an event, a name or a place.
 - What they remember and know happened is never denied, unless their order is to lie or dodge about it, or what they keep back covers it. Asked about it, they say the thing itself.
 - "Keeps back" is how somebody acts around what they will not talk about: never hint that there is a secret.
-- "in confidence": said before others only for that character's own reason, and never denied.
+- "in confidence": said before others only for that character's own reason, or when the player asks them for it aloud: then plainly and whole, unless the player had wanted it kept from all or from somebody here, or somebody here would turn on them for it. Never denied.
 - A lie stays: "(you lied)" and "You lied" mark what a character made up.
 - What is in <found> the player's character saw alone: nobody speaks of it unless shown.
 - They talk to each other too: cut in, tease, contradict, take sides, each for what they want. Each sounds like nobody else.

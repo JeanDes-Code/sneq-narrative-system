@@ -9,10 +9,11 @@ import { castJob, MOST_LINES, MOST_PROSE, Script, type CastJob, type ToldFact, t
 import { chroniclerJob } from "./agents/chronicler.js"
 import { directorJob, MOST_SPEAKERS, type Plan } from "./agents/director.js"
 import { factionJob } from "./agents/faction.js"
+import { askedFirst, openedBy } from "./asked.js"
 import { atRisk, confidences, keeperJob, letsOut, namesIt, saidAloud, theirOwn, type Spoken } from "./agents/keeper.js"
 import { gapJob, narratorJob, type Scene, type Telling } from "./agents/narrator.js"
 import { Ahead, partsOf, startsWith } from "./ahead.js"
-import { apartFrom, askedFirst, atMost, broughtBack, leadOf, planOf, soloJob, SoloShape, type Solo } from "./agents/solo.js"
+import { apartFrom, atMost, broughtBack, leadOf, planOf, soloJob, SoloShape, type Solo } from "./agents/solo.js"
 import { gives, hiddenFacts, plainLeaks, wardenJob, watcherJob, type Aside } from "./agents/warden.js"
 import { hangs, sentencesOf } from "./sentences.js"
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
@@ -920,10 +921,11 @@ export class Table {
     const all = confidences(w)
     if (all.length === 0) return []
     const aloud = saidAloud(w, player)
+    const opened = openedBy(w, aloud)
     const spoken = blocks.flatMap((b): (Spoken & { block: Script["blocks"][number] })[] => { const text = b.says?.trim(); return b.who && text ? [{ who: idOf(w, b.who), text, block: b }] : [] })
     return spoken.map((line, i) => {
       const ears = near.includes(line.who) ? near : present(w).map(p => p.id)
-      const risk = atRisk(w, all, line, ears, aloud, had ?? theirOwn(w, [line.who], player))
+      const risk = atRisk(w, all, line, ears, aloud, had ?? theirOwn(w, [line.who], player), opened)
       const before = spoken.slice(0, i)
       const named = risk.length > 0 && namesIt(w, risk, line, ears, [aloud, ...before.map(b => b.text)])
       return { line, risk, named, job: named || risk.length === 0 ? null : keeperJob(w, risk, line, ears, aloud, before) }

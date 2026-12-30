@@ -392,7 +392,7 @@ describe("a line of the scene that can not stand", () => {
     expect(await lines("Ask me later.")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
     expect(await lines("Boats go down, I said.")).toEqual(["Fog.", "Tide is late."])
     expect(await lines("Ask me later.", "Maud, sit down.")).toEqual(["Fog.", "Tide is late."])
-    expect(await lines("Ask me later.", "tell Corl what you know, Maud, he won't believe me")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
+    expect(await lines("Ask me later.", "tell Corl what you know, Maud, he won't believe it")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
     expect(await lines("Ask me later.", "Maud, raconte à Corl ce que tu sais")).toEqual(["Fog.", "Ask me later.", "Tide is late."])
     expect(await lines("Ask me later.", "I tell Maud to sit down.")).toEqual(["Fog.", "Tide is late."])
   })
