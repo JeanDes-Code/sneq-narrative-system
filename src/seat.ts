@@ -14,6 +14,11 @@ export interface Call {
   as: string | null
   system: string
   user: string
+  /**
+   * Places in `user`, in order, where a part ends that later calls of this seat are likely to start with again, letter for
+   * letter. For a provider that can read the start of a prompt from a cache. Another one leaves it aside: `user` is whole.
+   */
+  stable?: readonly number[]
   /** JSON Schema of the answer. */
   schema: Record<string, unknown>
   signal: AbortSignal
@@ -36,6 +41,8 @@ export type Seats = Provider | ({ default: Provider } & { [seat: string]: Provid
 
 export interface Job<T> {
   role: Role; as: string | null; system: string; user: string; schema: z.ZodType<T>
+  /** As in `Call`. */
+  stable?: readonly number[]
   /** What an answer means by a field it leaves out. These fields of an object are not required of the model. */
   empty?: Record<string, unknown>
   /** Puts an answer in the form in which it is read, before anything else is done with it. */
@@ -96,7 +103,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall, signal }: 
     try {
       signal?.throwIfAborted()
       answer = await Promise.race([
-        provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal, ...(job.onText === undefined ? {} : { onText: job.onText }) }),
+        provider({ role: job.role, as: job.as, system: job.system, user, schema, signal: abort.signal, ...(job.stable === undefined ? {} : { stable: job.stable }), ...(job.onText === undefined ? {} : { onText: job.onText }) }),
         new Promise<never>((_, reject) => {
           const stop = (why: Error): void => { abort.abort(why); reject(why) }
           timer = setTimeout(() => stop(new Error(`no answer in ${ms} ms`)), ms)

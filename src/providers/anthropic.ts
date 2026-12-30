@@ -31,6 +31,16 @@ export const DEFAULT_SEATS: Record<Role, ClaudeSeat> = {
 const PRICES: Record<string, [number, number, number]> = { [SONNET]: [2, 10, 0.1], [HAIKU]: [0.1, 0.5, 0.01], "claude-opus-5-6": [4, 20, 0.2] }
 const WRITE = 1.25
 
+/** The prompt cut where its stable parts end. A request has four breakpoints, and the system prompt has one of them. */
+function blocks(user: string, stable: readonly number[] = []) {
+  const ends = [...new Set(stable)].filter(at => at > 0 && at < user.length)
+  // The first holds when the later ones are written again. An entry of the last call is found from the ones after it.
+  const marked = new Set([...ends.slice(0, 1), ...ends.slice(-2)])
+  return [...ends, user.length].map((end, i) => ({
+    type: "text" as const, text: user.slice(ends[i - 1] ?? 0, end), ...(marked.has(end) ? { cache_control: { type: "ephemeral" as const } } : {}),
+  }))
+}
+
 export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<Role, ClaudeSeat>> } = {}): Provider {
   const client = options.client ?? new Anthropic()
   const seats = { ...DEFAULT_SEATS, ...options.seats }
@@ -42,7 +52,7 @@ export function anthropic(options: { client?: Anthropic; seats?: Partial<Record<
       model, max_tokens: 16_000,
       // The system prompt of a role never changes, so it is read from the cache from the second call on.
       system: [{ type: "text" as const, text: call.system, cache_control: { type: "ephemeral" as const } }],
-      messages: [{ role: "user" as const, content: call.user }],
+      messages: [{ role: "user" as const, content: blocks(call.user, call.stable) }],
       output_config: { effort, format: { type, schema } },
       // A request the model declines is tried on the fallback the API picks.
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const,

@@ -17,6 +17,7 @@ import { hiddenFacts, plainLeaks, wardenJob, type Aside } from "./agents/warden.
 import { idOf, learned, spotsHere, unseen, vet, withIds } from "./plan.js"
 import { twoDice, type Rules } from "./rules.js"
 import { ask, DEFAULT_TIMEOUT, SeatError, type AskOptions, type CallRecord, type Job, type Seats, type Timeouts } from "./seat.js"
+import { emptyShelf, type Shelf } from "./shelf.js"
 import {
   applyTo, found, HERO, heardOnly, holds, knows, placeProblems, present, seedProblems, STANCES, truth,
   type Beat, type Entry, type Event, type Fact, type Id, type Pending, type PersonState, type PublicPending, type Seed, type Stance, type World,
@@ -38,6 +39,12 @@ export interface TableOptions {
   linesLast?: boolean
   /** The `solo` seat answers without the brief thought. For a large model that plays well without it: a smaller one needs it. */
   soloAtOnce?: boolean
+  /**
+   * What the prompt of the `solo` seat keeps from turn to turn, so that a provider can read it from its cache. A table has
+   * its own. A host that makes a new table for each turn makes one with `emptyShelf` for each game and gives it every time:
+   * the table writes in it. It can be stored as JSON.
+   */
+  shelf?: Shelf
   /** The beat, as soon as it can be shown. The record is still being tidied when this is called. */
   onBeat?: (beat: Beat) => void
   /**
@@ -128,6 +135,8 @@ export class Table {
   /** One call decides the turn and writes its scene. */
   readonly #solo: boolean
 
+  readonly #shelf: Shelf
+
   readonly #seed: Seed | null
 
   private constructor(from: Seed | World, events: Event[], readonly options: TableOptions) {
@@ -136,6 +145,7 @@ export class Table {
     this.#world = "facts" in from ? structuredClone(from) : replay(from, events)
     if ("facts" in from) this.#world.entries = heardOnly(this.#world.entries)
     this.#rules = options.rules ?? twoDice
+    this.#shelf = options.shelf ?? emptyShelf()
     this.#random = options.random ?? Math.random
     this.#cast = typeof options.seats !== "function" && options.seats["cast"] !== undefined
     this.#solo = typeof options.seats !== "function" && options.seats["solo"] !== undefined
@@ -548,7 +558,7 @@ export class Table {
     if (!this.#solo) return null
     ahead.had = broughtBack(w, text)
     // What is wrong with the plan is taken out of it, and the scene is then written from the rest: asking again costs more.
-    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(w, a, s => idOf(w, s), text)), w) ?? [], this.options.soloAtOnce)
+    const job = soloJob(w, text, this.#rules, a => this.#rules.host?.problems?.(withIds(w, planOf(w, a, s => idOf(w, s), text)), w) ?? [], this.options.soloAtOnce, this.#shelf)
     let last = ""
     const onText = (soFar: string): void => {
       const { blocks, closed, fields } = partsOf(soFar)
