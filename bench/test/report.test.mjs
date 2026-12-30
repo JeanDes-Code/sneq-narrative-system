@@ -31,6 +31,12 @@ describe("the wait until the first words", () => {
     const record = { beats: [{ shownAt: 9000, firstAt: 3000 }], calls: [call(0, 1000), call(1000, 8000), call(8000, 9000)] }
     expect(waits(record)).toEqual([{ first: 3000, shown: 9000, done: 9000 }])
   })
+
+  it("ends inside the one call that writes the turn, after the reader of its first block", () => {
+    const solo = { ...call(0, 8000), role: "solo", streamed: true }
+    const record = { beats: [{ shownAt: 8500, firstAt: 4000 }], calls: [solo, call(3200, 4000), call(3900, 4700), call(7600, 8500)] }
+    expect(waits(record)).toEqual([{ first: 4000, shown: 8500, done: 8500 }])
+  })
 })
 
 describe("the report", () => {

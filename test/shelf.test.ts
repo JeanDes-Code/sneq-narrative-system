@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { z } from "zod"
 import type Anthropic from "@anthropic-ai/sdk"
 import { soloParts } from "../src/agents/solo.js"
+import { twoDice } from "../src/rules.js"
+import type { Call, Provider } from "../src/seat.js"
 import { anthropic } from "../src/providers/anthropic.js"
 import { emptyShelf, shelve, type Shelf } from "../src/shelf.js"
 import { Table } from "../src/table.js"
@@ -120,6 +123,62 @@ describe("the prompt of the one call", () => {
     const [one, two] = seats.of("solo")
     expect(two!.user.startsWith(one!.user)).toBe(true)
     expect(two!.stable).toEqual(one!.stable)
+  })
+})
+
+describe("the shelf of a table", () => {
+  /** Plays a few turns, then one whose call is written bit by bit. `look` is called at each bit. */
+  async function streamed(look: () => void, shelf: Shelf, fails = false): Promise<Call[]> {
+    const { alone } = script()
+    const calls: Call[] = []
+    const answer = { heard: "story", seenBy: null, travel: null, blocks: [{ prose: "Fog on the steps." }, { who: "maud", says: "Tide is late." }], seen: "The stranger greets them.", host: {} }
+    const solo: Provider = async call => {
+      calls.push(call)
+      if (calls.length === 7) {
+        const whole = JSON.stringify(answer)
+        for (let i = 5; i < whole.length + 5; i += 5) {
+          call.onText!(whole.slice(0, i))
+          await new Promise(setImmediate)
+          look()
+        }
+      }
+      return { value: answer }
+    }
+    // What the host throws when it looks at a plan ends the turn.
+    let broken = false
+    const t = Table.create(quay(), { seats: { ...alone, solo }, shelf, onBlock: () => undefined, onTrouble: () => undefined, rules: { ...twoDice, host: { fields: z.object({}), rules: "", problems: () => { if (broken) throw new Error("the host broke"); return [] } } as never } })
+    for (let i = 0; i < 6; i++) await t.say(`Maud, what of rope number ${i}?`)
+    broken = fails
+    const turn = t.say("Maud, and rope number 6?")
+    if (fails) { await expect(turn).rejects.toThrow("the host broke"); broken = false; await t.say("Maud, and rope number 6?") }
+    else await turn
+    return calls
+  }
+  it("does not change while the answer is written and read, and does when the turn is kept", async () => {
+    const shelf = emptyShelf()
+    const seen = new Set<string>()
+    await streamed(() => seen.add(JSON.stringify(shelf)), shelf)
+    expect(seen.size).toBe(1)
+    expect([...seen][0]).not.toBe(JSON.stringify(shelf))
+    expect([...seen][0]).toBe(await before())
+  })
+  /** The shelf after the six turns before it. */
+  async function before(): Promise<string> {
+    const shelf = emptyShelf()
+    let first = ""
+    await streamed(() => { first ||= JSON.stringify(shelf) }, shelf, true)
+    return first
+  }
+  it("is as if a turn that is thrown away had not been", async () => {
+    const shelf = emptyShelf()
+    const calls = await streamed(() => undefined, shelf, true)
+    const [thrown, again] = calls.slice(-2)
+    expect(calls).toHaveLength(8)
+    expect(again!.user).toBe(thrown!.user)
+    expect(again!.stable).toEqual(thrown!.stable)
+    const other = emptyShelf()
+    await streamed(() => undefined, other)
+    expect(shelf).toEqual(other)
   })
 })
 

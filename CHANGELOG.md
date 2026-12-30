@@ -27,6 +27,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A stopped or blank `seen` or `then` no longer hands the player's own words to other people.
 - The warden also reads `seen`, `travel.then`, gained items and the host's lines (`HostFields.lines`). The `host` event lists the stopped ones in `leaks`.
 - A failed narrator or actor no longer loses the turn. `SeatError.as` says whose seat failed. `timeoutMs` can be set for each role.
+- When code or the warden stops the director's line for those who stood by, or the plan has none, the warden's model writes what eyes could tell, after the scene is shown. It is read by the same checks, and the plain line stays when it fails.
 - The plan has `items`: what changes hands by the act.
 - What was said out of somebody's hearing is marked "in confidence" in the memory of those who heard it and in the director's, and an actor is told not to repeat it in front of others without a reason of their own, and never to deny it.
 - A first name alone is a name: a word of a name teaches it when it can only mean that person, and somebody who does not know the name does not read it either.
@@ -36,6 +37,8 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - With a `solo` seat, each spoken line is also read against what the hero told, wrote or showed to only some of those here. A line that lets it out is left out, or asked for again alone, and the rest of the scene stands. Hints still get past it: 2 in the last test run of 80 turns and 57 questions, and a guess that happens to be right is not stopped. The writer gets the words of a confidence only when its holder may be the one spoken to, or when the player names nobody and touches it.
 - A `solo` scene has three lines at most and its writer thinks briefly before it. Blind judges preferred it, and it costs time: the median wait was 12.7 s on two test campaigns, against 8.6 s without the thought. With a provider that streams, the scene is checked while the rest of the answer is still being written.
 - The prompt of the `solo` seat keeps what stays the same at its start, in the same order from turn to turn, and `Call.stable` says where those parts end. The API provider reads them from the cache. A host that makes a new table for each turn passes `shelf` (`emptyShelf()`), or little of it is read from the cache. In that prompt a memory now has the number and the time of its turn, not how long ago it was.
+- Prose of a `solo` scene that gives something away costs that sentence, not the whole scene. When the rest does not read on without it, the narrator writes that one sentence again.
+- The warden says how much of a fact a line tells, and a line that only hints at one is no longer stopped.
 - The words of a note are not learnt from the record by those who only saw it go by.
 - Looking at or trying a thing gives a finding, an act in steps is seen being done, several requests each get an answer, and a scene ends on something to do.
 - What the player's words say they already share with somebody (a sign, a promise) reaches that person, as something that was there before.
@@ -58,6 +61,7 @@ A rewrite from nothing. No code, API or save format of 0.6.x is kept, and there 
 - A name that the hero has heard stays in the prose when somebody they have not met has the same name.
 - A line written again that says more of a confidence than the stopped one counts as stopped. When no new line can stand, the player asked nothing and somebody else speaks, the scene is shown without it.
 - A scene written in one call opens on what the player's act brings about, not on the act told again.
+- With `onBlock`, a `solo` turn hands over each block as soon as the walls, the warden and the keeper have passed it, while the call still writes. What was handed over is never written again. The seat now writes `heard`, `seenBy` and `travel` before the scene, and the fields that a game adds no longer keep the scene from being read early.
 - `soloAtOnce` in the options of the table has the `solo` seat answer without its brief thought, for a model that plays well without one.
 
 ## 0.6.2 (2026-09-08)

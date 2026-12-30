@@ -45,6 +45,8 @@ export interface Job<T> {
   stable?: readonly number[]
   /** What an answer means by a field it leaves out. These fields of an object are not required of the model. */
   empty?: Record<string, unknown>
+  /** Fields of `empty` that are asked for all the same: only required ones are sure to come in the order of the schema. */
+  first?: readonly string[]
   /** Puts an answer in the form in which it is read, before anything else is done with it. */
   tidy?: (value: T) => T
   /** Problems the answer has, in words its writer can act on. None: it is taken. */
@@ -90,7 +92,7 @@ export async function ask<T>(job: Job<T>, { seats, timeoutMs, onCall, signal }: 
   const schema = z.toJSONSchema(job.schema) as Record<string, unknown>
   delete schema["$schema"]
   const { empty } = job
-  if (empty !== undefined) schema["required"] = (schema["required"] as string[]).filter(k => !(k in empty))
+  if (empty !== undefined) schema["required"] = (schema["required"] as string[]).filter(k => !(k in empty) || job.first?.includes(k))
   const whole = (value: unknown): unknown => (empty !== undefined && typeof value === "object" && value !== null && !Array.isArray(value) ? { ...empty, ...value } : value)
   let user = job.user
   let kept: { value: T } | null = null

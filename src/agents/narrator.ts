@@ -82,3 +82,34 @@ export function narratorJob(w: World, s: Scene): Job<Telling> {
     },
   }
 }
+
+/** A scene that lost a sentence of its prose, and can not do without one there. `scene`: its blocks, with [...] at the gap. */
+export interface Gap { player: string; happened: readonly string[]; scene: readonly string[] }
+
+const GAP_SYSTEM = `A scene of a tabletop role-playing story lost a piece of its prose, at [...]. You write what stands there, and nothing else of it.
+
+- One plain sentence, under 20 words. To the player, as "you", in the present tense, in the language, the form of "you" and the manner of the rest of <scene>.
+- It has to read on from what stands before it and into what stands after it. What comes after may answer to it, or call something in it "it" or "he": then that has to be there.
+- At the start of the scene, it is what comes of the player's act: one exact thing to see, hear or smell. Never say the act back to them.
+- Somebody moves or does something there only when what comes after needs it. Else it is about the place.
+- What <happened> has, and the scene does not tell yet, belongs in it. Nothing else happens: no new person, no speech, no reason for what anybody does.
+- Do not say again what the rest of <scene> says.
+- "blocks": one block, with the text in "prose" and null for "line".
+- ${DATA}`
+
+export function gapJob(w: World, g: Gap): Job<Telling> {
+  const place = w.places[w.here]!
+  return {
+    role: "narrator", as: null, system: GAP_SYSTEM, schema: Telling,
+    user: join([
+      `<language>${w.language}</language>`, `<tone>${w.tone}</tone>`,
+      ...block("place", [`${place.name}. ${place.look}`]),
+      ...list("present", present(w).map(p => `${called(w, HERO, p.id)}: ${p.look}`)),
+      `<player>\n${g.player}\n</player>`,
+      ...list("happened", g.happened.map(t => inTheirWords(w, HERO, t))),
+      ...block("scene", g.scene),
+      "Write what stands at [...].",
+    ]),
+    check: t => (t.blocks.some(b => b.prose?.trim()) ? [] : ["nothing is told"]),
+  }
+}
