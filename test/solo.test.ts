@@ -413,6 +413,18 @@ describe("a line of the scene that can not stand", () => {
     }
   })
 
+  it("is not read against a question that gives nothing, but against one in which the hero speaks of themselves", async () => {
+    const after = async (whisper: string) => {
+      const { table: t, seats } = alone({ solo: [turn([prose("Low words."), said("maud", "Hm.")], { seenBy: ["maud"], seen: `The stranger whispers: "${whisper}"` }), turn([prose("Fog."), said("maud", "Tide is late.")])] })
+      await t.say(`I whisper to Maud: ${whisper}`)
+      const before = keepers(seats).length
+      await t.say("Maud, evening.")
+      return keepers(seats).length - before
+    }
+    for (const w of ["What did you do?", "Where did you really study?", "You're grey. What's wrong with you?"]) expect(await after(w)).toBe(0)
+    for (const w of ["Did you know I robbed them?", "Will you come? Sundial at midnight.", "You sold the ferry to the bishop, right?"]) expect(await after(w)).toBe(1)
+  })
+
   it("is not asked about when nothing was told in confidence, or all who hear it have it", async () => {
     const { table: t, seats } = alone({ solo: [turn(TALK)] })
     await t.say("What news?")

@@ -49,14 +49,17 @@ const whispered = (w: World, act: Entry): boolean =>
 export const saidAloud = (w: World, player: string): string =>
   w.entries.some(e => e.by === HERO && e.turn === w.turn && e.kind === "did" && whispered(w, e)) ? "" : player
 
-/** Words with matter that a question may have and still give nothing: "and your sack?". */
-const BARE = 1
+/** Words with matter that a question, and what is said beside it, may have and still give nothing: "where did you really study?". */
+const BARE = { asks: 2, says: 1 }
+/** The hero speaks of themselves: then a question can be a confession, "did you know I robbed them?". */
+const MINE = /(?<![\p{L}'’])(?:I|my|mine|je|j['’]\p{L}+|mon|ma|mes)(?!\p{L})/iu
 
 /** Only a question that tells nothing by itself: "what did you do?". To have been asked it is no confidence. */
 function bare(w: World, words: string): boolean {
   const names = [w.hero.name, ...Object.values(w.people).map(p => p.name)]
-  const [asks, says] = [true, false].map(q => (words.match(/[^.!?？…]+[.!?？…]*/gu) ?? []).filter(s => /[?？]/u.test(s) === q).join(" ")) as [string, string]
-  return asks !== "" && [asks, says].every(s => sharedWords(s, [s], names).length <= BARE)
+  const parts = words.match(/[^.!?？…]+[.!?？…]*/gu) ?? []
+  const matter = (question: boolean): number => { const s = parts.filter(p => /[?？]/u.test(p) === question).join(" "); return sharedWords(s, [s], names).length }
+  return parts.some(p => /[?？]/u.test(p)) && !MINE.test(words) && matter(true) <= BARE.asks && matter(false) <= BARE.says
 }
 
 /** What the hero gave to only some of those here: once for each act, by the words that were hidden when the act quotes them. */
