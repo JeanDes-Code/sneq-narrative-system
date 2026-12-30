@@ -47,7 +47,7 @@ const planFor = (rules: Rules) => (rules.host === undefined ? Plan : Plan.extend
 export type Plan = z.infer<typeof Plan> & { host?: unknown }
 
 /** The rule for `apart`, apart from the rest so that the bench can ask for that field alone. */
-export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they watch of it: one short sentence on "the stranger": who, where, the movements, never a word said or written, which sign, a reason or the subject.`
+export const APART_RULE = `"apart": when "seenBy" leaves out somebody present, what they watch of it: one short sentence on "the stranger": who, where, the movements, and the thing that changes hands when eyes can tell what it is (a folded paper, a coin, a key). Never a word said or written, which sign, a reason or the subject.`
 
 /** How many may speak: more with a seat that writes their lines together. */
 export const MOST_SPEAKERS = { apart: 2, together: 4 }
