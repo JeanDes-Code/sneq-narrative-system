@@ -313,7 +313,6 @@ export class Table {
     const w = d.world
     if (w.pending?.kind === "handoff") throw new TableError(`the ${w.pending.screen} screen is open: send its result first`)
     const answer = await this.#decide(w, text, ahead)
-    d.handed.push(...ahead.handed)
     const most = this.#cast || answer !== null ? MOST_SPEAKERS.together : MOST_SPEAKERS.apart
     const hosted = (p: Plan): string[] => this.#rules.host?.problems?.(withIds(w, p), w) ?? []
     const raw = answer !== null ? planOf(w, answer, s => idOf(w, s), text) : await ask(directorJob(w, text, this.#rules, p => [...vet(w, p, this.#rules, most).problems, ...hosted(p)], most), this.#ask)
@@ -384,6 +383,7 @@ export class Table {
       : await this.#standing(early.world, answer.blocks, withIds(w, raw), vetted, cues, [seenFirst ?? UNCLEAR, ...hushed, ...signs, ...happensFirst], near, text, ahead,
         (scene, first) => (first ? this.#leaks(w, free, text, echoes, aloof, scene, ahead) : this.#leaks(w, [], text, [], null, scene)))
     ahead.end()
+    d.handed.push(...ahead.handed)
     const warden = one?.read === undefined ? this.#leaks(w, free, text, echoes, aloof) : Promise.resolve(one.read)
     // With a cast seat, the scene of those who hear is one call. `from`: a world that has had the act.
     const together = one?.kept === undefined ? this.#together(cues, near) : []
@@ -559,16 +559,15 @@ export class Table {
     /** The blocks whose readers were asked, and those before them that are cleared: they are shown one after the other. */
     let queued: Script["blocks"] = []
     let cleared: Promise<boolean> = Promise.resolve(true)
-    let over = false
     const onText = (soFar: string): void => {
       const { blocks: all, closed, fields } = partsOf(soFar)
       const now = `${all.length} ${closed} ${Object.keys(fields).join(" ")}`
-      if (over || now === last) return
+      if (ahead.shut || now === last) return
       last = now
       const blocks = atMost(all)
       if (!startsWith(blocks, queued)) {
         // The provider began again. What was shown stands, and nothing more of this call is.
-        if (given.length > 0) { over = true; return }
+        if (given.length > 0) { ahead.shut = true; return }
         queued = []
         cleared = Promise.resolve(true)
       }
@@ -577,13 +576,13 @@ export class Table {
       if (!read.success) return
       part = read.data
       const shows = this.options.onBlock !== undefined && lead.every(f => f in fields)
-      const block = this.#readAhead(w, text, read.data, { closed, told: "seen" in fields, shows }, ahead)
+      const block = this.#readAhead(w, text, read.data, { closed, told: "seen" in fields, from: shows ? queued.length : null }, ahead)
       if (!shows) return
       const mine = blocks
       for (const n of blocks.keys()) if (n >= queued.length) {
         const [before, next] = [cleared, block(n)]
         const line: Promise<boolean> = Promise.all([before, next]).then(([ok, shown]) => {
-          if (!ok || shown === null || over || !startsWith(queued, mine.slice(0, n + 1))) return false
+          if (!ok || shown === null || ahead.shut || !startsWith(queued, mine.slice(0, n + 1))) return false
           given.push(mine[n]!)
           this.#give(handed, shown)
           return true
@@ -594,7 +593,9 @@ export class Table {
       queued = blocks
     }
     const answer = await ask({ ...job, onText, shown: () => given.length > 0 }, this.#ask).then(a => ({ ...a, blocks: atMost(a.blocks) }), (e: unknown) => { this.#without(e); return null })
-    over = true
+    // What is still being read can be shown until the turn is decided, if it is in the answer.
+    if (answer !== null && startsWith(answer.blocks, queued)) return answer
+    if (answer !== null || given.length === 0) ahead.shut = true
     if (given.length === 0 || (answer !== null && startsWith(answer.blocks, given))) return answer
     if (answer !== null) this.#without(new SeatError("solo", "the answer changed after a part of it was shown"))
     return part
@@ -603,10 +604,10 @@ export class Table {
   /**
    * Has read what is whole of a turn that is still being written: each spoken line, the scene once it is `closed`, and the
    * lines of the plan once the act is `told`. Nothing is decided here: `#standing` asks for the same again when it has it all.
-   * When the host `shows` each block, the scene is read up to each of them, and what comes back gives a block as the host gets
-   * it, or null while it is not sure that it stands: then the end of the turn decides, with the whole answer in hand.
+   * `from`: the first block that nobody was asked about yet, when the host gets each as it comes. The scene is then read up to
+   * each of these, and what comes back gives a block as the host gets it, or null while it is not sure that it stands: then the end of the turn decides, with the whole answer in hand.
    */
-  #readAhead(w: World, text: string, part: Solo, { closed, told, shows }: { closed: boolean; told: boolean; shows: boolean }, ahead: Ahead): (n: number) => Promise<Block | null> {
+  #readAhead(w: World, text: string, part: Solo, { closed, told, from }: { closed: boolean; told: boolean; from: number | null }, ahead: Ahead): (n: number) => Promise<Block | null> {
     const none = (): Promise<null> => Promise.resolve(null)
     if (part.heard === "question-to-gm" || part.travel !== null) return none
     const raw = planOf(w, part, s => idOf(w, s), text)
@@ -622,9 +623,9 @@ export class Table {
       ahead.start(this.#planRead(d.world, free, text, open.aloof).job)
     }
     const upTo = (n: number): Script["blocks"] => part.blocks.slice(0, n + 1)
-    if (shows) for (const n of part.blocks.keys()) if (n >= ahead.given.length) ahead.start(this.#sceneRead(d.world, upTo(n), text).job)
+    if (from !== null) for (const n of part.blocks.keys()) if (n >= from) ahead.start(this.#sceneRead(d.world, upTo(n), text).job)
     if (closed && part.blocks.length > 0) ahead.start(this.#sceneRead(d.world, part.blocks, text).job)
-    if (!shows || apartFrom(d.world, part.blocks, withIds(w, raw), vetted) !== null) return none
+    if (from === null || apartFrom(d.world, part.blocks, withIds(w, raw), vetted) !== null) return none
     const now = [open.seenWith(open.sure) ?? UNCLEAR, ...(open.by.length === 0 ? [] : [HUSHED]), ...dueHere(w), ...plan.happens.filter(h => !open.sure.includes(h))]
     return async n => {
       // With no prose, what happened is told first, and that is not all there yet.
@@ -672,11 +673,12 @@ export class Table {
     warden: (scene: { blocks: Script["blocks"]; mine: (who: Id) => Id[] }, first: boolean) => Promise<string[] | null>,
   ): Promise<{ kept?: { acted: Acted; events: Event[] }; read?: string[] | null }> {
     const tell = (what: string): void => { this.options.onTrouble?.(new SeatError("solo", what)) }
-    const given = ahead.given.length
-    const shown = whole.slice(0, given)
+    let given = ahead.given.length
+    let shown = whole.slice(0, given)
     const play = (written: Script["blocks"]) => this.#trial(w, written, cues, now, near, given)
     /** The scene has to be written again. Not when a part of it was shown: then it ends with what can stand of `rest`, and nobody is asked. */
     const no = async (why: string, read?: string[] | null, rest: Script["blocks"] = shown) => {
+      ahead.shut = true
       tell(given === 0 ? `the scene is written again: ${why}` : `the scene is shown already and stays short: ${why}`)
       if (given === 0) return read === undefined ? {} : { read }
       const long = await play(rest)
@@ -698,9 +700,14 @@ export class Table {
       return { read, bad: read === null || slips.unread.length > 0 ? null : [...walls, ...read, ...slips.out].filter(l => written.some(b => textOf(b) === l || (!b.who && sentencesOf(textOf(b)).some(s => s.trim() === l)))) }
     }
 
-    const first = await play(whole)
+    let first = await play(whole)
     // A stopped line of the plan is only left out of what is kept: the scene was read for itself.
     const { read, bad: all } = await stopped(whole, first)
+    // Blocks were shown up to now. From here on the scene is settled.
+    ahead.shut = true
+    given = ahead.given.length
+    shown = whole.slice(0, given)
+    if (first.acted.stopped.length > 0) first = await play(whole)
     if (all === null) return no("it was not read", read)
     const late = all.filter(l => shown.some(b => textOf(b) === l || (!b.who && sentencesOf(textOf(b)).some(s => s.trim() === l))))
     for (const l of late) tell(`it was stopped after it was shown: "${l}"`)

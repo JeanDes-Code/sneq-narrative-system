@@ -82,6 +82,8 @@ export class Ahead {
   /** The blocks of the answer that the host has, as they were written, and as they were given. */
   readonly given: Script["blocks"] = []
   readonly handed: Beat["blocks"] = []
+  /** True once the end of the turn decides what is shown: no early reading gives a block any more. */
+  shut = false
   constructor(readonly options: AskOptions) {}
 
   has(job: Asked): boolean { return this.#asked.has(keyOf(job)) }

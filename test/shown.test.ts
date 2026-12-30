@@ -81,6 +81,29 @@ describe("the blocks of the one call as they are written", () => {
     expect(log.slice(0, 3)).toEqual(["Fog on the steps.", "Tide is late.", "So are you."])
   })
 
+  it("are shown when a slow reader comes back after the whole answer, before the turn is decided", async () => {
+    const tick = (n: number) => new Promise(r => setTimeout(r, n))
+    const marks: string[] = []
+    const shown: string[] = []
+    const { t } = await played(TALK, { warden: async (c, n) => {
+      await tick(n === 1 ? 300 : 400)
+      marks.push(`${n}: ${shown.length}`)
+      return c.user === "" ? null : quiet
+    }, options: { onBlock: b => { shown.push(b.text) } } })
+    expect(shown).toEqual(["Fog on the steps.", "Tide is late.", "So are you."])
+    // The first one was there before the second reading had come back.
+    expect(marks.slice(0, 2)).toEqual(["1: 0", "2: 1"])
+    expect(t.world.beats.at(-1)!.blocks.map(b => b.text)).toEqual(shown)
+  })
+
+  it("are read once each, also when the record then changes what the hero has", async () => {
+    const seen: string[] = []
+    await played({ ...TALK, clues: ["quay.c-shoe"], hours: 1 }, { warden: c => { seen.push(c.user); return quiet } })
+    expect(new Set(seen).size).toBe(seen.length)
+    // The scene up to each block, and the whole of it again with the clue in mind.
+    expect(seen.map(u => (u.match(/^\d+\. (?:Fog|Corl says|Maud says)/gm) ?? []).length).filter(n => n > 0)).toEqual([1, 2, 3, 3])
+  })
+
   const CASES: Record<string, [Partial<Solo>, How]> = {
     "a talk": [TALK, {}],
     "a whisper": [{ ...LEAD, seenBy: ["maud"], blocks: [prose("Fog."), said("maud", "I hear you.")], seen: 'The stranger whispers: "And the ferry?"', apart: "The stranger leans close to Maud.", happens: [] }, { text: "I whisper to Maud: and the ferry?" }],
