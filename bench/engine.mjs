@@ -29,6 +29,8 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
   // A state is never changed once made: its world is folded once.
   const worlds = new WeakMap()
   const world = state => worlds.get(state) ?? worlds.set(state, replay(state.seed, state.events)).get(state)
+  // What the prompt of the one call keeps from turn to turn, as a host keeps it. A probe has a copy of its own. An older library has none.
+  const shelves = new WeakMap()
   const written = (turn, here) => cannedSeats({ turn, here, apart: aparts.get(turn), memory: memory === "real" ? provider : memory === "kept" ? keptSeats(kept.get(turn)) : null })
 
   /** A provider that writes down every call, with the request of the turn it belongs to. */
@@ -71,12 +73,14 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       let beat = 0
       let seats = provider
       const asked = logged(call => seats(call), calls, () => beat)
+      const shelf = structuredClone(shelves.get(state)) ?? lib.emptyShelf?.()
       const table = Table.open(state, {
         seats: cast || solo ? { default: asked, ...(cast ? { cast: asked } : {}), ...(solo ? { solo: asked } : {}) } : asked,
         random: seeded(`${state.seed.name}\n${text}`),
         timeoutMs: TIMEOUT,
         linesLast,
         soloAtOnce,
+        shelf,
         onBeat: b => { told.push(b); beats[beat].shownAt = now() },
         onBlock: () => { beats[beat].firstAt ??= now() },
         onTrouble: e => trouble.push(e instanceof Error ? e.message : String(e)),
@@ -108,6 +112,7 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       for (let t = from + 1; t <= after.turn; t++) turns.push(t)
       const save = table.save
       worlds.set(save, after)
+      if (shelf) shelves.set(save, shelf)
       const out = {
         state: save,
         shown: {
@@ -137,7 +142,9 @@ export function sneqEngine({ lib, provider, memory = "none", kept = new Map(), a
       const w = world(state)
       if (w.here === placeId) return state
       if (w.places[placeId] === undefined) throw new Error(`there is no place called "${placeId}"`)
-      return { ...state, events: [...state.events, { k: "travel", to: placeId }] }
+      const moved = { ...state, events: [...state.events, { k: "travel", to: placeId }] }
+      if (shelves.has(state)) shelves.set(moved, shelves.get(state))
+      return moved
     },
 
     around(state) {
